@@ -17,6 +17,7 @@ import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticate
 import { Route as AuthenticatedControlRouteImport } from './routes/_authenticated/control'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedSignalsRouteImport } from './routes/_authenticated/signals'
+import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
 import { Route as ApiPublicEaCheckinRouteImport } from './routes/api/public/ea-checkin'
 import { Route as ApiPublicFundamentalHistoryRouteImport } from './routes/api/public/fundamental-history'
 
@@ -59,6 +60,11 @@ const AuthenticatedSignalsRoute = AuthenticatedSignalsRouteImport.update({
   path: '/signals',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const ApiPublicEaCheckinRoute = ApiPublicEaCheckinRouteImport.update({
   id: '/api/public/ea-checkin',
   path: '/api/public/ea-checkin',
@@ -79,6 +85,8 @@ export interface FileRoutesByFullPath {
   '/control': typeof AuthenticatedControlRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/signals': typeof AuthenticatedSignalsRoute
+  '/settings': typeof AuthenticatedSettingsRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/api/public/ea-checkin': typeof ApiPublicEaCheckinRoute
   '/api/public/fundamental-history': typeof ApiPublicFundamentalHistoryRoute
 }
@@ -103,6 +111,7 @@ export interface FileRoutesById {
   '/_authenticated/control': typeof AuthenticatedControlRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/signals': typeof AuthenticatedSignalsRoute
+  '/_authenticated/settings': typeof AuthenticatedSettingsRoute
   '/api/public/ea-checkin': typeof ApiPublicEaCheckinRoute
   '/api/public/fundamental-history': typeof ApiPublicFundamentalHistoryRoute
 }
@@ -116,6 +125,7 @@ export interface FileRouteTypes {
     | '/control'
     | '/dashboard'
     | '/signals'
+    | '/settings'
     | '/api/public/ea-checkin'
     | '/api/public/fundamental-history'
   fileRoutesByTo: FileRoutesByTo
@@ -207,6 +217,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSignalsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/settings': {
+      id: '/_authenticated/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof AuthenticatedSettingsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/api/public/ea-checkin': {
       id: '/api/public/ea-checkin'
       path: '/api/public/ea-checkin'
@@ -229,6 +246,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedControlRoute: typeof AuthenticatedControlRoute
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedSignalsRoute: typeof AuthenticatedSignalsRoute
+  AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -236,6 +254,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedControlRoute: AuthenticatedControlRoute,
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedSignalsRoute: AuthenticatedSignalsRoute,
+  AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
