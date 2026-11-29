@@ -21,6 +21,7 @@ const tabs = [
   { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { to: "/control", label: "Robot", icon: Bot },
   { to: "/signals", label: "Signals", icon: Radio },
+  { to: "/settings", label: "Settings", icon: SettingsIcon },
 ] as const;
 
 function AppLayout() {
@@ -120,16 +121,6 @@ function AppLayout() {
               <span className={label === "Robot" ? "-mt-2" : ""}>{label}</span>
             </Link>
           ))}
-          <button
-            type="button"
-            onClick={() => setSettingsOpen(true)}
-            aria-label="Open settings"
-            aria-haspopup="dialog"
-            className="flex min-h-14 flex-col items-center justify-center gap-1 pb-1 text-[11px] font-medium text-muted-foreground transition-colors hover:text-primary"
-          >
-            <SettingsIcon className="h-5 w-5" />
-            <span>Settings</span>
-          </button>
         </div>
       </nav>
     </div>
