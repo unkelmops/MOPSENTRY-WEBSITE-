@@ -86,7 +86,6 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/signals': typeof AuthenticatedSignalsRoute
   '/settings': typeof AuthenticatedSettingsRoute
-  '/settings': typeof AuthenticatedSettingsRoute
   '/api/public/ea-checkin': typeof ApiPublicEaCheckinRoute
   '/api/public/fundamental-history': typeof ApiPublicFundamentalHistoryRoute
 }
@@ -98,6 +97,7 @@ export interface FileRoutesByTo {
   '/control': typeof AuthenticatedControlRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/signals': typeof AuthenticatedSignalsRoute
+  '/settings': typeof AuthenticatedSettingsRoute
   '/api/public/ea-checkin': typeof ApiPublicEaCheckinRoute
   '/api/public/fundamental-history': typeof ApiPublicFundamentalHistoryRoute
 }
@@ -136,6 +136,7 @@ export interface FileRouteTypes {
     | '/control'
     | '/dashboard'
     | '/signals'
+    | '/settings'
     | '/api/public/ea-checkin'
     | '/api/public/fundamental-history'
   id:
@@ -147,6 +148,7 @@ export interface FileRouteTypes {
     | '/_authenticated/control'
     | '/_authenticated/dashboard'
     | '/_authenticated/signals'
+    | '/_authenticated/settings'
     | '/api/public/ea-checkin'
     | '/api/public/fundamental-history'
   fileRoutesById: FileRoutesById
