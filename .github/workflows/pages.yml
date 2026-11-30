@@ -33,6 +33,8 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://zykswpgxfmpjllnlivkd.supabase.co
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_z9qQm67PhhPwpO3jTP3PUw_nM0C4LY-
+          VITE_MOPSENTRY_API_URL: https://mopsentry-api.mopsentry-api.workers.dev
+          VITE_MOPSENTRY_CLOUDFLARE_HISTORY: "false"
       - name: Type-check TypeScript
         run: bunx tsc --noEmit
       - name: Prepare GitHub Pages SPA fallback
