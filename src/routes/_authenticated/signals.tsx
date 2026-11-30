@@ -112,6 +112,17 @@ function FundamentalEvents() {
   const history = useQuery({
     queryKey: ["fundamental-event-history"],
     queryFn: async (): Promise<{ events: HistoricalEvent[]; fetched_at: string | null }> => {
+      if (import.meta.env["VITE_MOPSENTRY_CLOUDFLARE_HISTORY"] === "true") {
+        const apiUrl = import.meta.env["VITE_MOPSENTRY_API_URL"]?.replace(/\\/+$/, "");
+        if (!apiUrl) throw new Error("The Cloudflare API URL is not configured.");
+        const response = await fetch(`${apiUrl}/functions/v1/mopsentry-fundamental-history`, {
+          method: "POST",
+          headers: { Accept: "application/json", "Content-Type": "application/json" },
+          body: "{}",
+        });
+        if (!response.ok) throw new Error("Past release history is not available yet.");
+        return await response.json() as { events: HistoricalEvent[]; fetched_at: string | null };
+      }
       const { data, error } = await supabase.functions.invoke("mopsentry-fundamental-history");
       if (error) throw new Error("Past release history is not available yet.");
       return data as { events: HistoricalEvent[]; fetched_at: string | null };
