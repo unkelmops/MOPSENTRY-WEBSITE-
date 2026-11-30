@@ -51,9 +51,22 @@ export default function SignalsScreen() {
 
   const refreshNews = useCallback(async () => {
     try {
+      const historyPromise = process.env.EXPO_PUBLIC_MOPSENTRY_CLOUDFLARE_HISTORY === "true"
+        ? (async () => {
+            const apiUrl = process.env.EXPO_PUBLIC_MOPSENTRY_API_URL?.replace(/\\/+$/, "");
+            if (!apiUrl) throw new Error("The Cloudflare API URL is not configured.");
+            const response = await fetch(`${apiUrl}/functions/v1/mopsentry-fundamental-history`, {
+              method: "POST",
+              headers: { Accept: "application/json", "Content-Type": "application/json" },
+              body: "{}",
+            });
+            if (!response.ok) throw new Error("Cloudflare history is unavailable.");
+            return { data: await response.json(), error: null };
+          })()
+        : supabase.functions.invoke("mopsentry-fundamental-history");
       const [calendarResult, historyResult] = await Promise.all([
         fetchUsdEconomicCalendar(),
-        supabase.functions.invoke("mopsentry-fundamental-history"),
+        historyPromise,
       ]);
       setEvents(calendarResult.events.filter(event => event.currency === "USD" && event.impact === "high").sort((a, b) => a.ts - b.ts));
       if (!historyResult.error && Array.isArray(historyResult.data?.events)) {
