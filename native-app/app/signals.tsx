@@ -54,14 +54,18 @@ export default function SignalsScreen() {
       const historyPromise = process.env.EXPO_PUBLIC_MOPSENTRY_CLOUDFLARE_HISTORY === "true"
         ? (async () => {
             const apiUrl = process.env.EXPO_PUBLIC_MOPSENTRY_API_URL?.replace(/\\/+$/, "");
-            if (!apiUrl) throw new Error("The Cloudflare API URL is not configured.");
-            const response = await fetch(`${apiUrl}/functions/v1/mopsentry-fundamental-history`, {
-              method: "POST",
-              headers: { Accept: "application/json", "Content-Type": "application/json" },
-              body: "{}",
-            });
-            if (!response.ok) throw new Error("Cloudflare history is unavailable.");
-            return { data: await response.json(), error: null };
+            if (!apiUrl) return { data: null, error: new Error("The Cloudflare API URL is not configured.") };
+            try {
+              const response = await fetch(`${apiUrl}/functions/v1/mopsentry-fundamental-history`, {
+                method: "POST",
+                headers: { Accept: "application/json", "Content-Type": "application/json" },
+                body: "{}",
+              });
+              if (!response.ok) throw new Error("Cloudflare history is unavailable.");
+              return { data: await response.json(), error: null };
+            } catch (error) {
+              return { data: null, error };
+            }
           })()
         : supabase.functions.invoke("mopsentry-fundamental-history");
       const [calendarResult, historyResult] = await Promise.all([
