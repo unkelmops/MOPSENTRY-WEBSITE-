@@ -342,7 +342,7 @@ async function handleCheckin(request, env) {
     await logCommandStatus(db, account.user_id, expired.id, expired.command, "failed", now);
   }
 
-  // D1 does not have Supabase's database trigger layer, so enforce App Access
+  // D1 does not provide database triggers, so enforce App Access
   // in the trusted EA response path as well as in the future app command API.
   const entitlement = await db.prepare(
     "SELECT enabled FROM app_access_entitlements WHERE user_id = ? LIMIT 1"
