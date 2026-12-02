@@ -50,7 +50,7 @@ function AuthPage() {
         setNotice("Your MOPSENTRY account has been created. App access will be enabled by the MOPSENTRY team.");
         await navigate({ to: "/dashboard", replace: true });
       } else {
-        setNotice("Password reset by email is not configured yet. Please contact MOPSENTRY support to recover your account.");
+        setNotice("Password recovery is not available yet. Please contact MOPSENTRY support.");
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Something went wrong. Please try again.");
@@ -82,8 +82,7 @@ function AuthPage() {
         <p className="text-sm text-slate-400">Your trading robot, in your pocket.</p>
       </div>
       <form onSubmit={submit} className="space-y-3 rounded-2xl border border-blue-400/20 bg-[#0b1220]/95 p-5 shadow-[0_24px_80px_rgba(0,0,0,0.45)]">
-        {true && (
-          <Input
+        <Input
             type="email"
             required
             autoComplete="email"
@@ -92,7 +91,6 @@ function AuthPage() {
             onChange={(e) => setEmail(e.target.value)}
             disabled={busy}
           />
-        )}
         {(mode === "in" || mode === "up") && (
           <Input
             type="password"
