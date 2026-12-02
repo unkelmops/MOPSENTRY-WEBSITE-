@@ -1,5 +1,5 @@
 const CORS = {
-  "Access-Control-Allow-Origin": "https://feature-cloudflare-staging-completion.mopsentry-website.pages.dev",
+  "Access-Control-Allow-Origin": "https://feature-cloudflare-staging-c.mopsentry-website.pages.dev",
   "Access-Control-Allow-Headers": "content-type, authorization, x-client-info, apikey",
   "Access-Control-Allow-Methods": "POST, PATCH, OPTIONS, GET",
   "Cache-Control": "no-store",
