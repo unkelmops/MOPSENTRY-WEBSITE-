@@ -589,8 +589,9 @@ async function handleApi(request, env, url) {
     return json({ active:Boolean(active) });
   }
   if (request.method === "GET" && path === "/api/vps/orders") {
-    const row = await env.DB.prepare("SELECT id,order_reference,status,package_name,term_months,amount_minor,currency,created_at,email_status FROM vps_orders WHERE user_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
-    return json({ order:row||null });
+    const row = await env.DB.prepare("SELECT id,order_reference,status,package_name,term_months,amount_minor,currency,created_at,current_period_end,email_status FROM vps_orders WHERE user_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
+    const instance = row ? await env.DB.prepare("SELECT status,region,hostname,mt5_terminal_count FROM vps_instances WHERE order_id=? LIMIT 1").bind(row.id).first() : null;
+    return json({ order:row||null, instance:instance||null });
   }
   if (request.method === "POST" && path === "/api/vps/orders") {
     const body = await readBody(request);
@@ -618,6 +619,14 @@ async function handleApi(request, env, url) {
   if (request.method === "GET" && path === "/api/access") {
     const row=await env.DB.prepare("SELECT enabled,granted_at FROM app_access_entitlements WHERE user_id=? LIMIT 1").bind(user.id).first();
     return json({enabled:Number(row?.enabled)===1,granted_at:row?.granted_at??null});
+  }
+  if (request.method === "GET" && path === "/api/commands") {
+    const commandType = url.searchParams.get("command");
+    if (commandType && !["START","STOP","CLOSE_ALL"].includes(commandType)) return json({error:"invalid_command"},400);
+    const row = commandType
+      ? await env.DB.prepare("SELECT id,command,status,created_at,confirmed_at FROM robot_commands WHERE user_id=? AND command=? ORDER BY created_at DESC LIMIT 1").bind(user.id,commandType).first()
+      : await env.DB.prepare("SELECT id,command,status,created_at,confirmed_at FROM robot_commands WHERE user_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
+    return json({command:row||null});
   }
   if (request.method === "POST" && path === "/api/commands") {
     const body=await readBody(request), command=body?.command;
