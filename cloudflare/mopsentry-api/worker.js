@@ -497,17 +497,22 @@ async function handleApi(request, env, url) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length>254 || typeof password!=="string" || password.length<8 || password.length>128 || !name) return json({error:"invalid_registration",message:"Enter a valid email and a password of at least 8 characters."},400);
     const existing = await env.DB.prepare("SELECT id FROM user WHERE email=? LIMIT 1").bind(email).first();
     if (existing) return json({error:"account_exists",message:"An account with this email already exists."},409);
-    const userId=crypto.randomUUID(), now=Date.now(), record=await createPasswordRecord(password);
+    const userId=crypto.randomUUID(), now=Date.now();
+    let registrationPhase="password_hash";
     try {
+      const record=await createPasswordRecord(password);
+      registrationPhase="user_and_credentials_insert";
       await env.DB.batch([
         env.DB.prepare("INSERT INTO user (id,name,email,emailVerified,createdAt,updatedAt) VALUES (?,?,?,0,?,?)").bind(userId,name,email,now,now),
         env.DB.prepare("INSERT INTO account (id,accountId,providerId,userId,password,createdAt,updatedAt) VALUES (?,?,?,?,?,?,?)").bind(crypto.randomUUID(),userId,"credential",userId,record,now,now)
       ]);
+      registrationPhase="default_account_rows";
       await ensureUserRows(env,userId);
+      registrationPhase="session_create";
       const token=await createSession(env,userId,request);
       return json({ok:true,token,user:{id:userId,name,email,emailVerified:false},access_enabled:false},201);
     } catch(error) {
-      console.error("MOPSENTRY registration failed",error);
+      console.error("MOPSENTRY registration failed", { phase:registrationPhase, name:error?.name, message:error?.message, stack:error?.stack });
       return json({error:"registration_failed",message:"Account creation failed. Please try again."},500);
     }
   }
