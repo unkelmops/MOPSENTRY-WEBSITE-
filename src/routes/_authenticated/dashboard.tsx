@@ -148,19 +148,22 @@ function Dashboard() {
             </span>
           </span>
         </Link>
-      )}<section className="relative isolate overflow-hidden rounded-2xl border border-sky-400/30 bg-gradient-to-br from-[#071321] via-[#0b1c30] to-[#10172d] shadow-[0_18px_55px_-28px_rgba(14,165,233,.65)]">
-        <div className="flex items-center justify-between border-b border-sky-300/15 bg-gradient-to-r from-sky-400/10 via-transparent to-violet-400/10 px-4 py-3">
-          <div><p className="text-sm font-bold tracking-[0.18em] text-white">ACCOUNT SNAPSHOT</p><p className="text-[10px] uppercase tracking-wider text-slate-400">MOPSENTRY · MT5 TERMINAL</p></div>
-          <span className={cn("rounded-md px-2 py-1 text-[10px] font-bold tracking-wider",fresh?"bg-emerald-400/10 text-emerald-400":"bg-slate-500/15 text-slate-400")}>{fresh?"CONNECTED":"OFFLINE"}</span>
+      )}<section className="relative isolate overflow-hidden rounded-[26px] border border-cyan-300/20 bg-[#071321] shadow-[0_24px_70px_-34px_rgba(14,165,233,.7)]">
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_85%_0%,rgba(34,211,238,.18),transparent_42%),radial-gradient(ellipse_at_0%_100%,rgba(99,102,241,.13),transparent_48%)]" />
+        <div className="relative flex items-center justify-between px-4 pb-2 pt-4">
+          <div><p className="text-[10px] font-black uppercase tracking-[.22em] text-cyan-200/80">MOPSENTRY / LIVE FEED</p><p className="mt-1 text-base font-bold tracking-tight text-white">Execution overview</p></div>
+          <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-[9px] font-extrabold tracking-wider",fresh?"border-emerald-300/25 bg-emerald-300/10 text-emerald-300":"border-slate-400/20 bg-slate-400/10 text-slate-300")}><span className={cn("h-1.5 w-1.5 rounded-full",fresh?"animate-pulse bg-emerald-300":"bg-slate-400")} />{fresh?"LIVE":"OFFLINE"}</span>
         </div>
-        <div className="border-b border-[#20364e] px-4 py-4">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">ACCOUNT BALANCE</p>
-          <p className="num mt-2 text-2xl font-black text-white">{displayMoney(balance)}</p>
+        <div className="relative mx-4 mt-3 overflow-hidden rounded-2xl border border-white/10 bg-white/[.045] px-4 py-4">
+          <div className="flex items-center justify-between gap-3"><p className="text-[9px] font-bold uppercase tracking-[.18em] text-slate-400">Account balance</p><span className="text-[9px] font-semibold text-cyan-200/70">MT5 SYNC</span></div>
+          <p className="num mt-2 text-[clamp(1.65rem,7vw,2.2rem)] font-black tracking-tight text-white">{displayMoney(balance)}</p>
+          <div className="mt-3 flex h-7 items-end gap-1.5 opacity-80" aria-hidden="true">{[28,46,35,62,42,75,53,88,61,72,48,94,66,82,56,76,100,70,88,59].map((height,index)=><span key={index} className="flex-1 rounded-t-sm bg-gradient-to-t from-cyan-500/35 to-cyan-200/90" style={{height: height + "%"}} />)}</div>
         </div>
-        <div className="grid grid-cols-2 divide-x divide-[#20364e]">
-          <div className="px-4 py-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">OPEN TRADES</p><p className="num mt-2 text-2xl font-black text-sky-300">{openTradeCount ?? "—"}</p></div>
-          <div className="px-4 py-4"><p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">PENDING ORDERS</p><p className="num mt-2 text-2xl font-black text-violet-300">{pendingOrderCount ?? "—"}</p></div>
+        <div className="relative grid grid-cols-2 gap-2.5 p-4">
+          <div className="rounded-2xl border border-sky-300/15 bg-sky-300/[.07] p-3.5"><div className="flex items-center gap-2 text-sky-200"><span className="h-2 w-2 rounded-full bg-sky-300" /><p className="text-[9px] font-bold uppercase tracking-wider">Open positions</p></div><p className="num mt-2 text-2xl font-black text-white">{openTradeCount ?? "—"}</p><p className="mt-1 text-[9px] text-slate-400">Currently active</p></div>
+          <div className="rounded-2xl border border-violet-300/15 bg-violet-300/[.07] p-3.5"><div className="flex items-center gap-2 text-violet-200"><span className="h-2 w-2 rounded-full bg-violet-300" /><p className="text-[9px] font-bold uppercase tracking-wider">Pending orders</p></div><p className="num mt-2 text-2xl font-black text-white">{pendingOrderCount ?? "—"}</p><p className="mt-1 text-[9px] text-slate-400">Awaiting execution</p></div>
         </div>
+        <div className="relative flex items-center justify-between border-t border-white/[.07] px-4 py-2.5 text-[9px] text-slate-400"><span>EA connection telemetry</span><span>{lastBeat ? lastBeat.toLocaleTimeString() : "Awaiting first heartbeat"}</span></div>
       </section>
 
       <Button variant="outline" className="w-full justify-between rounded-xl border-cyan-400/25 bg-gradient-to-r from-cyan-500/10 to-blue-500/5 py-5" onClick={() => setBreakEvenDialogOpen(true)}><span className="flex items-center gap-2"><span className="text-cyan-300">⌁</span>Break-Even Protection</span><span className={cn("rounded-full px-3 py-1 text-[10px] font-bold",s.break_even_enabled?"bg-emerald-400/15 text-emerald-300":"bg-slate-500/15 text-slate-300")}>{s.break_even_enabled?"ON":"OFF"} · Configure</span></Button>
