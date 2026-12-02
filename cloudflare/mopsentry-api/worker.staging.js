@@ -700,8 +700,8 @@ async function handleApi(request, env, url) {
     const body = await readBody(request);
     if (!["owner","user"].includes(body?.role) || (body?.vps_entitled !== undefined && typeof body.vps_entitled !== "boolean")) return json({error:"invalid_role_value"},400);
     const targetId = decodeURIComponent(path.slice(adminAccessPrefix.length, -"/role".length));
-    await env.DB.prepare("UPDATE user SET role=?,vps_entitled=?,updatedAt=? WHERE id=?")
-      .bind(body.role,body.vps_entitled===true?1:0,Date.now(),targetId).run();
+    await env.DB.prepare("UPDATE user SET role=?,vps_entitled=COALESCE(?,vps_entitled),updatedAt=? WHERE id=?")
+      .bind(body.role,body.vps_entitled===undefined?null:(body.vps_entitled?1:0),Date.now(),targetId).run();
     return json({ok:true,user_id:targetId,role:body.role,vps_entitled:body.vps_entitled===true});
   }
   if (request.method === "GET" && path === "/api/direct-accounts") {
