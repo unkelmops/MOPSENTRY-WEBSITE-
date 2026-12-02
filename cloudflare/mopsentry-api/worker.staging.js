@@ -607,7 +607,7 @@ async function handleApi(request, env, url) {
   }
   if (request.method === "GET" && path === "/api/vps/orders") {
     const row = await env.DB.prepare("SELECT id,order_reference,status,package_name,term_months,amount_minor,currency,created_at,current_period_end,email_status FROM vps_orders WHERE user_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
-    const instance = row ? await env.DB.prepare("SELECT status,region,hostname,mt5_terminal_count FROM vps_instances WHERE order_id=? LIMIT 1").bind(row.id).first() : null;
+    const instance = row ? await env.DB.prepare("SELECT id,order_id,status,region,hostname,mt5_terminal_count FROM vps_instances WHERE order_id=? LIMIT 1").bind(row.id).first() : null;
     return json({ order:row||null, instance:instance||null });
   }
   if (request.method === "POST" && path === "/api/vps/orders") {
