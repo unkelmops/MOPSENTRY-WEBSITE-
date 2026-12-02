@@ -513,7 +513,9 @@ async function handleApi(request, env, url) {
       return json({ok:true,token,user:{id:userId,name,email,emailVerified:false},access_enabled:false},201);
     } catch(error) {
       console.error("MOPSENTRY registration failed", { phase:registrationPhase, name:error?.name, message:error?.message, stack:error?.stack });
-      return json({error:"registration_failed",phase:registrationPhase,message:"Account creation failed during "+registrationPhase.replaceAll("_"," ")+". Please try again."},500);
+      const diagnosticName = typeof error?.name === "string" ? error.name.slice(0,60) : "Error";
+      const diagnosticMessage = typeof error?.message === "string" ? error.message.replace(/[\\r\\n\\t]/g," ").slice(0,180) : "Unknown password hashing error";
+      return json({error:"registration_failed",phase:registrationPhase,message:"Account creation failed during "+registrationPhase.replaceAll("_"," ")+": "+diagnosticName+": "+diagnosticMessage},500);
     }
   }
   if (request.method === "POST" && path === "/api/auth/login") {
