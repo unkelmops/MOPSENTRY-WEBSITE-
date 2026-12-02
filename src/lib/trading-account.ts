@@ -11,7 +11,7 @@ export type TradingAccount = {
 export type TradingAccountSnapshot = Pick<TradingAccount,"status"|"broker_server"|"login"|"balance"|"account_currency"|"last_heartbeat"|"open_trade_count"|"pending_order_count"|"ea_state"|"ea_version">;
 
 export const tradingAccountQuery = queryOptions({
-  queryKey:["trading-account"],staleTime:5000,refetchInterval:15000,refetchIntervalInBackground:false,refetchOnWindowFocus:true,
+  queryKey:["trading-account"],staleTime:5000,refetchInterval:5000,refetchIntervalInBackground:false,refetchOnWindowFocus:true,
   queryFn:async():Promise<TradingAccountSnapshot>=>{
     const result=await apiRequest<{account:TradingAccount}>("/api/account");
     if(!result.account) throw new Error("Trading account is not available yet.");
