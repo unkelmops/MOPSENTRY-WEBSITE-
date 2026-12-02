@@ -4,7 +4,7 @@ import {
   Headset, MonitorDown, Server, ShieldCheck, Zap, Phone, Mail, MessageCircle,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
+import { apiGetUser, apiRequest } from "@/lib/mopsentry-api";
 import { cn } from "@/lib/utils";
 import { useEffect, useState, type FormEvent } from "react";
 import logo from "@/assets/logo-mopsentry-a-clean.png";
@@ -44,12 +44,10 @@ function VpsPage() {
   const [latestOrder, setLatestOrder] = useState<any>(null);
 
   const loadLatestOrder = async () => {
-    const { data: session } = await supabase.auth.getSession();
-    if (!session.session?.user) return;
-    const db = supabase as any;
-    const { data } = await db.from("vps_orders").select("id,order_reference,status,package_name,term_months,amount_minor,currency,created_at,email_status")
-      .eq("user_id", session.session.user.id).order("created_at", { ascending: false }).limit(1).maybeSingle();
-    setLatestOrder(data ?? null);
+    const user = await apiGetUser();
+    if (!user) { setLatestOrder(null); return; }
+    const result = await apiRequest<{order:any}>("/api/vps/orders");
+    setLatestOrder(result.order ?? null);
   };
 
   const submitVpsOrder = async (event: FormEvent<HTMLFormElement>) => {
@@ -57,11 +55,10 @@ function VpsPage() {
     if (!selectedPackage || submitting) return;
     setSubmitting(true); setOrderError(""); setOrderReference("");
     try {
-      const { data, error } = await supabase.functions.invoke("mopsentry-vps-order", {
-        body: { packageCode: selectedPackage.name.toLowerCase(), termMonths: billingMonths, customerName, customerPhone, customerNotes },
+      const data = await apiRequest<{success:boolean;order:{order_reference:string};message:string}>("/api/vps/orders", {
+        method:"POST", body:JSON.stringify({packageCode:selectedPackage.name.toLowerCase(),termMonths:billingMonths,customerName,customerPhone,customerNotes}),
       });
-      if (error) throw error;
-      if (!data?.success) throw new Error(data?.error || "Unable to submit your VPS order.");
+      if (!data?.success) throw new Error("Unable to submit your VPS order.");
       setOrderReference(data.order.order_reference);
       setSelectedPackage(null); setCustomerName(""); setCustomerPhone(""); setCustomerNotes("");
       await loadLatestOrder();
@@ -71,11 +68,10 @@ function VpsPage() {
   };
   useEffect(() => {
     let mounted = true;
-    void supabase.auth.getSession().then(({ data }) => { if (mounted) setSignedIn(!!data.session); });
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => { if (mounted) setSignedIn(!!session); });
+    void apiGetUser().then((user) => { if (mounted) setSignedIn(Boolean(user)); });
     void loadLatestOrder();
     const orderTimer = window.setInterval(() => { if (mounted) void loadLatestOrder(); }, 15000);
-    return () => { mounted = false; window.clearInterval(orderTimer); listener.subscription.unsubscribe(); };
+    return () => { mounted = false; window.clearInterval(orderTimer); };
   }, []);
   return (
     <main className="relative isolate min-h-screen overflow-hidden bg-[#070b14] text-white">
