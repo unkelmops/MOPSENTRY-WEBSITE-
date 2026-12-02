@@ -579,6 +579,42 @@ async function handleApi(request, env, url) {
     const current=await env.DB.prepare("SELECT * FROM robot_settings WHERE user_id=? LIMIT 1").bind(user.id).first();
     return json({ok:true,settings:settingsPayload(current)});
   }
+
+  if (request.method === "GET" && path === "/api/profile") {
+    const row = await env.DB.prepare("SELECT role,vps_entitled FROM user WHERE id=? LIMIT 1").bind(user.id).first();
+    return json({ role:row?.role||"user", vps_entitled:Number(row?.vps_entitled)===1 });
+  }
+  if (request.method === "GET" && path === "/api/vps/status") {
+    const active = await env.DB.prepare("SELECT i.id FROM vps_orders o JOIN vps_instances i ON i.order_id=o.id WHERE o.user_id=? AND o.status='active' AND i.status='active' LIMIT 1").bind(user.id).first();
+    return json({ active:Boolean(active) });
+  }
+  if (request.method === "GET" && path === "/api/vps/orders") {
+    const row = await env.DB.prepare("SELECT id,order_reference,status,package_name,term_months,amount_minor,currency,created_at,email_status FROM vps_orders WHERE user_id=? ORDER BY created_at DESC LIMIT 1").bind(user.id).first();
+    return json({ order:row||null });
+  }
+  if (request.method === "POST" && path === "/api/vps/orders") {
+    const body = await readBody(request);
+    const plans = { starter:{name:"STARTER",monthly:189},pro:{name:"PRO",monthly:239},turbo:{name:"TURBO",monthly:299},boost:{name:"BOOST",monthly:799},super:{name:"SUPER",monthly:1269} };
+    const packageCode = typeof body?.packageCode==="string"?body.packageCode.toLowerCase():"";
+    const plan = plans[packageCode];
+    const term = Number(body?.termMonths);
+    const customerName = typeof body?.customerName==="string"?body.customerName.trim().slice(0,100):"";
+    const customerPhone = typeof body?.customerPhone==="string"?body.customerPhone.trim().slice(0,30):"";
+    const customerNotes = typeof body?.customerNotes==="string"?body.customerNotes.trim().slice(0,500):"";
+    if (!plan || ![3,6,12].includes(term) || !customerName || !customerPhone) return json({error:"Choose a package and term, and enter your name and phone number."},400);
+    const activeStatuses = ["request_received","under_review","awaiting_payment","payment_verified","pending_payment","paid","provisioning","active","past_due","suspended"];
+    const placeholders = activeStatuses.map(()=>"?").join(",");
+    const existing = await env.DB.prepare("SELECT id,order_reference,status FROM vps_orders WHERE user_id=? AND status IN ("+placeholders+") LIMIT 1").bind(user.id,...activeStatuses).first();
+    if (existing) return json({error:"You already have an open VPS order.",existingOrder:existing},409);
+    const id=crypto.randomUUID(), now=new Date().toISOString(), amountMinor=plan.monthly*term*100;
+    const reference="MOPS-"+randomToken(5).toUpperCase();
+    const insert=await env.DB.prepare("INSERT INTO vps_orders (id,user_id,product_code,amount_minor,currency,billing_interval,status,customer_email,customer_name,customer_phone,package_code,package_name,term_months,monthly_amount_minor,customer_notes,email_status,order_reference,created_at,updated_at) VALUES (?,?,'managed_vps_monthly',?,'ZAR','month','request_received',?,?,?,?,?,?,?,?, 'not_configured',?,?,?)")
+      .bind(id,user.id,amountMinor,user.email,customerName,customerPhone,packageCode,plan.name,term,plan.monthly*100,customerNotes||null,reference,now,now).run();
+    if (insert.meta?.changes!==1) return json({error:"We could not save your VPS order. Please try again."},500);
+    await env.DB.prepare("INSERT INTO vps_order_events (id,order_id,user_id,event_type,from_status,to_status,message,created_at) VALUES (?,?,?,'order_received',NULL,'request_received',?,?)")
+      .bind(crypto.randomUUID(),id,user.id,"Your VPS request was received. MOPSENTRY will review availability, confirm the final price and contact you manually.",now).run();
+    return json({success:true,order:{id,order_reference:reference,status:"request_received",amount_minor:amountMinor,currency:"ZAR",created_at:now,package_name:plan.name,term_months:term,email_status:"not_configured"},message:"Your VPS order request has been recorded. No payment has been collected. MOPSENTRY will contact you to confirm availability and next steps.",emailStatus:"not_configured"},201);
+  }
   if (request.method === "GET" && path === "/api/access") {
     const row=await env.DB.prepare("SELECT enabled,granted_at FROM app_access_entitlements WHERE user_id=? LIMIT 1").bind(user.id).first();
     return json({enabled:Number(row?.enabled)===1,granted_at:row?.granted_at??null});
