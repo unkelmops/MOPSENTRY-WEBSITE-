@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { ArrowUpRight, LogOut, Palette, Server, UserRound, Wallet } from "lucide-react";
 import { ThemePicker } from "@/components/theme-picker";
-import { supabase } from "@/integrations/supabase/client";
+import { apiSignOut } from "@/lib/mopsentry-api";
 
 export const Route = createFileRoute("/_authenticated/settings")({
   head: () => ({ meta: [{ title: "Settings — MOPSENTRY EA" }] }),
@@ -31,7 +31,7 @@ function Settings() {
   const signOut = async () => {
     await qc.cancelQueries();
     qc.clear();
-    await supabase.auth.signOut();
+    await apiSignOut();
     navigate({ to: "/auth", replace: true });
   };
 
