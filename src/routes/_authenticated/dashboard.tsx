@@ -13,7 +13,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
 import { robotSettingsQuery } from "@/lib/robot-settings";
 import { tradingAccountQuery } from "@/lib/trading-account";
 import { saveRobotSettings } from "@/lib/robot-settings";
@@ -111,36 +110,7 @@ function Dashboard() {
     onError: (error: Error) => toast.error(error.message || "Could not save break-even settings."),
   });
 
-  // Supabase realtime makes the screen react to a new EA check-in immediately.
-  // The two-second query polling remains as a fallback.
-  useEffect(() => {
-    let active = true;
-    let channel: ReturnType<typeof supabase.channel> | undefined;
 
-    void supabase.auth.getUser().then(({ data }) => {
-      if (!active || !data.user) return;
-      channel = supabase
-        .channel(`trading-account-${data.user.id}`)
-        .on(
-          "postgres_changes",
-          {
-            event: "UPDATE",
-            schema: "public",
-            table: "trading_accounts",
-            filter: `user_id=eq.${data.user.id}`,
-          },
-          () => {
-            void qc.invalidateQueries({ queryKey: tradingAccountQuery.queryKey });
-          },
-        )
-        .subscribe();
-    });
-
-    return () => {
-      active = false;
-      if (channel) void supabase.removeChannel(channel);
-    };
-  }, [qc]);
 
   const lastBeat = accountSnapshot.last_heartbeat ? new Date(accountSnapshot.last_heartbeat) : null;
   const heartbeatAge = lastBeat ? Date.now() - lastBeat.getTime() : Number.POSITIVE_INFINITY;
