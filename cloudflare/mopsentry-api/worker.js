@@ -568,6 +568,10 @@ async function handleApi(request, env, url) {
   if (request.method === "PATCH" && path === "/api/settings") {
     const body=await readBody(request), patch=body?.settings && typeof body.settings==="object"?body.settings:body;
     if (!patch || typeof patch!=="object" || Array.isArray(patch)) return json({error:"bad_input"},400);
+    if (patch.is_running === true) {
+      const access = await env.DB.prepare("SELECT enabled FROM app_access_entitlements WHERE user_id=? LIMIT 1").bind(user.id).first();
+      if (Number(access?.enabled) !== 1) return json({error:"access_required",message:"App Access must be enabled before MOPSENTRY can be started."},403);
+    }
     const columns={is_running:"is_running",lot_size:"lot_size",risk_percent:"risk_percent",max_trades:"max_trades",strategy:"strategy",pairs:"pairs",alerts_enabled:"alerts_enabled",timeframe:"timeframe",higher_timeframe:"higher_timeframe",scalper_frequency:"scalper_frequency",break_even_enabled:"break_even_enabled",break_even_trigger:"break_even_trigger",ny_open_entry_method:"ny_open_entry_method",ny_open_entry_offset_minutes:"ny_open_entry_offset_minutes",ny_open_direction_filter:"ny_open_direction_filter",ny_open_range_minutes:"ny_open_range_minutes",ny_open_max_entries:"ny_open_max_entries",ny_open_stop_loss_points:"ny_open_stop_loss_points",ny_open_take_profit_points:"ny_open_take_profit_points",ny_open_basket_target:"ny_open_basket_target",ny_open_daily_loss_limit:"ny_open_daily_loss_limit",ny_open_entry_window_minutes:"ny_open_entry_window_minutes"};
     const entries=Object.entries(columns).filter(([key])=>Object.hasOwn(patch,key));
     if (!entries.length) return json({error:"empty_settings"},400);
