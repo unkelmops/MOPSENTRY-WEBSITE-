@@ -1,0 +1,11 @@
+name = "mopsentry-api-staging"
+main = "worker.staging.js"
+compatibility_date = "2026-12-02"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mopsentry-staging"
+database_id = "9bf365d0-e3c7-4d66-889c-894cf8c647ea"
+
+[observability]
+enabled = false
