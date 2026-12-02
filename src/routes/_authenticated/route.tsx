@@ -34,7 +34,7 @@ function AppLayout() {
   const signOut = async () => {
     await qc.cancelQueries();
     qc.clear();
-    await supabase.auth.signOut();
+    await apiSignOut();
     navigate({ to: "/auth", replace: true });
   };
   return (
