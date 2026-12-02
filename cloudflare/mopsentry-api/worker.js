@@ -462,9 +462,28 @@ async function ensureUserRows(env, userId) {
     env.DB.prepare("INSERT OR IGNORE INTO app_access_entitlements (user_id,enabled) VALUES (?,0)").bind(userId)
   ]);
 }
+
+async function enforceAuthRateLimit(request, env, action) {
+  const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+  const bucket = action + ":" + ip.slice(0,80);
+  const now = Date.now();
+  const windowMs = 15 * 60 * 1000;
+  const current = await env.DB.prepare("SELECT window_started_at,attempts,blocked_until FROM auth_rate_limits WHERE bucket=? LIMIT 1").bind(bucket).first();
+  if (Number(current?.blocked_until) > now) return false;
+  if (!current || now - Number(current.window_started_at) >= windowMs) {
+    await env.DB.prepare("INSERT INTO auth_rate_limits (bucket,window_started_at,attempts,blocked_until) VALUES (?,?,1,0) ON CONFLICT(bucket) DO UPDATE SET window_started_at=excluded.window_started_at,attempts=1,blocked_until=0").bind(bucket,now).run();
+    return true;
+  }
+  const attempts = Number(current.attempts) + 1;
+  const blockedUntil = attempts > 8 ? now + windowMs : 0;
+  await env.DB.prepare("UPDATE auth_rate_limits SET attempts=?,blocked_until=? WHERE bucket=?").bind(attempts,blockedUntil,bucket).run();
+  return attempts <= 8;
+}
+
 async function handleApi(request, env, url) {
   const path = url.pathname;
   if (request.method === "POST" && path === "/api/auth/register") {
+    if (!(await enforceAuthRateLimit(request,env,"register"))) return json({error:"rate_limited",message:"Too many attempts. Try again in 15 minutes."},429);
     const body = await readBody(request);
     const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
     const name = typeof body?.name === "string" ? body.name.trim().slice(0,80) : email.split("@")[0];
@@ -487,6 +506,7 @@ async function handleApi(request, env, url) {
     }
   }
   if (request.method === "POST" && path === "/api/auth/login") {
+    if (!(await enforceAuthRateLimit(request,env,"login"))) return json({error:"rate_limited",message:"Too many attempts. Try again in 15 minutes."},429);
     const body=await readBody(request), email=typeof body?.email==="string"?body.email.trim().toLowerCase():"", password=typeof body?.password==="string"?body.password:"";
     if (!email || !password || password.length>128) return json({error:"invalid_credentials",message:"Email or password is incorrect."},400);
     const row=await env.DB.prepare("SELECT u.id,u.name,u.email,u.emailVerified,a.password FROM user u JOIN account a ON a.userId=u.id AND a.providerId='credential' WHERE u.email=? LIMIT 1").bind(email).first();
