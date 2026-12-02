@@ -529,7 +529,7 @@ async function handleApi(request, env, url) {
   if (!user) return json({error:"unauthorized"},401);
   if (request.method === "GET" && path === "/api/account") {
     const [account,access]=await Promise.all([
-      env.DB.prepare("SELECT platform,broker_server,login,connection_key,status,last_heartbeat,balance,equity,account_currency,ea_state,ea_version,open_trade_count,pending_order_count FROM trading_accounts WHERE user_id=? LIMIT 1").bind(user.id).first(),
+      env.DB.prepare("SELECT platform,broker_server,login,connection_key,status,last_heartbeat,balance,equity,account_currency,ea_state,ea_version,open_trade_count,pending_order_count,open_trades,pending_orders FROM trading_accounts WHERE user_id=? LIMIT 1").bind(user.id).first(),
       env.DB.prepare("SELECT enabled FROM app_access_entitlements WHERE user_id=? LIMIT 1").bind(user.id).first()
     ]);
     return json({user:{id:user.id,name:user.name,email:user.email},account,access_enabled:Number(access?.enabled)===1});
@@ -592,6 +592,17 @@ async function handleApi(request, env, url) {
     await env.DB.prepare("INSERT INTO robot_commands (id,user_id,command,status,created_at) VALUES (?,?,?,'pending',?)").bind(id,user.id,command,now).run();
     await env.DB.prepare("INSERT INTO mopsentry_activity_log (id,user_id,event_type,status,message,details,created_at) VALUES (?,?,'robot_command','queued',?,?,?)").bind(crypto.randomUUID(),user.id,command+" command queued",JSON.stringify({command_id:id,command}),now).run();
     return json({ok:true,id,command,status:"pending"},202);
+  }
+  if (request.method === "POST" && path === "/api/activity") {
+    const body = await readBody(request);
+    const eventType = typeof body?.event_type === "string" ? body.event_type.trim().slice(0,80) : "";
+    const status = ["saved","queued","acknowledged","failed","info"].includes(body?.status) ? body.status : "info";
+    const message = typeof body?.message === "string" ? body.message.trim().slice(0,500) : "";
+    if (!eventType || !message) return json({error:"invalid_activity"},400);
+    const details = body?.details && typeof body.details === "object" ? JSON.stringify(body.details).slice(0,4000) : "{}";
+    await env.DB.prepare("INSERT INTO mopsentry_activity_log (id,user_id,event_type,status,message,details,created_at) VALUES (?,?,?,?,?,?,?)")
+      .bind(crypto.randomUUID(),user.id,eventType,status,message,details,new Date().toISOString()).run();
+    return json({ok:true});
   }
   if (request.method === "GET" && path === "/api/activity") {
     const rows=await env.DB.prepare("SELECT id,event_type,status,message,details,created_at FROM mopsentry_activity_log WHERE user_id=? ORDER BY created_at DESC LIMIT 30").bind(user.id).all();
