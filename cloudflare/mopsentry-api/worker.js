@@ -440,18 +440,24 @@ async function readBody(request) {
   try { const body = await request.json(); return body && typeof body === "object" && !Array.isArray(body) ? body : null; }
   catch { return null; }
 }
+async function hashSessionToken(token) {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(token));
+  return base64url(new Uint8Array(digest));
+}
 async function requireUser(request, env) {
   const header = request.headers.get("Authorization") || "";
   const token = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
   if (token.length < 30 || token.length > 200) return null;
-  const row = await env.DB.prepare("SELECT u.id,u.name,u.email,u.emailVerified FROM session s JOIN user u ON u.id=s.userId WHERE s.token=? AND s.expiresAt>? LIMIT 1").bind(token, Date.now()).first();
-  return row ? { id:row.id,name:row.name,email:row.email,emailVerified:row.emailVerified,token } : null;
+  const tokenHash = await hashSessionToken(token);
+  const row = await env.DB.prepare("SELECT u.id,u.name,u.email,u.emailVerified FROM session s JOIN user u ON u.id=s.userId WHERE s.token=? AND s.expiresAt>? LIMIT 1").bind(tokenHash, Date.now()).first();
+  return row ? { id:row.id,name:row.name,email:row.email,emailVerified:row.emailVerified,tokenHash } : null;
 }
 async function createSession(env, userId, request) {
   const now = Date.now();
   const token = randomToken(32);
+  const tokenHash = await hashSessionToken(token);
   await env.DB.prepare("INSERT INTO session (id,expiresAt,token,createdAt,updatedAt,ipAddress,userAgent,userId) VALUES (?,?,?,?,?,?,?,?)")
-    .bind(crypto.randomUUID(),now+30*24*60*60*1000,token,now,now,request.headers.get("CF-Connecting-IP")||null,(request.headers.get("User-Agent")||"").slice(0,300),userId).run();
+    .bind(crypto.randomUUID(),now+30*24*60*60*1000,tokenHash,now,now,request.headers.get("CF-Connecting-IP")||null,(request.headers.get("User-Agent")||"").slice(0,300),userId).run();
   return token;
 }
 async function ensureUserRows(env, userId) {
@@ -522,7 +528,7 @@ async function handleApi(request, env, url) {
   }
   if (request.method === "POST" && path === "/api/auth/logout") {
     const user=await requireUser(request,env);
-    if (user) await env.DB.prepare("DELETE FROM session WHERE token=?").bind(user.token).run();
+    if (user) await env.DB.prepare("DELETE FROM session WHERE token=?").bind(user.tokenHash).run();
     return json({ok:true});
   }
   const user=await requireUser(request,env);
