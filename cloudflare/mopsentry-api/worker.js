@@ -513,7 +513,7 @@ async function handleApi(request, env, url) {
       return json({ok:true,token,user:{id:userId,name,email,emailVerified:false},access_enabled:false},201);
     } catch(error) {
       console.error("MOPSENTRY registration failed", { phase:registrationPhase, name:error?.name, message:error?.message, stack:error?.stack });
-      return json({error:"registration_failed",message:"Account creation failed. Please try again."},500);
+      return json({error:"registration_failed",phase:registrationPhase,message:"Account creation failed during "+registrationPhase.replaceAll("_"," ")+". Please try again."},500);
     }
   }
   if (request.method === "POST" && path === "/api/auth/login") {
