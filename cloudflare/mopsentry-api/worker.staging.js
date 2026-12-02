@@ -1,7 +1,7 @@
 const CORS = {
   "Access-Control-Allow-Origin": "https://feature-cloudflare-staging-c.mopsentry-website.pages.dev",
   "Access-Control-Allow-Headers": "content-type, authorization, x-client-info, apikey",
-  "Access-Control-Allow-Methods": "POST, PATCH, OPTIONS, GET",
+  "Access-Control-Allow-Methods": "GET, POST, PATCH, DELETE, OPTIONS",
   "Cache-Control": "no-store",
 };
 
