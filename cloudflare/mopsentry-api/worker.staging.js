@@ -681,7 +681,7 @@ async function handleApi(request, env, url) {
     const body = await readBody(request);
     const brokerServer = typeof body?.broker_server === "string" ? body.broker_server.trim().slice(0,100) : "";
     const accountLogin = typeof body?.account_login === "string" ? body.account_login.trim().slice(0,32) : "";
-    if (!brokerServer || /[\\r\\n\\u0000]/.test(brokerServer) || !/^\\d+$/.test(accountLogin)) return json({error:"invalid_direct_account"},400);
+    if (!brokerServer || /[\r\n\u0000]/.test(brokerServer) || !/^\d+$/.test(accountLogin)) return json({error:"invalid_direct_account"},400);
     const existing = await env.DB.prepare("SELECT id FROM mt5_direct_connections WHERE user_id=? AND broker_server=? AND account_login=? LIMIT 1").bind(user.id,brokerServer,accountLogin).first();
     if (existing) return json({error:"This MT5 account is already saved."},409);
     const id=crypto.randomUUID(), now=new Date().toISOString();
