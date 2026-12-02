@@ -15,6 +15,6 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
 }
 export async function apiSignIn(email: string, password: string) { const result = await apiRequest<{ token: string; user: MopsentryUser }>("/api/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }); setApiToken(result.token); return result.user; }
 export async function apiSignUp(name: string, email: string, password: string) { const result = await apiRequest<{ token: string; user: MopsentryUser }>("/api/auth/register", { method: "POST", body: JSON.stringify({ name, email, password }) }); setApiToken(result.token); return result.user; }
-export async function apiGetUser() { if (!getApiToken()) return null; try { return (await apiRequest<{ user: MopsentryUser }>("/api/auth/me")).user; } catch { setApiToken(null); return null; } }
-export async function apiSignOut() { try { await apiRequest("/api/auth/logout", { method: "POST" }); } finally { setApiToken(null); } }
+export async function apiGetUser() { if (!getApiToken()) return null; try { return (await apiRequest<{ user: MopsentryUser }>("/api/auth/me")).user; } catch { return null; } }
+export async function apiSignOut() { try { await apiRequest("/api/auth/logout", { method: "POST" }); } catch { /* Always clear the local session, even if the server session has expired or is unreachable. */ } finally { setApiToken(null); } }
 export function hasApiSession() { return Boolean(getApiToken()); }
