@@ -16,7 +16,7 @@ import { appAccessQuery } from "@/lib/app-access";
 import { tradingAccountQuery } from "@/lib/trading-account";
 import { cn } from "@/lib/utils";
 import { HIGHER_TIMEFRAMES, TIMEFRAMES } from "@/lib/robot-options";
-import { supabase } from "@/integrations/supabase/client";
+import { apiRequest } from "@/lib/mopsentry-api";
 import { recordActivity } from "@/lib/activity-log";
 
 export const Route = createFileRoute("/_authenticated/control")({
@@ -83,18 +83,16 @@ function Control() {
   const { data } = useSuspenseQuery(robotSettingsQuery);
   const { data: hasAppAccess, isLoading: accessLoading } = useQuery(appAccessQuery);
   const { data: account } = useQuery(tradingAccountQuery);
-  const { data: isOwner = false, isLoading: ownerLoading } = useQuery({ queryKey: ["mopsentry-owner-role"], queryFn: async () => { const { data: { user }, error } = await supabase.auth.getUser(); if (error) throw error; const meta = user?.app_metadata ?? {}; return meta["role"] === "owner" || meta["is_owner"] === true || meta["vps_entitled"] === true || (Array.isArray(meta["roles"]) && meta["roles"].includes("owner")); }, staleTime: 60_000 });
-  const { data: vpsReady, isLoading: vpsLoading, isError: vpsStatusError } = useQuery({ queryKey: ["mopsentry-vps-access"], queryFn: async () => { const { data: order, error: orderError } = await (supabase as any).from("vps_orders").select("id").eq("status", "active").order("created_at", { ascending: false }).limit(1).maybeSingle(); if (orderError) throw orderError; if (!order) return false; const { data: instance, error: instanceError } = await (supabase as any).from("vps_instances").select("id").eq("order_id", order.id).eq("status", "active").maybeSingle(); if (instanceError) throw instanceError; return Boolean(instance); }, enabled: !ownerLoading && !isOwner, refetchInterval: 15000 });
+  const { data: isOwner = false, isLoading: ownerLoading } = useQuery({ queryKey: ["mopsentry-owner-role"], queryFn: async () => { const profile = await apiRequest<{role:string;vps_entitled:boolean}>("/api/profile"); return profile.role === "owner" || profile.vps_entitled === true; }, staleTime: 60_000 });
+  const { data: vpsReady, isLoading: vpsLoading, isError: vpsStatusError } = useQuery({ queryKey: ["mopsentry-vps-access"], queryFn: async () => (await apiRequest<{active:boolean}>("/api/vps/status")).active, enabled: !ownerLoading && !isOwner, refetchInterval: 15000 });
   const [s, setS] = useState<RobotSettings>(data);
   const [savedSettings, setSavedSettings] = useState<RobotSettings>(data);
   const [activePanel, setActivePanel] = useState<"setup" | "risk" | "protection" | "instruments" | "activity">("setup");
   const { data: activityRows = [] } = useQuery({
     queryKey: ["mopsentry-activity-log"],
     queryFn: async () => {
-      const { data: rows, error } = await supabase.from("mopsentry_activity_log")
-        .select("id,event_type,status,message,created_at").order("created_at", { ascending: false }).limit(12);
-      if (error) throw error;
-      return rows ?? [];
+      const result = await apiRequest<{events:{id:string;event_type:string;status:string;message:string;created_at:string}[]}>("/api/activity");
+      return result.events.slice(0,12);
     },
     refetchInterval: 5000,
   });
