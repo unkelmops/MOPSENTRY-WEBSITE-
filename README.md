@@ -23,10 +23,13 @@ For the Expo app, follow `native-app/README.md` and use its separate `.env.examp
 ## Build and tests
 Run `bun run test` and `bun run build`.
 
-Cloudflare Pages builds from the repository root on the `main` branch and publishes `.output/public`. The Vite base path is selected by the build environment so the GitHub Pages build can retain its project subpath while Cloudflare serves from the domain root.
+Cloudflare Pages builds from the repository root on the `main` branch and publishes `.output/public`. All repository paths are included in production deployment triggers. The Vite base path is selected by the build environment so the GitHub Pages build can retain its project subpath while Cloudflare serves from the domain root.
 
 ## Backend deployment note
 Cloudflare Pages hosts the static SPA. It does not run TanStack server/API routes. Deploy Edge Functions to Supabase and any server-only routes to a supported server host.
+
+## Cloudflare environment
+Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY` in the Cloudflare Pages production environment. These are the browser-safe Supabase connection settings; do not use a service-role or secret key.
 
 ## Security
 The browser uses only a Supabase publishable key. Publishable keys are designed for browser use; all database access must remain protected by Row Level Security. Never commit a Supabase secret/service-role key, broker password, private API token, or `.env` file.
