@@ -679,26 +679,27 @@ async function handleApi(request, env, url) {
     const rows = await env.DB.prepare("SELECT u.id,u.name,u.email,u.role,u.vps_entitled,COALESCE(e.enabled,0) AS app_access_enabled,u.createdAt FROM user u LEFT JOIN app_access_entitlements e ON e.user_id=u.id ORDER BY u.createdAt DESC LIMIT 200").all();
     return json({users:rows.results||[]});
   }
-  const adminAccessMatch = path.match(/^\\/api\\/admin\\/users\\/([^/]+)\\/access$/);
-  if (adminAccessMatch && request.method === "PATCH") {
+  const adminAccessPrefix = "/api/admin/users/";
+  const isAdminAccessPath = path.startsWith(adminAccessPrefix) && path.endsWith("/access");
+  if (isAdminAccessPath && request.method === "PATCH") {
     const admin = await env.DB.prepare("SELECT role FROM user WHERE id=? LIMIT 1").bind(user.id).first();
     if (admin?.role !== "owner") return json({error:"forbidden"},403);
     const body = await readBody(request);
     if (typeof body?.enabled !== "boolean") return json({error:"invalid_access_value"},400);
-    const targetId = decodeURIComponent(adminAccessMatch[1]);
+    const targetId = decodeURIComponent(path.slice(adminAccessPrefix.length, -"/access".length));
     const now = new Date().toISOString();
     await env.DB.prepare("INSERT INTO app_access_entitlements (user_id,enabled,granted_at,updated_at) VALUES (?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled,granted_at=excluded.granted_at,updated_at=excluded.updated_at")
       .bind(targetId,body.enabled?1:0,body.enabled?now:null,now).run();
     if (!body.enabled) await env.DB.prepare("UPDATE robot_settings SET is_running=0,updated_at=? WHERE user_id=?").bind(now,targetId).run();
     return json({ok:true,user_id:targetId,enabled:body.enabled});
   }
-  const adminRoleMatch = path.match(/^\\/api\\/admin\\/users\\/([^/]+)\\/role$/);
-  if (adminRoleMatch && request.method === "PATCH") {
+  const isAdminRolePath = path.startsWith(adminAccessPrefix) && path.endsWith("/role");
+  if (isAdminRolePath && request.method === "PATCH") {
     const admin = await env.DB.prepare("SELECT role FROM user WHERE id=? LIMIT 1").bind(user.id).first();
     if (admin?.role !== "owner") return json({error:"forbidden"},403);
     const body = await readBody(request);
     if (!["owner","user"].includes(body?.role) || (body?.vps_entitled !== undefined && typeof body.vps_entitled !== "boolean")) return json({error:"invalid_role_value"},400);
-    const targetId = decodeURIComponent(adminRoleMatch[1]);
+    const targetId = decodeURIComponent(path.slice(adminAccessPrefix.length, -"/role".length));
     await env.DB.prepare("UPDATE user SET role=?,vps_entitled=?,updatedAt=? WHERE id=?")
       .bind(body.role,body.vps_entitled===true?1:0,Date.now(),targetId).run();
     return json({ok:true,user_id:targetId,role:body.role,vps_entitled:body.vps_entitled===true});
