@@ -1,4 +1,4 @@
-const API_BASE = (import.meta.env.VITE_MOPSENTRY_API_URL as string | undefined)?.replace(/\/$/, "") || "https://mopsentry-api.mopsentry-api.workers.dev";
+const API_BASE = (import.meta.env.VITE_MOPSENTRY_API_URL as string | undefined)?.replace(/\/$/, "") || "https://mopsentry-api-staging.mopsentry-api.workers.dev";
 const TOKEN_KEY = "mopsentry-api-token";
 export type MopsentryUser = { id: string; name: string; email: string; emailVerified: boolean };
 type ApiError = { error?: string; message?: string };

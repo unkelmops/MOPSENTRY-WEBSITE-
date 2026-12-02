@@ -44,3 +44,26 @@ The migrations are also applied to the production `mopsentry-core` database.
 - VPS order submission is manual intake only. It does not collect payment, send email, or provision a VPS.
 - Email verification and self-service password reset are not yet configured. Do not advertise those flows until an email delivery service is connected.
 - The EA check-in route authenticates with each user's unique `connection_key` in the JSON body. No project-wide API key is embedded in the EA.
+
+
+## Isolated staging environment
+
+The staging Worker is deployed separately as `mopsentry-api-staging` and binds only to the `mopsentry-staging` D1 database. Its Wrangler configuration is `wrangler.staging.toml`, and its source is `worker.staging.js`.
+
+- Staging API: `https://mopsentry-api-staging.mopsentry-api.workers.dev`
+- Staging D1: `mopsentry-staging`
+- Staging Pages branch: `feature/cloudflare-staging-completion`
+- The Pages preview environment variable `VITE_MOPSENTRY_API_URL` points to the staging Worker.
+- The production Pages environment and production Worker/D1 binding are not changed by this staging setup.
+
+Apply the baseline schema in `migrations/0000_baseline.sql` to a fresh staging D1 database before testing. Do not run this baseline against the existing production database.
+
+### Owner administration (staging)
+
+The staging Worker also exposes owner-only routes:
+
+- `GET /api/admin/users`
+- `PATCH /api/admin/users/:userId/access` with `{ "enabled": true|false }`
+- `PATCH /api/admin/users/:userId/role` with `{ "role": "owner"|"user", "vps_entitled": true|false }`
+
+The first staging owner must be promoted manually in the staging D1 console after registering a test account. Do not expose a public owner-bootstrap route. Revoking App Access also forces that user's robot settings to stopped; the EA check-in path continues to allow STOP delivery.
