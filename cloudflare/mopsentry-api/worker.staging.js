@@ -673,6 +673,36 @@ async function handleApi(request, env, url) {
     const rows=await env.DB.prepare("SELECT id,event_type,status,message,details,created_at FROM mopsentry_activity_log WHERE user_id=? ORDER BY created_at DESC LIMIT 30").bind(user.id).all();
     return json({events:rows.results||[]});
   }
+  if (path === "/api/admin/users" && request.method === "GET") {
+    const admin = await env.DB.prepare("SELECT role FROM user WHERE id=? LIMIT 1").bind(user.id).first();
+    if (admin?.role !== "owner") return json({error:"forbidden"},403);
+    const rows = await env.DB.prepare("SELECT u.id,u.name,u.email,u.role,u.vps_entitled,COALESCE(e.enabled,0) AS app_access_enabled,u.createdAt FROM user u LEFT JOIN app_access_entitlements e ON e.user_id=u.id ORDER BY u.createdAt DESC LIMIT 200").all();
+    return json({users:rows.results||[]});
+  }
+  const adminAccessMatch = path.match(/^\\/api\\/admin\\/users\\/([^/]+)\\/access$/);
+  if (adminAccessMatch && request.method === "PATCH") {
+    const admin = await env.DB.prepare("SELECT role FROM user WHERE id=? LIMIT 1").bind(user.id).first();
+    if (admin?.role !== "owner") return json({error:"forbidden"},403);
+    const body = await readBody(request);
+    if (typeof body?.enabled !== "boolean") return json({error:"invalid_access_value"},400);
+    const targetId = decodeURIComponent(adminAccessMatch[1]);
+    const now = new Date().toISOString();
+    await env.DB.prepare("INSERT INTO app_access_entitlements (user_id,enabled,granted_at,updated_at) VALUES (?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled,granted_at=excluded.granted_at,updated_at=excluded.updated_at")
+      .bind(targetId,body.enabled?1:0,body.enabled?now:null,now).run();
+    if (!body.enabled) await env.DB.prepare("UPDATE robot_settings SET is_running=0,updated_at=? WHERE user_id=?").bind(now,targetId).run();
+    return json({ok:true,user_id:targetId,enabled:body.enabled});
+  }
+  const adminRoleMatch = path.match(/^\\/api\\/admin\\/users\\/([^/]+)\\/role$/);
+  if (adminRoleMatch && request.method === "PATCH") {
+    const admin = await env.DB.prepare("SELECT role FROM user WHERE id=? LIMIT 1").bind(user.id).first();
+    if (admin?.role !== "owner") return json({error:"forbidden"},403);
+    const body = await readBody(request);
+    if (!["owner","user"].includes(body?.role) || (body?.vps_entitled !== undefined && typeof body.vps_entitled !== "boolean")) return json({error:"invalid_role_value"},400);
+    const targetId = decodeURIComponent(adminRoleMatch[1]);
+    await env.DB.prepare("UPDATE user SET role=?,vps_entitled=?,updatedAt=? WHERE id=?")
+      .bind(body.role,body.vps_entitled===true?1:0,Date.now(),targetId).run();
+    return json({ok:true,user_id:targetId,role:body.role,vps_entitled:body.vps_entitled===true});
+  }
   if (request.method === "GET" && path === "/api/direct-accounts") {
     const rows = await env.DB.prepare("SELECT id,broker_server,account_login,account_name,broker_name,account_currency,connection_status,access_mode,last_sync_at,created_at FROM mt5_direct_connections WHERE user_id=? ORDER BY created_at DESC").bind(user.id).all();
     return json({ accounts: rows.results || [] });
