@@ -4,7 +4,7 @@ import { LayoutDashboard, Bot, Radio, Link2, LogOut, MoreVertical, UserRound, Se
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { ThemePicker } from "@/components/theme-picker";
 import { useEffect, useState } from "react";
-import { apiGetUser } from "@/lib/mopsentry-api";
+import { apiGetUser, apiSignOut } from "@/lib/mopsentry-api";
 import logo from "@/assets/logo-mopsentry-a-clean.png";
 
 export const Route = createFileRoute("/_authenticated")({
