@@ -47,7 +47,7 @@ const pairLabels: Record<string, string> = {
   GER30: "GER30 · German 30",
 };
 
-const strategies = [
+const strategies: Array<{ id: RobotSettings["strategy"]; label: string; description: string; detail: string; orderComment: string; icon: typeof Activity; tone: "cyan" | "violet" | "blue" }> = [
   {
     id: "trend",
     label: "Trend",
