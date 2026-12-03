@@ -135,7 +135,7 @@ function Control() {
 
   const heartbeatAt = account?.last_heartbeat ? new Date(account.last_heartbeat).getTime() : 0;
   const connectionReady = account?.status === "connected" && Number.isFinite(heartbeatAt) && Date.now() - heartbeatAt >= 0 && Date.now() - heartbeatAt < 30_000;
-  const selectedStrategy = strategies.find((st) => st.id === s.strategy) ?? strategies[0];
+  const selectedStrategy = strategies.find((st) => st.id === s.strategy) ?? strategies[0]!;
 
   const toggleRun = () => {
     const next = !s.is_running;
