@@ -4,7 +4,7 @@ export const TIMEFRAMES = ["M1", "M5", "M15", "M30", "H1", "H4", "D1"] as const;
 export const HIGHER_TIMEFRAMES = ["M5", "M15", "M30", "H1", "H4", "D1"] as const;
 export const higherTimeframeSchema = z.enum(HIGHER_TIMEFRAMES);
 export const timeframeSchema = z.enum(TIMEFRAMES);
-export const scalperFrequencySchema = z.enum(["standard", "aggressive"]);
+export const scalperFrequencySchema = z.enum(["standard"]);
 
 type SettingsPayload = {
   strategy: string; timeframe: string; higher_timeframe?: string; scalper_frequency: string;
