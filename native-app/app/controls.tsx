@@ -46,7 +46,7 @@ export default function ControlsScreen() {
   for(const x of [ar,tr,sr,cr,vr,lr]) if(x.error) throw x.error;
   let row=sr.data;
   if(!row){const created=await db.from("robot_settings").insert({user_id:auth.user.id}).select("*").single();if(created.error)throw created.error;row=created.data;}
-  const normalized:Settings={...defaults,...row,pairs:Array.isArray(row.pairs)?row.pairs:defaults.pairs};
+  const normalized:Settings={...defaults,...row,strategy:row.strategy==="grid"?"ny_open":row.strategy==="scalp"?"scalper":row.strategy,pairs:Array.isArray(row.pairs)?row.pairs:defaults.pairs};
   setS(normalized);setSaved(normalized);setAccess(ar.data?.enabled===true);setAccount(tr.data);setCommand(cr.data);setActivity(lr.data??[]);
   if(vr.data){const ir=await db.from("vps_instances").select("id").eq("order_id",vr.data.id).eq("status","active").maybeSingle();if(ir.error)throw ir.error;setVpsReady(!!ir.data);}else setVpsReady(false);
   setUpdated(new Date());setError("");
@@ -102,8 +102,8 @@ export default function ControlsScreen() {
   </View>
   <View style={styles.panelTabs}>{PANELS.map(p=>chip(p,panel===p,()=>setPanel(p)))}</View>
   {panel==="SETUP"?<>
-   <View style={styles.card}><Text style={styles.sectionTitle}>STRATEGY ENGINE</Text><View style={styles.wrap}>{chip("TREND",s.strategy==="trend",()=>set({strategy:"trend"}))}{chip("SCALPER",s.strategy==="scalp"||s.strategy==="scalper",()=>set({strategy:"scalp"}))}{chip("GRID",s.strategy==="grid",()=>set({strategy:"grid"}))}</View>
-    <Text style={styles.body}>{s.strategy==="trend"?"Fibonacci retracement entries with trend filtering and candle-close confirmation.":s.strategy==="scalp"||s.strategy==="scalper"?"Faster Fibonacci-based entries without waiting for candle-close confirmation.":"Liquidity-sweep logic around previous swing levels, using pending orders."}</Text>
+   <View style={styles.card}><Text style={styles.sectionTitle}>STRATEGY ENGINE</Text><View style={styles.wrap}>{chip("TREND",s.strategy==="trend",()=>set({strategy:"trend"}))}{chip("SCALPER",s.strategy==="scalp"||s.strategy==="scalper",()=>set({strategy:"scalper"}))}{chip("NY OPEN",s.strategy==="ny_open"||s.strategy==="grid",()=>set({strategy:"ny_open"}))}</View>
+    <Text style={styles.body}>{s.strategy==="trend"?"Fibonacci retracement entries with trend filtering and candle-close confirmation.":s.strategy==="scalp"||s.strategy==="scalper"?"Faster Fibonacci-based entries without waiting for candle-close confirmation.":"New York cash-open volatility strategy with opening-range breakout confirmation."}</Text>
    </View>
    <View style={styles.card}><Text style={styles.sectionTitle}>TIMEFRAME MATRIX</Text><Text style={styles.label}>HIGHER TIMEFRAME · TREND FILTER</Text><View style={styles.wrap}>{HIGHER_TIMEFRAMES.map(t=>chip(t,s.higher_timeframe===t,()=>set({higher_timeframe:t})))}</View><Text style={styles.label}>REQUESTED / ENTRY TIMEFRAME</Text><View style={styles.wrap}>{TIMEFRAMES.map(t=>chip(t,s.timeframe===t,()=>set({timeframe:t})))}</View></View>
    {(s.strategy==="scalp"||s.strategy==="scalper")?<View style={styles.card}><Text style={styles.sectionTitle}>SCALPER ENTRY FREQUENCY</Text><View style={styles.wrap}>{chip("STANDARD",s.scalper_frequency==="standard",()=>set({scalper_frequency:"standard"}))}{chip("AGGRESSIVE",s.scalper_frequency==="aggressive",()=>set({scalper_frequency:"aggressive"}))}</View><Text style={styles.body}>Aggressive frequency can increase entry frequency and risk. Lot size and trade cap remain unchanged.</Text></View>:null}
