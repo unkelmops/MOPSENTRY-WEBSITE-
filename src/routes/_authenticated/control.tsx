@@ -135,6 +135,7 @@ function Control() {
 
   const heartbeatAt = account?.last_heartbeat ? new Date(account.last_heartbeat).getTime() : 0;
   const connectionReady = account?.status === "connected" && Number.isFinite(heartbeatAt) && Date.now() - heartbeatAt >= 0 && Date.now() - heartbeatAt < 30_000;
+  // Fall back to the Trend card if a saved strategy value is unknown.
   const selectedStrategy = strategies.find((st) => st.id === s.strategy) ?? strategies[0]!;
 
   const toggleRun = () => {
