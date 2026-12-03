@@ -1,5 +1,5 @@
 const CORS = {
-  "Access-Control-Allow-Origin": "https://feature-cloudflare-staging-f.mopsentry-website.pages.dev",
+  "Access-Control-Allow-Origin": "https://mopsentry-website.pages.dev",
   "Access-Control-Allow-Headers": "content-type, authorization, x-client-info, apikey",
   "Access-Control-Allow-Methods": "POST, PATCH, DELETE, OPTIONS, GET",
   "Cache-Control": "no-store",
@@ -525,11 +525,34 @@ async function handleApi(request, env, url) {
       return json({error:"registration_failed",phase:registrationPhase,message:"Account creation failed during "+registrationPhase.replaceAll("_"," ")+": "+diagnosticName+": "+diagnosticMessage},500);
     }
   }
+  if (request.method === "POST" && path === "/api/auth/reset-password") {
+    if (!(await enforceAuthRateLimit(request,env,"password_reset"))) return json({error:"rate_limited",message:"Too many attempts. Try again in 15 minutes."},429);
+    const body=await readBody(request);
+    const email=typeof body?.email==="string"?body.email.trim().toLowerCase():"";
+    const token=typeof body?.token==="string"?body.token:"";
+    const password=typeof body?.password==="string"?body.password:"";
+    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || token.length<20 || token.length>200 || password.length<8 || password.length>128) return json({error:"invalid_reset",message:"The reset link is invalid or expired. Request a new reset link."},400);
+    const identifier="mopsentry-password-reset:"+email;
+    const tokenHash=await hashSessionToken(token);
+    const verification=await env.DB.prepare("SELECT id FROM verification WHERE identifier=? AND value=? AND expiresAt>? ORDER BY createdAt DESC LIMIT 1").bind(identifier,tokenHash,Date.now()).first();
+    if (!verification) return json({error:"invalid_reset",message:"The reset link is invalid or expired. Request a new reset link."},400);
+    const user=await env.DB.prepare("SELECT id FROM user WHERE email=? LIMIT 1").bind(email).first();
+    if (!user) return json({error:"invalid_reset",message:"The reset link is invalid or expired. Request a new reset link."},400);
+    const passwordRecord=await createPasswordRecord(password), now=Date.now();
+    const changed=await env.DB.prepare("UPDATE account SET password=?,updatedAt=? WHERE userId=? AND providerId='credential'").bind(passwordRecord,now,user.id).run();
+    if (changed.meta?.changes!==1) return json({error:"reset_unavailable",message:"Password reset could not be completed. Contact MOPSENTRY support."},500);
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM verification WHERE id=?").bind(verification.id),
+      env.DB.prepare("DELETE FROM session WHERE userId=?").bind(user.id)
+    ]);
+    return json({ok:true,message:"Password updated. Sign in with your new password."});
+  }
   if (request.method === "POST" && path === "/api/auth/login") {
     if (!(await enforceAuthRateLimit(request,env,"login"))) return json({error:"rate_limited",message:"Too many attempts. Try again in 15 minutes."},429);
     const body=await readBody(request), email=typeof body?.email==="string"?body.email.trim().toLowerCase():"", password=typeof body?.password==="string"?body.password:"";
     if (!email || !password || password.length>128) return json({error:"invalid_credentials",message:"Email or password is incorrect."},400);
     const row=await env.DB.prepare("SELECT u.id,u.name,u.email,u.emailVerified,a.password FROM user u JOIN account a ON a.userId=u.id AND a.providerId='credential' WHERE u.email=? LIMIT 1").bind(email).first();
+    if (row && !row.password) return json({error:"password_reset_required",message:"Your account has moved to the new MOPSENTRY system. Use the password reset link sent to your email to create a new password."},403);
     if (!row || !(await verifyPassword(password,row.password))) return json({error:"invalid_credentials",message:"Email or password is incorrect."},401);
     await ensureUserRows(env,row.id);
     const token=await createSession(env,row.id,request);
