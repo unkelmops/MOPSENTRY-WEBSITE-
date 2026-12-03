@@ -643,7 +643,7 @@ async function handleApi(request, env, url) {
         name: error?.name || "Error",
         message: String(error?.message || "mail_delivery_failed").slice(0, 120),
       });
-      return json({ error: "email_delivery_unavailable", message: "Password reset email could not be sent right now. Please try again later." }, 503);
+      return json(generic);
     }
     return json(generic);
   }
