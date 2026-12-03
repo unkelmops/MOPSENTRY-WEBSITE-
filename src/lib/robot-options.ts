@@ -19,7 +19,7 @@ export function eaSettingsPayload(settings: SettingsPayload) {
     higher_timeframe: higherTimeframeSchema.parse(settings.higher_timeframe ?? "H4"),
     break_even_enabled: settings.break_even_enabled ?? false,
     break_even_trigger: Number(settings.break_even_trigger ?? 10),
-    scalper_frequency: scalperFrequencySchema.parse(settings.scalper_frequency),
+    scalper_frequency: "standard",
     lot_size: Number(settings.lot_size),
     risk_percent: Number(settings.risk_percent),
     max_trades: settings.max_trades,
