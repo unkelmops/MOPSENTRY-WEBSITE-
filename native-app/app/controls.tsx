@@ -34,8 +34,7 @@ export default function ControlsScreen() {
  const refresh=useCallback(async()=>{
   const {data:auth,error:authError}=await supabase.auth.getUser();
   if(authError||!auth.user){router.replace("/");return;}
-  const appMeta=auth.user.app_metadata??{};
-  const isOwner=appMeta.role==="owner"||appMeta.is_owner===true||appMeta.vps_entitled===true||(Array.isArray(appMeta.roles)&&appMeta.roles.includes("owner"));\n  setOwner(isOwner);\n  const db=supabase as any;
+  const appMeta=auth.user.app_metadata??{};\n  const isOwner=appMeta.role==="owner"||appMeta.is_owner===true||appMeta.vps_entitled===true||(Array.isArray(appMeta.roles)&&appMeta.roles.includes("owner"));\n  setOwner(isOwner);\n  const db=supabase as any;
   const [ar,tr,sr,cr,vr,lr]=await Promise.all([
    db.from("app_access_entitlements").select("enabled").eq("user_id",auth.user.id).maybeSingle(),
    db.from("trading_accounts").select("status,last_heartbeat").eq("user_id",auth.user.id).maybeSingle(),
