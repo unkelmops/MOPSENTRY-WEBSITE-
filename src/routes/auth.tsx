@@ -123,8 +123,8 @@ function AuthPage() {
         )}
         <Button type="submit" size="lg" className="w-full" disabled={busy}>
           {busy
-            ? mode === "in" ? "Signing in…" : mode === "up" ? "Creating account…" : mode === "forgot" ? "Preparing…" : ""
-            : mode === "in" ? "Sign in" : mode === "up" ? "Sign up" : mode === "forgot" ? "Reset password" : ""}
+            ? mode === "in" ? "Signing in…" : mode === "up" ? "Creating account…" : mode === "forgot" ? "Preparing…" : mode === "reset" ? "Updating password…" : ""
+            : mode === "in" ? "Sign in" : mode === "up" ? "Sign up" : mode === "forgot" || mode === "reset" ? "Reset password" : ""}
         </Button>
       </form>
 
