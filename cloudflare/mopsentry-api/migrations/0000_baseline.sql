@@ -164,6 +164,8 @@ CREATE TABLE IF NOT EXISTS vps_payment_transactions (
   created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')), paid_at TEXT
 );
 
+INSERT OR IGNORE INTO fundamental_sync_state (id,last_synced_at) VALUES ('usd-high-impact','2000-01-01T00:00:00.000Z');
+
 CREATE INDEX IF NOT EXISTS account_user_id_idx ON account(userId);
 CREATE INDEX IF NOT EXISTS session_user_id_idx ON session(userId);
 CREATE INDEX IF NOT EXISTS verification_identifier_idx ON verification(identifier);
