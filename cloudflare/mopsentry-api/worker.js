@@ -101,7 +101,8 @@ function settingsPayload(row) {
     strategy: s.strategy || "trend",
     timeframe: s.timeframe || "M5",
     higher_timeframe: s.higher_timeframe || "H4",
-    // v1.85 restores the v1.77 Scalper cadence; accept legacy stored values but always send standard.\n    scalper_frequency: "standard",
+    // v1.85 restores the v1.77 Scalper cadence; accept legacy stored values but always send standard.
+    scalper_frequency: "standard",
     lot_size: finite(s.lot_size) ?? 0.10,
     risk_percent: finite(s.risk_percent) ?? 1.0,
     max_trades: Number.isInteger(Number(s.max_trades)) ? Number(s.max_trades) : 5,
