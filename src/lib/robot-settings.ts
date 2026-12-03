@@ -4,7 +4,7 @@ import { higherTimeframeSchema, scalperFrequencySchema, timeframeSchema } from "
 
 export type RobotSettings = {
   is_running: boolean; strategy: "trend" | "scalper" | "grid" | "ny_open";
-  timeframe: string; higher_timeframe: string; scalper_frequency: "standard" | "aggressive";
+  timeframe: string; higher_timeframe: string; scalper_frequency: "standard";
   lot_size: number; risk_percent: number; max_trades: number; pairs: string[];
   alerts_enabled: boolean; break_even_enabled: boolean; break_even_trigger: number;
   breakeven_enabled: boolean; breakeven_buffer: number; breakeven_profit_target: number;
