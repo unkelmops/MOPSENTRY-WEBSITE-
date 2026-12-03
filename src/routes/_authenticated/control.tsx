@@ -116,7 +116,6 @@ function Control() {
     s.higher_timeframe !== savedSettings.higher_timeframe ||
     s.break_even_enabled !== savedSettings.break_even_enabled ||
     Number(s.break_even_trigger) !== Number(savedSettings.break_even_trigger) ||
-    s.scalper_frequency !== savedSettings.scalper_frequency ||
     Number(s.lot_size) !== Number(savedSettings.lot_size) ||
     Number(s.risk_percent) !== Number(savedSettings.risk_percent) ||
     s.max_trades !== savedSettings.max_trades ||
@@ -157,7 +156,6 @@ function Control() {
         strategy: s.strategy,
         timeframe: s.timeframe,
         higher_timeframe: s.higher_timeframe,
-        scalper_frequency: s.scalper_frequency,
         lot_size: s.lot_size,
         risk_percent: s.risk_percent,
         max_trades: s.max_trades,
@@ -361,18 +359,7 @@ function Control() {
         </Section>
       </div>
 
-      {s.strategy === "scalper" && (
-        <Section title="Scalper entry frequency" value={s.scalper_frequency} icon={Waves} accent="violet">
-          <div className="grid grid-cols-2 gap-2">
-            {(["standard", "aggressive"] as const).map((frequency) => (
-              <TimeButton key={frequency} active={s.scalper_frequency === frequency} onClick={() => setS({ ...s, scalper_frequency: frequency })}>
-                <span className="capitalize">{frequency}</span>
-              </TimeButton>
-            ))}
-          </div>
-          <p className="mt-3 text-[11px] text-muted-foreground">{s.scalper_frequency === "aggressive" ? "More frequent entries · unchanged lot size, risk and trade cap." : "Standard entry frequency."} Requires support in your MT4/MT5 EA. More frequent entries can increase losses.</p>
-        </Section>
-      )}
+}
 
       </>}
 
