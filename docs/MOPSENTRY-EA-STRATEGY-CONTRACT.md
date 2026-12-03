@@ -17,6 +17,9 @@ This document records the agreed behaviour the MT5 EA must implement. The web ap
 - Retain the existing Fibonacci retracement framework.
 - Keep the trend-direction filter and price-action requirements.
 - Require the signal candle to close in the intended trade direction before submitting an entry.
+- Track consecutive completed losing Trend positions per symbol. After two consecutive losses, cancel that symbol's pending Trend orders and arm a reversal assessment.
+- Do not reverse on the loss count alone. Require both an opposite completed-candle HTF EMA bias and a completed analysis-timeframe close beyond the prior swing boundary before placing pending orders in the opposite direction. A non-losing completed Trend position resets the loss streak.
+- Keep this reversal mechanism Trend-only. Do not change the existing Scalper entry logic or NY Open session logic.
 - Use order comment: `MOPSENTRY - TREND`.
 
 ### Scalper
@@ -52,6 +55,7 @@ This document records the agreed behaviour the MT5 EA must implement. The web ap
 - The EA also has separate account-wide MOPSENTRY safety limits: daily entry count and simultaneous open positions plus pending orders across all symbols/charts on the same MT5 account. Unrelated manual trades and other EAs are excluded by the MOPSENTRY magic number.
 - When a Fibonacci level changes, modify the matching existing pending order instead of adding a duplicate. Remove a level's stale pending order when its recalculated limit price is no longer valid. Cancel pending orders from the previous strategy when the strategy changes.
 - Keep strategy comments consistent on both market and pending orders.
+- Break-even uses `breakeven_enabled`, `breakeven_profit_target` (account-currency floating-profit trigger) and `breakeven_buffer` (points beyond entry). It must only improve an existing stop, respect broker stop/freeze distances, retry when the requested stop is not yet valid, and log rejected modifications.
 - Preserve stop-loss/take-profit, broker validation, remote-control and status-reporting behaviour.
 
 ## Required verification before live use
