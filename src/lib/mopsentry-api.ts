@@ -18,3 +18,10 @@ export async function apiSignUp(name: string, email: string, password: string) {
 export async function apiGetUser() { if (!getApiToken()) return null; try { return (await apiRequest<{ user: MopsentryUser }>("/api/auth/me")).user; } catch { return null; } }
 export async function apiSignOut() { try { await apiRequest("/api/auth/logout", { method: "POST" }); } catch { /* Always clear the local session, even if the server session has expired or is unreachable. */ } finally { setApiToken(null); } }
 export function hasApiSession() { return Boolean(getApiToken()); }
+
+export async function apiResetPassword(email: string, token: string, password: string) {
+  return apiRequest<{ ok: boolean; message?: string }>("/api/auth/reset-password", {
+    method: "POST",
+    body: JSON.stringify({ email, token, password }),
+  });
+}
