@@ -25,3 +25,10 @@ export async function apiResetPassword(email: string, token: string, password: s
     body: JSON.stringify({ email, token, password }),
   });
 }
+
+export async function apiRequestPasswordReset(email: string) {
+  return apiRequest<{ ok: boolean; message?: string }>("/api/auth/request-password-reset", {
+    method: "POST",
+    body: JSON.stringify({ email }),
+  });
+}

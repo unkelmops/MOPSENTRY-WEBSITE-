@@ -1,18 +1,26 @@
-# Cloudflare authentication email delivery
+# MOPSENTRY password reset email delivery
 
-MOPSENTRY authentication now runs through the Cloudflare Worker and D1 database. The Worker supports one-time password resets at `POST /api/auth/reset-password`, but it does not send email by itself.
+MOPSENTRY authentication runs through the Cloudflare Worker and D1 database. The Worker supports one-time password resets at `POST /api/auth/reset-password`.
 
-## Current migration process
+## Request and completion flow
 
-- Existing Supabase password hashes are not imported.
-- The existing customer accounts are preserved in Cloudflare D1.
-- Each migrated customer receives a one-time reset link generated for their email address.
-- The reset link expires after seven days and can be used once.
-- Customers set a new password on the MOPSENTRY website, then sign in normally.
-- Do not place reset tokens or passwords in source control, public logs, or shared spreadsheets.
+- `POST /api/auth/request-password-reset` accepts an email address and responds with a generic message so account existence is not disclosed.
+- For a registered account, the Worker creates a cryptographically random token, stores only its SHA-256 hash in the existing `verification` table, and expires it after 30 minutes.
+- The Worker sends a link to the MOPSENTRY website. The link is single-use; successful password reset deletes the verification record and invalidates existing sessions.
+- The website's Forgot password form requests the email and its reset form completes the password change through the Cloudflare API.
 
-## Automatic email delivery
+## Gmail sender configuration
 
-Automatic email delivery still needs a verified sender domain and a transactional email provider. Configure the provider as a Cloudflare Worker secret/binding and send reset messages from a server-side Worker route. Never expose SMTP/API credentials in the frontend or repository.
+The Worker expects these Production variables:
 
-Until that provider is configured, reset links must be distributed privately to each customer by an authorized MOPSENTRY administrator. Do not disable the legacy Supabase project until all migrated customers can sign in and EA check-ins have been verified against Cloudflare.
+- `GMAIL_USER` — the Gmail address used as the sender.
+- `MAIL_APP_PASSWORD` — a Google App Password stored as a Cloudflare Secret.
+
+The implementation connects to `smtp.gmail.com:465` using TLS through the Workers TCP socket API. Never put the App Password in source control, frontend code, logs, or a normal text variable.
+
+## Rollout and verification
+
+- Test first with the MOPSENTRY owner account.
+- Confirm delivery, link expiry, single-use behavior, and successful sign-in before sending instructions to other customers.
+- Do not send bulk reset messages automatically; customers should request their own reset links.
+- Do not disable the legacy Supabase project until native-app authentication and EA check-ins have been validated against Cloudflare.

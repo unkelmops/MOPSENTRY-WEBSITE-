@@ -1,3 +1,5 @@
+import { connect } from "cloudflare:sockets";
+
 const CORS = {
   "Access-Control-Allow-Origin": "https://mopsentry-website.pages.dev",
   "Access-Control-Allow-Headers": "content-type, authorization, x-client-info, apikey",
@@ -486,6 +488,87 @@ async function enforceAuthRateLimit(request, env, action) {
   return attempts <= 8;
 }
 
+
+function smtpBase64(value) {
+  return btoa(unescape(encodeURIComponent(value)));
+}
+
+async function sendPasswordResetEmail(env, recipient, resetUrl) {
+  if (!env.GMAIL_USER || !env.MAIL_APP_PASSWORD) throw new Error("mail_not_configured");
+  const socket = connect({ hostname: "smtp.gmail.com", port: 465 }, { secureTransport: "on" });
+  const reader = socket.readable.getReader();
+  const writer = socket.writable.getWriter();
+  const decoder = new TextDecoder();
+  const encoder = new TextEncoder();
+  let buffer = "";
+
+  async function readLine() {
+    while (!buffer.includes("\r\n")) {
+      const chunk = await reader.read();
+      if (chunk.done) throw new Error("smtp_connection_closed");
+      buffer += decoder.decode(chunk.value, { stream: true });
+      if (buffer.length > 16000) throw new Error("smtp_response_too_large");
+    }
+    const index = buffer.indexOf("\r\n");
+    const line = buffer.slice(0, index);
+    buffer = buffer.slice(index + 2);
+    return line;
+  }
+  async function response(expected) {
+    let line = await readLine();
+    const code = line.slice(0, 3);
+    while (line.length > 3 && line[3] === "-") line = await readLine();
+    if (!expected.includes(code)) throw new Error("smtp_rejected_" + code);
+    return line;
+  }
+  async function command(value, expected) {
+    await writer.write(encoder.encode(value + "\r\n"));
+    return response(expected);
+  }
+
+  try {
+    await response(["220"]);
+    await command("EHLO mopsentry-website.pages.dev", ["250"]);
+    await command("AUTH LOGIN", ["334"]);
+    await command(smtpBase64(env.GMAIL_USER), ["334"]);
+    await command(smtpBase64(env.MAIL_APP_PASSWORD.replace(/\s+/g, "")), ["235"]);
+    await command("MAIL FROM:<" + env.GMAIL_USER + ">", ["250"]);
+    await command("RCPT TO:<" + recipient + ">", ["250", "251"]);
+    await command("DATA", ["354"]);
+    const subject = "=?UTF-8?B?" + smtpBase64("Reset your MOPSENTRY password") + "?=";
+    const body = [
+      "Hello,",
+      "",
+      "We received a request to create a new password for your MOPSENTRY account.",
+      "Use the secure link below within 30 minutes:",
+      "",
+      resetUrl,
+      "",
+      "If you did not request this, you can ignore this email. Your password will not change.",
+      "",
+      "MOPSENTRY Support",
+    ].join("\r\n");
+    const message = [
+      "From: MOPSENTRY <" + env.GMAIL_USER + ">",
+      "To: <" + recipient + ">",
+      "Subject: " + subject,
+      "MIME-Version: 1.0",
+      "Content-Type: text/plain; charset=UTF-8",
+      "Content-Transfer-Encoding: 8bit",
+      "",
+      body.replace(/(^|\r\n)\./g, "$1.."),
+      ".",
+    ].join("\r\n");
+    await writer.write(encoder.encode(message + "\r\n"));
+    await response(["250"]);
+    await command("QUIT", ["221"]);
+  } finally {
+    try { await writer.close(); } catch {}
+    try { await reader.cancel(); } catch {}
+    try { await socket.close(); } catch {}
+  }
+}
+
 async function handleApi(request, env, url) {
   const path = url.pathname;
   if (request.method === "POST" && path === "/api/auth/register") {
@@ -524,6 +607,45 @@ async function handleApi(request, env, url) {
       const diagnosticMessage = typeof error?.message === "string" ? error.message.replace(/[\\r\\n\\t]/g," ").slice(0,180) : "Unknown password hashing error";
       return json({error:"registration_failed",phase:registrationPhase,message:"Account creation failed during "+registrationPhase.replaceAll("_"," ")+": "+diagnosticName+": "+diagnosticMessage},500);
     }
+  }
+  if (request.method === "POST" && path === "/api/auth/request-password-reset") {
+    if (!(await enforceAuthRateLimit(request, env, "password_reset_request"))) {
+      return json({ error: "rate_limited", message: "Too many attempts. Try again in 15 minutes." }, 429);
+    }
+    const body = await readBody(request);
+    const email = typeof body?.email === "string" ? body.email.trim().toLowerCase() : "";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) {
+      return json({ error: "invalid_email", message: "Enter a valid email address." }, 400);
+    }
+
+    const generic = { ok: true, message: "If an account exists for that email, a password reset link will be sent shortly." };
+    const user = await env.DB.prepare("SELECT id FROM user WHERE email = ? LIMIT 1").bind(email).first();
+    if (!user) return json(generic);
+
+    const token = randomToken(32);
+    const tokenHash = await hashSessionToken(token);
+    const identifier = "mopsentry-password-reset:" + email;
+    const now = Date.now();
+    const expiresAt = now + 30 * 60 * 1000;
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM verification WHERE identifier = ?").bind(identifier),
+      env.DB.prepare("INSERT INTO verification (id, identifier, value, expiresAt, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?)")
+        .bind(crypto.randomUUID(), identifier, tokenHash, expiresAt, now, now),
+    ]);
+
+    const resetUrl = "https://mopsentry-website.pages.dev/auth?token=" +
+      encodeURIComponent(token) + "&email=" + encodeURIComponent(email);
+    try {
+      await sendPasswordResetEmail(env, email, resetUrl);
+    } catch (error) {
+      await env.DB.prepare("DELETE FROM verification WHERE identifier = ? AND value = ?").bind(identifier, tokenHash).run();
+      console.error("MOPSENTRY password reset email failed", {
+        name: error?.name || "Error",
+        message: String(error?.message || "mail_delivery_failed").slice(0, 120),
+      });
+      return json(generic);
+    }
+    return json(generic);
   }
   if (request.method === "POST" && path === "/api/auth/reset-password") {
     if (!(await enforceAuthRateLimit(request,env,"password_reset"))) return json({error:"rate_limited",message:"Too many attempts. Try again in 15 minutes."},429);
