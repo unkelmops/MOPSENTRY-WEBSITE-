@@ -1,7 +1,7 @@
 const CORS = {
-  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Origin": "https://mopsentry-website.pages.dev",
   "Access-Control-Allow-Headers": "content-type, authorization, x-client-info, apikey",
-  "Access-Control-Allow-Methods": "POST, PATCH, OPTIONS, GET",
+  "Access-Control-Allow-Methods": "POST, PATCH, DELETE, OPTIONS, GET",
   "Cache-Control": "no-store",
 };
 
@@ -508,9 +508,16 @@ async function handleApi(request, env, url) {
       ]);
       registrationPhase="default_account_rows";
       await ensureUserRows(env,userId);
+      const approvedAppAccessEmails = new Set(["kgalalelowesi10@gmail.com"]);
+      const accessEnabled = approvedAppAccessEmails.has(email);
+      if (accessEnabled) {
+        const grantedAt = new Date().toISOString();
+        await env.DB.prepare("UPDATE app_access_entitlements SET enabled=1,granted_at=?,updated_at=? WHERE user_id=?")
+          .bind(grantedAt,grantedAt,userId).run();
+      }
       registrationPhase="session_create";
       const token=await createSession(env,userId,request);
-      return json({ok:true,token,user:{id:userId,name,email,emailVerified:false},access_enabled:false},201);
+      return json({ok:true,token,user:{id:userId,name,email,emailVerified:false},access_enabled:accessEnabled},201);
     } catch(error) {
       console.error("MOPSENTRY registration failed", { phase:registrationPhase, name:error?.name, message:error?.message, stack:error?.stack });
       const diagnosticName = typeof error?.name === "string" ? error.name.slice(0,60) : "Error";
@@ -518,11 +525,34 @@ async function handleApi(request, env, url) {
       return json({error:"registration_failed",phase:registrationPhase,message:"Account creation failed during "+registrationPhase.replaceAll("_"," ")+": "+diagnosticName+": "+diagnosticMessage},500);
     }
   }
+  if (request.method === "POST" && path === "/api/auth/reset-password") {
+    if (!(await enforceAuthRateLimit(request,env,"password_reset"))) return json({error:"rate_limited",message:"Too many attempts. Try again in 15 minutes."},429);
+    const body=await readBody(request);
+    const email=typeof body?.email==="string"?body.email.trim().toLowerCase():"";
+    const token=typeof body?.token==="string"?body.token:"";
+    const password=typeof body?.password==="string"?body.password:"";
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || token.length<20 || token.length>200 || password.length<8 || password.length>128) return json({error:"invalid_reset",message:"The reset link is invalid or expired. Request a new reset link."},400);
+    const identifier="mopsentry-password-reset:"+email;
+    const tokenHash=await hashSessionToken(token);
+    const verification=await env.DB.prepare("SELECT id FROM verification WHERE identifier=? AND value=? AND expiresAt>? ORDER BY createdAt DESC LIMIT 1").bind(identifier,tokenHash,Date.now()).first();
+    if (!verification) return json({error:"invalid_reset",message:"The reset link is invalid or expired. Request a new reset link."},400);
+    const user=await env.DB.prepare("SELECT id FROM user WHERE email=? LIMIT 1").bind(email).first();
+    if (!user) return json({error:"invalid_reset",message:"The reset link is invalid or expired. Request a new reset link."},400);
+    const passwordRecord=await createPasswordRecord(password), now=Date.now();
+    const changed=await env.DB.prepare("UPDATE account SET password=?,updatedAt=? WHERE userId=? AND providerId='credential'").bind(passwordRecord,now,user.id).run();
+    if (changed.meta?.changes!==1) return json({error:"reset_unavailable",message:"Password reset could not be completed. Contact MOPSENTRY support."},500);
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM verification WHERE id=?").bind(verification.id),
+      env.DB.prepare("DELETE FROM session WHERE userId=?").bind(user.id)
+    ]);
+    return json({ok:true,message:"Password updated. Sign in with your new password."});
+  }
   if (request.method === "POST" && path === "/api/auth/login") {
     if (!(await enforceAuthRateLimit(request,env,"login"))) return json({error:"rate_limited",message:"Too many attempts. Try again in 15 minutes."},429);
     const body=await readBody(request), email=typeof body?.email==="string"?body.email.trim().toLowerCase():"", password=typeof body?.password==="string"?body.password:"";
     if (!email || !password || password.length>128) return json({error:"invalid_credentials",message:"Email or password is incorrect."},400);
     const row=await env.DB.prepare("SELECT u.id,u.name,u.email,u.emailVerified,a.password FROM user u JOIN account a ON a.userId=u.id AND a.providerId='credential' WHERE u.email=? LIMIT 1").bind(email).first();
+    if (row && !row.password) return json({error:"password_reset_required",message:"Your account has moved to the new MOPSENTRY system. Use the password reset link sent to your email to create a new password."},403);
     if (!row || !(await verifyPassword(password,row.password))) return json({error:"invalid_credentials",message:"Email or password is incorrect."},401);
     await ensureUserRows(env,row.id);
     const token=await createSession(env,row.id,request);
@@ -540,6 +570,38 @@ async function handleApi(request, env, url) {
   }
   const user=await requireUser(request,env);
   if (!user) return json({error:"unauthorized"},401);
+  if (request.method === "POST" && path === "/api/admin/bootstrap") {
+    const body = await readBody(request);
+    if (!env.MOPSENTRY_OWNER_BOOTSTRAP || typeof body?.code !== "string" || body.code !== env.MOPSENTRY_OWNER_BOOTSTRAP) {
+      return json({error:"bootstrap_denied"},403);
+    }
+    const existingOwner = await env.DB.prepare("SELECT id FROM user WHERE role='owner' LIMIT 1").first();
+    if (existingOwner && existingOwner.id !== user.id) return json({error:"owner_already_configured"},409);
+    const now = new Date().toISOString();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE user SET role='owner',vps_entitled=1,updatedAt=? WHERE id=?").bind(Date.now(),user.id),
+      env.DB.prepare("INSERT INTO app_access_entitlements (user_id,enabled,granted_at,updated_at) VALUES (?,1,?,?) ON CONFLICT(user_id) DO UPDATE SET enabled=1,granted_at=excluded.granted_at,updated_at=excluded.updated_at").bind(user.id,now,now)
+    ]);
+    return json({ok:true,role:"owner",vps_entitled:true,access_enabled:true});
+  }
+  const currentRole = await env.DB.prepare("SELECT role FROM user WHERE id=? LIMIT 1").bind(user.id).first();
+  if (request.method === "GET" && path === "/api/admin/users") {
+    if (currentRole?.role !== "owner") return json({error:"forbidden"},403);
+    const rows = await env.DB.prepare("SELECT u.id,u.name,u.email,u.role,u.vps_entitled,COALESCE(a.enabled,0) AS app_access_enabled FROM user u LEFT JOIN app_access_entitlements a ON a.user_id=u.id ORDER BY u.createdAt DESC LIMIT 100").all();
+    if (!rows.success) return json({error:"admin_users_unavailable"},500);
+    return json({users:rows.results||[]});
+  }
+  if (request.method === "PATCH" && path === "/api/admin/access") {
+    if (currentRole?.role !== "owner") return json({error:"forbidden"},403);
+    const body = await readBody(request);
+    if (typeof body?.user_id !== "string" || typeof body?.enabled !== "boolean") return json({error:"invalid_access_update"},400);
+    const target = await env.DB.prepare("SELECT id FROM user WHERE id=? LIMIT 1").bind(body.user_id).first();
+    if (!target) return json({error:"user_not_found"},404);
+    const now = new Date().toISOString();
+    await env.DB.prepare("INSERT INTO app_access_entitlements (user_id,enabled,granted_at,updated_at) VALUES (?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled,granted_at=CASE WHEN excluded.enabled=1 THEN excluded.granted_at ELSE NULL END,updated_at=excluded.updated_at")
+      .bind(body.user_id,body.enabled?1:0,body.enabled?now:null,now).run();
+    return json({ok:true,user_id:body.user_id,enabled:body.enabled});
+  }
   if (request.method === "GET" && path === "/api/account") {
     const [account,access]=await Promise.all([
       env.DB.prepare("SELECT platform,broker_server,login,connection_key,status,last_heartbeat,balance,equity,account_currency,ea_state,ea_version,open_trade_count,pending_order_count,open_trades,pending_orders FROM trading_accounts WHERE user_id=? LIMIT 1").bind(user.id).first(),
@@ -560,6 +622,37 @@ async function handleApi(request, env, url) {
     const key=randomToken(15).toUpperCase();
     await env.DB.prepare("UPDATE trading_accounts SET connection_key=?,status='pending',last_heartbeat=NULL,updated_at=? WHERE user_id=?").bind(key,new Date().toISOString(),user.id).run();
     return json({ok:true,connection_key:key});
+  }
+  if (request.method === "GET" && path === "/api/direct-accounts") {
+    const rows = await env.DB.prepare(
+      "SELECT id,broker_server,account_login,account_name,broker_name,account_currency,connection_status,access_mode,last_sync_at,created_at FROM mt5_direct_connections WHERE user_id=? ORDER BY created_at DESC LIMIT 20"
+    ).bind(user.id).all();
+    if (!rows.success) return json({error:"direct_accounts_unavailable"},500);
+    return json({accounts:rows.results||[]});
+  }
+  if (request.method === "POST" && path === "/api/direct-accounts") {
+    const body = await readBody(request);
+    const server = typeof body?.broker_server === "string" ? body.broker_server.trim().slice(0,100) : "";
+    const login = typeof body?.account_login === "string" ? body.account_login.trim() : "";
+    if (!server || /[\\r\\n\\0]/.test(server) || !/^\\d{3,20}$/.test(login)) {
+      return json({error:"invalid_direct_account",message:"Enter a valid MT5 broker server and numeric account login."},400);
+    }
+    const id = crypto.randomUUID();
+    try {
+      await env.DB.prepare(
+        "INSERT INTO mt5_direct_connections (id,user_id,platform,broker_server,account_login,connection_status,access_mode) VALUES (?,?,'MT5',?,?,'pending','investor')"
+      ).bind(id,user.id,server,login).run();
+    } catch {
+      return json({error:"direct_account_exists",message:"This MT5 account is already saved."},409);
+    }
+    return json({ok:true,id,connection_status:"pending",access_mode:"investor"},201);
+  }
+  const directAccountDelete = path.match(/^\/api\/direct-accounts\/([A-Za-z0-9-]{1,80})$/);
+  if (request.method === "DELETE" && directAccountDelete) {
+    const result = await env.DB.prepare("DELETE FROM mt5_direct_connections WHERE id=? AND user_id=?")
+      .bind(directAccountDelete[1],user.id).run();
+    if (result.meta?.changes !== 1) return json({error:"direct_account_not_found"},404);
+    return json({ok:true});
   }
   if (request.method === "GET" && path === "/api/settings") {
     const row=await env.DB.prepare("SELECT * FROM robot_settings WHERE user_id=? LIMIT 1").bind(user.id).first();
