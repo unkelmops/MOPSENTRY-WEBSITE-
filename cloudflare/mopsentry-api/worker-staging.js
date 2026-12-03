@@ -531,7 +531,7 @@ async function handleApi(request, env, url) {
     const email=typeof body?.email==="string"?body.email.trim().toLowerCase():"";
     const token=typeof body?.token==="string"?body.token:"";
     const password=typeof body?.password==="string"?body.password:"";
-    if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email) || token.length<20 || token.length>200 || password.length<8 || password.length>128) return json({error:"invalid_reset",message:"The reset link is invalid or expired. Request a new reset link."},400);
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || token.length<20 || token.length>200 || password.length<8 || password.length>128) return json({error:"invalid_reset",message:"The reset link is invalid or expired. Request a new reset link."},400);
     const identifier="mopsentry-password-reset:"+email;
     const tokenHash=await hashSessionToken(token);
     const verification=await env.DB.prepare("SELECT id FROM verification WHERE identifier=? AND value=? AND expiresAt>? ORDER BY createdAt DESC LIMIT 1").bind(identifier,tokenHash,Date.now()).first();
