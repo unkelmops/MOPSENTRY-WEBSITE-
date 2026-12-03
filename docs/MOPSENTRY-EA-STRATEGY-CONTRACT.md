@@ -8,7 +8,7 @@ This document records the website-to-EA compatibility contract. The web app send
 - Keep the existing check-in response fields and START/STOP command contract.
 - Preserve strategy values: `trend`, `scalper`, and `ny_open`. Legacy `grid` values continue to map to `ny_open` during migration.
 - Preserve timeframe, higher-timeframe, lot size, risk, pair selection, max-trades, alerts, break-even and NY Open settings.
-- Keep `scalper_frequency` as a backward-compatible response field, but send `standard` only. The website no longer exposes an aggressive-frequency control.
+- Keep `scalper_frequency` as a legacy compatibility field. The website no longer exposes an aggressive-frequency control; the v1.85 EA ignores any stored value and always uses the original v1.77 completed-bar cadence.
 - Do not add check-in frequency or additional polling. Settings are received on the EA's existing next check-in.
 - Do not put private Worker or database credentials in the website or native client.
 
@@ -27,7 +27,7 @@ This document records the website-to-EA compatibility contract. The web app send
 - Use the same higher-timeframe direction calculation as Trend and v1.77.
 - Keep the original faster Fibonacci-based entry levels and up to three pending orders.
 - Do not require Trend's additional candle-close confirmation.
-- Evaluate on the original completed analysis-timeframe bar cadence. The legacy `scalper_frequency` field is ignored and normalized to `standard`.
+- Evaluate on the original completed analysis-timeframe bar cadence. The legacy `scalper_frequency` field is ignored; even an older stored `aggressive` value cannot change the EA's entry cadence.
 - Keep duplicate-order, broker validation and account safety checks.
 - Do not add loss-based reversal logic to Scalper.
 - Use order comment: `MOPSENTRY - SCALPER`.
