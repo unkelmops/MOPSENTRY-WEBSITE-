@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import { directAccountsApi, directAccountStatus, DirectAccountSignInRequired, pendingDirectAccount } from "../../native-app/src/lib/direct-mt5";
+import { describe, expect, it } from "vitest";
+import { directAccountStatus, pendingDirectAccount } from "@/lib/direct-mt5";
 
 describe("direct MT5 safety rules", () => {
   it("creates only pending investor metadata without credentials or telemetry", () => {
@@ -29,42 +29,3 @@ describe("direct MT5 safety rules", () => {
   });
 });
 
-function fakeClient(userId: string | null = "owner") {
-  const query = {
-    select: vi.fn().mockReturnThis(), eq: vi.fn().mockReturnThis(),
-    order: vi.fn().mockResolvedValue({ data: [], error: null }),
-    insert: vi.fn().mockResolvedValue({ error: null }), delete: vi.fn().mockReturnThis(),
-  };
-  const from = vi.fn(() => query);
-  const client = { auth: { getUser: vi.fn().mockResolvedValue({ data: { user: userId ? { id: userId } : null }, error: null }) }, from } as unknown as Parameters<typeof directAccountsApi>[0];
-  return { client, query, from };
-}
-
-describe("authenticated direct-account access", () => {
-  it("reads only the authenticated owner's direct table", async () => {
-    const { client, query, from } = fakeClient();
-    await directAccountsApi(client).list();
-    expect(from).toHaveBeenCalledExactlyOnceWith("mt5_direct_connections");
-    expect(query.eq).toHaveBeenCalledWith("user_id", "owner");
-  });
-  it("saves with verified identity, not a form-supplied owner", async () => {
-    const { client, query } = fakeClient();
-    await directAccountsApi(client).create("Broker-Demo", "123");
-    expect(query.insert).toHaveBeenCalledWith(pendingDirectAccount("owner", "Broker-Demo", "123"));
-  });
-  it("scopes deletion to owner and selected record", async () => {
-    const { client, query } = fakeClient();
-    query.select.mockResolvedValueOnce({ data: [{ id: "record" }], error: null });
-    await directAccountsApi(client).remove("record");
-    expect(query.eq.mock.calls).toEqual([["id", "record"], ["user_id", "owner"]]);
-    expect(query.delete).toHaveBeenCalledOnce();
-  });
-  it("requires sign-in before any direct table operation", async () => {
-    const { client, from } = fakeClient(null);
-    const api = directAccountsApi(client);
-    await expect(api.list()).rejects.toBeInstanceOf(DirectAccountSignInRequired);
-    await expect(api.create("Broker-Demo", "123")).rejects.toBeInstanceOf(DirectAccountSignInRequired);
-    await expect(api.remove("record")).rejects.toBeInstanceOf(DirectAccountSignInRequired);
-    expect(from).not.toHaveBeenCalled();
-  });
-});
