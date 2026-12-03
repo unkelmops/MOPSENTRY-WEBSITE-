@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import logo from "@/assets/logo-mopsentry-a-clean.png";
 import { toast } from "sonner";
-import { apiGetUser, apiResetPassword, apiSignIn, apiSignUp, setApiToken } from "@/lib/mopsentry-api";
+import { apiGetUser, apiRequestPasswordReset, apiResetPassword, apiSignIn, apiSignUp, setApiToken } from "@/lib/mopsentry-api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -67,8 +67,9 @@ function AuthPage() {
         setResetToken("");
         setNotice("Your password has been updated. Sign in with your new password.");
         window.history.replaceState({}, "", "/auth");
-      } else {
-        setNotice("For password recovery, please use the secure reset link sent by MOPSENTRY support.");
+      } else if (mode === "forgot") {
+        const result = await apiRequestPasswordReset(email.trim());
+        setNotice(result.message || "If an account exists for that email, a password reset link will be sent shortly.");
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Something went wrong. Please try again.");
@@ -123,8 +124,8 @@ function AuthPage() {
         )}
         <Button type="submit" size="lg" className="w-full" disabled={busy}>
           {busy
-            ? mode === "in" ? "Signing in…" : mode === "up" ? "Creating account…" : mode === "forgot" ? "Preparing…" : mode === "reset" ? "Updating password…" : ""
-            : mode === "in" ? "Sign in" : mode === "up" ? "Sign up" : mode === "forgot" || mode === "reset" ? "Reset password" : ""}
+            ? mode === "in" ? "Signing in…" : mode === "up" ? "Creating account…" : mode === "forgot" ? "Sending…" : mode === "reset" ? "Updating password…" : ""
+            : mode === "in" ? "Sign in" : mode === "up" ? "Sign up" : mode === "forgot" ? "Send reset link" : mode === "reset" ? "Update password" : ""}
         </Button>
       </form>
 
