@@ -6,7 +6,7 @@ import {
   Newspaper, Radio, RefreshCw, ShieldAlert, ChevronDown,
 } from "lucide-react";
 import { tradingAccountQuery } from "@/lib/trading-account";
-import { supabase } from "@/integrations/supabase/client";
+import { apiRequest } from "@/lib/mopsentry-api";
 import {
   buildFundamentalOutlook,
   classifyEvent,
@@ -112,9 +112,7 @@ function FundamentalEvents() {
   const history = useQuery({
     queryKey: ["fundamental-event-history"],
     queryFn: async (): Promise<{ events: HistoricalEvent[]; fetched_at: string | null }> => {
-      const { data, error } = await supabase.functions.invoke("mopsentry-fundamental-history");
-      if (error) throw new Error("Past release history is not available yet.");
-      return data as { events: HistoricalEvent[]; fetched_at: string | null };
+      return await apiRequest<{ events: HistoricalEvent[]; fetched_at: string | null }>("/functions/v1/mopsentry-fundamental-history", { method: "POST" });
     },
     staleTime: 15 * 1000,
     refetchInterval: 30 * 1000,

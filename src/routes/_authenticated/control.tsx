@@ -16,7 +16,7 @@ import { appAccessQuery } from "@/lib/app-access";
 import { tradingAccountQuery } from "@/lib/trading-account";
 import { cn } from "@/lib/utils";
 import { HIGHER_TIMEFRAMES, TIMEFRAMES } from "@/lib/robot-options";
-import { supabase } from "@/integrations/supabase/client";
+import { apiRequest } from "@/lib/mopsentry-api";
 import { recordActivity } from "@/lib/activity-log";
 
 export const Route = createFileRoute("/_authenticated/control")({
@@ -47,7 +47,7 @@ const pairLabels: Record<string, string> = {
   GER30: "GER30 · German 30",
 };
 
-const strategies = [
+const strategies: Array<{ id: RobotSettings["strategy"]; label: string; description: string; detail: string; orderComment: string; icon: typeof Activity; tone: "cyan" | "violet" | "blue" }> = [
   {
     id: "trend",
     label: "Trend",
@@ -58,7 +58,7 @@ const strategies = [
     tone: "cyan",
   },
   {
-    id: "scalp",
+    id: "scalper",
     label: "Scalper",
     description: "A faster Fibonacci-based setup designed for more responsive entries.",
     detail: "Does not wait for an additional candle-close confirmation.",
@@ -73,7 +73,7 @@ const strategies = [
     detail: "Waits for the configured New York opening window and confirms a range break before entry.",
     orderComment: "MOPSENTRY - NY OPEN",
     icon: Layers3,
-    tone: "amber",
+    tone: "blue",
   },
 ] as const;
 
@@ -83,18 +83,16 @@ function Control() {
   const { data } = useSuspenseQuery(robotSettingsQuery);
   const { data: hasAppAccess, isLoading: accessLoading } = useQuery(appAccessQuery);
   const { data: account } = useQuery(tradingAccountQuery);
-  const { data: isOwner = false, isLoading: ownerLoading } = useQuery({ queryKey: ["mopsentry-owner-role"], queryFn: async () => { const { data: { user }, error } = await supabase.auth.getUser(); if (error) throw error; const meta = user?.app_metadata ?? {}; return meta["role"] === "owner" || meta["is_owner"] === true || meta["vps_entitled"] === true || (Array.isArray(meta["roles"]) && meta["roles"].includes("owner")); }, staleTime: 60_000 });
-  const { data: vpsReady, isLoading: vpsLoading, isError: vpsStatusError } = useQuery({ queryKey: ["mopsentry-vps-access"], queryFn: async () => { const { data: order, error: orderError } = await (supabase as any).from("vps_orders").select("id").eq("status", "active").order("created_at", { ascending: false }).limit(1).maybeSingle(); if (orderError) throw orderError; if (!order) return false; const { data: instance, error: instanceError } = await (supabase as any).from("vps_instances").select("id").eq("order_id", order.id).eq("status", "active").maybeSingle(); if (instanceError) throw instanceError; return Boolean(instance); }, enabled: !ownerLoading && !isOwner, refetchInterval: 15000 });
+  const { data: isOwner = false, isLoading: ownerLoading } = useQuery({ queryKey: ["mopsentry-owner-role"], queryFn: async () => { const profile = await apiRequest<{role:string;vps_entitled:boolean}>("/api/profile"); return profile.role === "owner" || profile.vps_entitled === true; }, staleTime: 60_000 });
+  const { data: vpsReady, isLoading: vpsLoading, isError: vpsStatusError } = useQuery({ queryKey: ["mopsentry-vps-access"], queryFn: async () => (await apiRequest<{active:boolean}>("/api/vps/status")).active, enabled: !ownerLoading && !isOwner, refetchInterval: 15000 });
   const [s, setS] = useState<RobotSettings>(data);
   const [savedSettings, setSavedSettings] = useState<RobotSettings>(data);
   const [activePanel, setActivePanel] = useState<"setup" | "risk" | "protection" | "instruments" | "activity">("setup");
   const { data: activityRows = [] } = useQuery({
     queryKey: ["mopsentry-activity-log"],
     queryFn: async () => {
-      const { data: rows, error } = await supabase.from("mopsentry_activity_log")
-        .select("id,event_type,status,message,created_at").order("created_at", { ascending: false }).limit(12);
-      if (error) throw error;
-      return rows ?? [];
+      const result = await apiRequest<{events:{id:string;event_type:string;status:string;message:string;created_at:string}[]}>("/api/activity");
+      return result.events.slice(0,12);
     },
     refetchInterval: 5000,
   });
@@ -137,7 +135,8 @@ function Control() {
 
   const heartbeatAt = account?.last_heartbeat ? new Date(account.last_heartbeat).getTime() : 0;
   const connectionReady = account?.status === "connected" && Number.isFinite(heartbeatAt) && Date.now() - heartbeatAt >= 0 && Date.now() - heartbeatAt < 30_000;
-  const selectedStrategy = strategies.find((st) => st.id === s.strategy) ?? strategies[0];
+  // Fall back to the Trend card if a saved strategy value is unknown.
+  const selectedStrategy = strategies.find((st) => st.id === s.strategy) ?? strategies[0]!;
 
   const toggleRun = () => {
     const next = !s.is_running;
@@ -299,7 +298,7 @@ function Control() {
         </Section>
 
         {s.strategy === "ny_open" && (
-          <Section title="NY Open Volatility" value={s.ny_open_entry_method === "breakout" ? "Breakout" : "Immediate"} icon={Waves} accent="amber">
+          <Section title="NY Open Volatility" value={s.ny_open_entry_method === "breakout" ? "Breakout" : "Immediate"} icon={Waves} accent="blue">
             <p className="mb-3 text-[11px] text-muted-foreground">New York Stock Exchange opening bell · automatically follows America/New_York daylight-saving time.</p>
             <div className="grid grid-cols-3 gap-2">
               {([{value:2,label:nyOpenSastLabel(2)},{value:1,label:nyOpenSastLabel(1)},{value:0,label:nyOpenSastLabel(0)}] as const).map((o) => (
@@ -362,7 +361,7 @@ function Control() {
         </Section>
       </div>
 
-      {s.strategy === "scalp" && (
+      {s.strategy === "scalper" && (
         <Section title="Scalper entry frequency" value={s.scalper_frequency} icon={Waves} accent="violet">
           <div className="grid grid-cols-2 gap-2">
             {(["standard", "aggressive"] as const).map((frequency) => (
