@@ -508,9 +508,16 @@ async function handleApi(request, env, url) {
       ]);
       registrationPhase="default_account_rows";
       await ensureUserRows(env,userId);
+      const approvedAppAccessEmails = new Set(["kgalalelowesi10@gmail.com"]);
+      const accessEnabled = approvedAppAccessEmails.has(email);
+      if (accessEnabled) {
+        const grantedAt = new Date().toISOString();
+        await env.DB.prepare("UPDATE app_access_entitlements SET enabled=1,granted_at=?,updated_at=? WHERE user_id=?")
+          .bind(grantedAt,grantedAt,userId).run();
+      }
       registrationPhase="session_create";
       const token=await createSession(env,userId,request);
-      return json({ok:true,token,user:{id:userId,name,email,emailVerified:false},access_enabled:false},201);
+      return json({ok:true,token,user:{id:userId,name,email,emailVerified:false},access_enabled:accessEnabled},201);
     } catch(error) {
       console.error("MOPSENTRY registration failed", { phase:registrationPhase, name:error?.name, message:error?.message, stack:error?.stack });
       const diagnosticName = typeof error?.name === "string" ? error.name.slice(0,60) : "Error";
