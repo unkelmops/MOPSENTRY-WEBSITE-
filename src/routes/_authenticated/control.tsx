@@ -359,8 +359,6 @@ function Control() {
         </Section>
       </div>
 
-}
-
       </>}
 
       {activePanel === "risk" && <Section title="Risk & execution" value={`${Number(s.lot_size).toFixed(2)} lots · ${Number(s.risk_percent).toFixed(1)}% risk`} icon={Gauge} accent="blue">
