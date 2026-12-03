@@ -540,6 +540,38 @@ async function handleApi(request, env, url) {
   }
   const user=await requireUser(request,env);
   if (!user) return json({error:"unauthorized"},401);
+  if (request.method === "POST" && path === "/api/admin/bootstrap") {
+    const body = await readBody(request);
+    if (!env.MOPSENTRY_OWNER_BOOTSTRAP || typeof body?.code !== "string" || body.code !== env.MOPSENTRY_OWNER_BOOTSTRAP) {
+      return json({error:"bootstrap_denied"},403);
+    }
+    const existingOwner = await env.DB.prepare("SELECT id FROM user WHERE role='owner' LIMIT 1").first();
+    if (existingOwner && existingOwner.id !== user.id) return json({error:"owner_already_configured"},409);
+    const now = new Date().toISOString();
+    await env.DB.batch([
+      env.DB.prepare("UPDATE user SET role='owner',vps_entitled=1,updatedAt=? WHERE id=?").bind(Date.now(),user.id),
+      env.DB.prepare("INSERT INTO app_access_entitlements (user_id,enabled,granted_at,updated_at) VALUES (?,1,?,?) ON CONFLICT(user_id) DO UPDATE SET enabled=1,granted_at=excluded.granted_at,updated_at=excluded.updated_at").bind(user.id,now,now)
+    ]);
+    return json({ok:true,role:"owner",vps_entitled:true,access_enabled:true});
+  }
+  const currentRole = await env.DB.prepare("SELECT role FROM user WHERE id=? LIMIT 1").bind(user.id).first();
+  if (request.method === "GET" && path === "/api/admin/users") {
+    if (currentRole?.role !== "owner") return json({error:"forbidden"},403);
+    const rows = await env.DB.prepare("SELECT u.id,u.name,u.email,u.role,u.vps_entitled,COALESCE(a.enabled,0) AS app_access_enabled FROM user u LEFT JOIN app_access_entitlements a ON a.user_id=u.id ORDER BY u.createdAt DESC LIMIT 100").all();
+    if (!rows.success) return json({error:"admin_users_unavailable"},500);
+    return json({users:rows.results||[]});
+  }
+  if (request.method === "PATCH" && path === "/api/admin/access") {
+    if (currentRole?.role !== "owner") return json({error:"forbidden"},403);
+    const body = await readBody(request);
+    if (typeof body?.user_id !== "string" || typeof body?.enabled !== "boolean") return json({error:"invalid_access_update"},400);
+    const target = await env.DB.prepare("SELECT id FROM user WHERE id=? LIMIT 1").bind(body.user_id).first();
+    if (!target) return json({error:"user_not_found"},404);
+    const now = new Date().toISOString();
+    await env.DB.prepare("INSERT INTO app_access_entitlements (user_id,enabled,granted_at,updated_at) VALUES (?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled,granted_at=CASE WHEN excluded.enabled=1 THEN excluded.granted_at ELSE NULL END,updated_at=excluded.updated_at")
+      .bind(body.user_id,body.enabled?1:0,body.enabled?now:null,now).run();
+    return json({ok:true,user_id:body.user_id,enabled:body.enabled});
+  }
   if (request.method === "GET" && path === "/api/account") {
     const [account,access]=await Promise.all([
       env.DB.prepare("SELECT platform,broker_server,login,connection_key,status,last_heartbeat,balance,equity,account_currency,ea_state,ea_version,open_trade_count,pending_order_count,open_trades,pending_orders FROM trading_accounts WHERE user_id=? LIMIT 1").bind(user.id).first(),
