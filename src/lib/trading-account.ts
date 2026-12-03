@@ -8,7 +8,7 @@ export type TradingAccount = {
   ea_state: string | null; ea_version: string | null; open_trade_count: number; pending_order_count: number;
   open_trades?: unknown[]; pending_orders?: unknown[];
 };
-export type TradingAccountSnapshot = Pick<TradingAccount,"status"|"broker_server"|"login"|"balance"|"account_currency"|"last_heartbeat"|"open_trade_count"|"pending_order_count"|"ea_state"|"ea_version">;
+export type TradingAccountSnapshot = TradingAccount;
 
 export const tradingAccountQuery = queryOptions({
   queryKey:["trading-account"],staleTime:5000,refetchInterval:5000,refetchIntervalInBackground:false,refetchOnWindowFocus:true,
