@@ -58,7 +58,7 @@ const strategies = [
     tone: "cyan",
   },
   {
-    id: "scalp",
+    id: "scalper",
     label: "Scalper",
     description: "A faster Fibonacci-based setup designed for more responsive entries.",
     detail: "Does not wait for an additional candle-close confirmation.",
@@ -73,7 +73,7 @@ const strategies = [
     detail: "Waits for the configured New York opening window and confirms a range break before entry.",
     orderComment: "MOPSENTRY - NY OPEN",
     icon: Layers3,
-    tone: "amber",
+    tone: "blue",
   },
 ] as const;
 
@@ -297,7 +297,7 @@ function Control() {
         </Section>
 
         {s.strategy === "ny_open" && (
-          <Section title="NY Open Volatility" value={s.ny_open_entry_method === "breakout" ? "Breakout" : "Immediate"} icon={Waves} accent="amber">
+          <Section title="NY Open Volatility" value={s.ny_open_entry_method === "breakout" ? "Breakout" : "Immediate"} icon={Waves} accent="blue">
             <p className="mb-3 text-[11px] text-muted-foreground">New York Stock Exchange opening bell · automatically follows America/New_York daylight-saving time.</p>
             <div className="grid grid-cols-3 gap-2">
               {([{value:2,label:nyOpenSastLabel(2)},{value:1,label:nyOpenSastLabel(1)},{value:0,label:nyOpenSastLabel(0)}] as const).map((o) => (
@@ -360,7 +360,7 @@ function Control() {
         </Section>
       </div>
 
-      {s.strategy === "scalp" && (
+      {s.strategy === "scalper" && (
         <Section title="Scalper entry frequency" value={s.scalper_frequency} icon={Waves} accent="violet">
           <div className="grid grid-cols-2 gap-2">
             {(["standard", "aggressive"] as const).map((frequency) => (
