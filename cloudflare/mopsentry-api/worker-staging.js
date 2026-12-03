@@ -585,7 +585,7 @@ async function handleApi(request, env, url) {
     }
     return json({ok:true,id,connection_status:"pending",access_mode:"investor"},201);
   }
-  const directAccountDelete = path.match(/^\\/api\\/direct-accounts\\/([A-Za-z0-9-]{1,80})$/);
+  const directAccountDelete = path.match(/^\/api\/direct-accounts\/([A-Za-z0-9-]{1,80})$/);
   if (request.method === "DELETE" && directAccountDelete) {
     const result = await env.DB.prepare("DELETE FROM mt5_direct_connections WHERE id=? AND user_id=?")
       .bind(directAccountDelete[1],user.id).run();
