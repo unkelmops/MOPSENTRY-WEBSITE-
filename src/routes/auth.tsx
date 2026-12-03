@@ -2,11 +2,11 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import logo from "@/assets/logo-mopsentry-a-clean.png";
 import { toast } from "sonner";
-import { apiGetUser, apiSignIn, apiSignUp } from "@/lib/mopsentry-api";
+import { apiGetUser, apiResetPassword, apiSignIn, apiSignUp, setApiToken } from "@/lib/mopsentry-api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-type AuthMode = "in" | "up" | "forgot";
+type AuthMode = "in" | "up" | "forgot" | "reset";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -28,8 +28,19 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
+  const [resetToken, setResetToken] = useState("");
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const token = params.get("token");
+    const resetEmail = params.get("email");
+    if (token && resetEmail) {
+      setResetToken(token);
+      setEmail(resetEmail);
+      setMode("reset");
+      setApiToken(null);
+      return;
+    }
     let active = true;
     void apiGetUser().then((user) => {
       if (active && user) void navigate({ to: "/dashboard", replace: true });
@@ -49,8 +60,15 @@ function AuthPage() {
         await apiSignUp(email.trim().split("@")[0] || "MOPSENTRY User", email.trim(), password);
         setNotice("Your MOPSENTRY account has been created. App access will be enabled by the MOPSENTRY team.");
         await navigate({ to: "/dashboard", replace: true });
+      } else if (mode === "reset") {
+        await apiResetPassword(email.trim(), resetToken, password);
+        setMode("in");
+        setPassword("");
+        setResetToken("");
+        setNotice("Your password has been updated. Sign in with your new password.");
+        window.history.replaceState({}, "", "/auth");
       } else {
-        setNotice("Password recovery is not available yet. Please contact MOPSENTRY support.");
+        setNotice("For password recovery, please use the secure reset link sent by MOPSENTRY support.");
       }
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Something went wrong. Please try again.");
@@ -63,7 +81,7 @@ function AuthPage() {
   const title =
     mode === "in" ? "Welcome back" :
     mode === "up" ? "Create your account" :
-    mode === "forgot" ? "Reset your password" : "";
+    mode === "forgot" || mode === "reset" ? "Reset your password" : "";
 
   return (
     <main className="relative isolate flex min-h-screen items-center justify-center overflow-hidden bg-[#070b14] px-5 py-12 text-white">
@@ -89,9 +107,9 @@ function AuthPage() {
             placeholder="Email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            disabled={busy}
+            disabled={busy || mode === "reset"}
           />
-        {(mode === "in" || mode === "up") && (
+        {(mode === "in" || mode === "up" || mode === "reset") && (
           <Input
             type="password"
             required
