@@ -11,9 +11,9 @@ describe("robot options", () => {
     expect(higherTimeframeSchema.parse("H4")).toBe("H4");
     expect(higherTimeframeSchema.safeParse("M1").success).toBe(false);
   });
-  it("delivers aggressive entry frequency without raising trade size or safety limits", () => {
-    const input = { strategy: "scalp", timeframe: "M1", scalper_frequency: "aggressive", lot_size: 0.01, risk_percent: 1, max_trades: 3, pairs: ["EURUSD"], alerts_enabled: true };
+  it("keeps the v1.77-compatible standard Scalper entry cadence", () => {
+    const input = { strategy: "scalp", timeframe: "M1", scalper_frequency: "standard", lot_size: 0.01, risk_percent: 1, max_trades: 3, pairs: ["EURUSD"], alerts_enabled: true };
     expect(eaSettingsPayload(input)).toEqual({ ...input, strategy: "scalper", higher_timeframe: "H4", break_even_enabled: false, break_even_trigger: 10 });
-    expect(eaSettingsPayload({ ...input, scalper_frequency: "standard" }).lot_size).toBe(0.01);
+    expect(eaSettingsPayload(input).lot_size).toBe(0.01);
   });
 });
