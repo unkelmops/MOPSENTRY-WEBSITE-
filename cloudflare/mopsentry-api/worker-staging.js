@@ -1,7 +1,7 @@
 const CORS = {
   "Access-Control-Allow-Origin": "https://feature-cloudflare-staging-f.mopsentry-website.pages.dev",
   "Access-Control-Allow-Headers": "content-type, authorization, x-client-info, apikey",
-  "Access-Control-Allow-Methods": "POST, PATCH, OPTIONS, GET",
+  "Access-Control-Allow-Methods": "POST, PATCH, DELETE, OPTIONS, GET",
   "Cache-Control": "no-store",
 };
 
@@ -560,6 +560,37 @@ async function handleApi(request, env, url) {
     const key=randomToken(15).toUpperCase();
     await env.DB.prepare("UPDATE trading_accounts SET connection_key=?,status='pending',last_heartbeat=NULL,updated_at=? WHERE user_id=?").bind(key,new Date().toISOString(),user.id).run();
     return json({ok:true,connection_key:key});
+  }
+  if (request.method === "GET" && path === "/api/direct-accounts") {
+    const rows = await env.DB.prepare(
+      "SELECT id,broker_server,account_login,account_name,broker_name,account_currency,connection_status,access_mode,last_sync_at,created_at FROM mt5_direct_connections WHERE user_id=? ORDER BY created_at DESC LIMIT 20"
+    ).bind(user.id).all();
+    if (!rows.success) return json({error:"direct_accounts_unavailable"},500);
+    return json({accounts:rows.results||[]});
+  }
+  if (request.method === "POST" && path === "/api/direct-accounts") {
+    const body = await readBody(request);
+    const server = typeof body?.broker_server === "string" ? body.broker_server.trim().slice(0,100) : "";
+    const login = typeof body?.account_login === "string" ? body.account_login.trim() : "";
+    if (!server || /[\\r\\n\\0]/.test(server) || !/^\\d{3,20}$/.test(login)) {
+      return json({error:"invalid_direct_account",message:"Enter a valid MT5 broker server and numeric account login."},400);
+    }
+    const id = crypto.randomUUID();
+    try {
+      await env.DB.prepare(
+        "INSERT INTO mt5_direct_connections (id,user_id,platform,broker_server,account_login,connection_status,access_mode) VALUES (?,?,'MT5',?,?,'pending','investor')"
+      ).bind(id,user.id,server,login).run();
+    } catch {
+      return json({error:"direct_account_exists",message:"This MT5 account is already saved."},409);
+    }
+    return json({ok:true,id,connection_status:"pending",access_mode:"investor"},201);
+  }
+  const directAccountDelete = path.match(/^\\/api\\/direct-accounts\\/([A-Za-z0-9-]{1,80})$/);
+  if (request.method === "DELETE" && directAccountDelete) {
+    const result = await env.DB.prepare("DELETE FROM mt5_direct_connections WHERE id=? AND user_id=?")
+      .bind(directAccountDelete[1],user.id).run();
+    if (result.meta?.changes !== 1) return json({error:"direct_account_not_found"},404);
+    return json({ok:true});
   }
   if (request.method === "GET" && path === "/api/settings") {
     const row=await env.DB.prepare("SELECT * FROM robot_settings WHERE user_id=? LIMIT 1").bind(user.id).first();
