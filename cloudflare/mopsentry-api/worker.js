@@ -336,6 +336,31 @@ async function handleFundamentalHistory(request, env) {
   });
 }
 
+async function handleEADiagnostic(request, env) {
+  if (request.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
+  let body;
+  try { body = await request.json(); } catch { return json({ ok: false, error: "bad_json" }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ ok: false, error: "bad_input" }, 400);
+  const key = typeof body.key === "string" ? body.key : "";
+  const eventId = typeof body.event_id === "string" ? body.event_id.slice(0, 100) : "";
+  const severity = ["INFO", "WARN", "ERROR"].includes(body.severity) ? body.severity : "INFO";
+  const code = typeof body.code === "string" ? body.code.trim().slice(0, 80) : "";
+  const symbol = typeof body.symbol === "string" ? body.symbol.trim().slice(0, 30) : "";
+  const strategy = typeof body.strategy === "string" ? body.strategy.trim().slice(0, 30) : "";
+  const message = typeof body.message === "string" ? body.message.trim().slice(0, 500) : "";
+  if (key.length < 12 || key.length > 80 || eventId.length < 8 || !code || !message)
+    return json({ ok: false, error: "invalid_diagnostic" }, 400);
+  const account = await env.DB.prepare("SELECT user_id FROM trading_accounts WHERE connection_key=? LIMIT 1").bind(key).first();
+  if (!account) return json({ ok: false, error: "unknown_key" }, 401);
+  const result = await env.DB.prepare(`
+    INSERT OR IGNORE INTO ea_diagnostic_logs
+      (id, user_id, event_id, severity, code, symbol, strategy, message, created_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).bind(crypto.randomUUID(), account.user_id, eventId, severity, code, symbol, strategy, message, new Date().toISOString()).run();
+  if (!result.success) return json({ ok: false, error: "diagnostic_store_unavailable" }, 500);
+  return json({ ok: true });
+}
+
 async function handleCheckin(request, env) {
   if (request.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
   let body;
@@ -360,7 +385,7 @@ async function handleCheckin(request, env) {
 
   const db = env.DB;
   const account = await db
-    .prepare("SELECT id, user_id FROM trading_accounts WHERE connection_key = ? LIMIT 1")
+    .prepare("SELECT id, user_id, trade_counter_reset_epoch FROM trading_accounts WHERE connection_key = ? LIMIT 1")
     .bind(key)
     .first();
 
@@ -379,7 +404,9 @@ async function handleCheckin(request, env) {
         login = CASE WHEN ? IS NOT NULL AND ? <> '' THEN substr(?, 1, 32) ELSE login END,
         broker_server = CASE WHEN ? IS NOT NULL AND ? <> '' THEN substr(?, 1, 100) ELSE broker_server END,
         ea_version = CASE WHEN ? IS NOT NULL AND ? <> '' THEN substr(?, 1, 20) ELSE ea_version END,
-        open_trades = ?, pending_orders = ?, open_trade_count = ?, pending_order_count = ?
+        open_trades = ?, pending_orders = ?, open_trade_count = ?, pending_order_count = ?,
+        trade_entries_today = COALESCE(?, trade_entries_today),
+        trade_counter_reset_ack_epoch = CASE WHEN ? IS NOT NULL AND ? = trade_counter_reset_epoch THEN ? ELSE trade_counter_reset_ack_epoch END
     WHERE id = ? AND user_id = ?
   `).bind(
     balance, equity, accountCurrency, now, now,
@@ -393,6 +420,10 @@ async function handleCheckin(request, env) {
     typeof body.ea_version === "string" ? body.ea_version : null,
     typeof body.ea_version === "string" ? body.ea_version : null,
     openTrades, pendingOrders, normalizedOpenTrades.length, normalizedPendingOrders.length,
+    Number.isInteger(body.trade_entries_today) && body.trade_entries_today >= 0 ? body.trade_entries_today : null,
+    Number.isInteger(body.trade_counter_reset_ack_epoch) ? body.trade_counter_reset_ack_epoch : null,
+    Number.isInteger(body.trade_counter_reset_ack_epoch) ? body.trade_counter_reset_ack_epoch : null,
+    Number.isInteger(body.trade_counter_reset_ack_epoch) ? body.trade_counter_reset_ack_epoch : null,
     account.id, account.user_id
   ).run();
 
@@ -494,6 +525,8 @@ async function handleCheckin(request, env) {
     settings: s,
     pending_command_id: command?.id ?? "",
     pending_command_type: command?.command ?? "",
+    trade_counter_reset_epoch: Number(account.trade_counter_reset_epoch) || 0,
+    trade_entries_today: Number.isInteger(body.trade_entries_today) ? body.trade_entries_today : 0,
   });
 }
 
@@ -805,7 +838,7 @@ async function handleApi(request, env, url) {
   const currentRole = await env.DB.prepare("SELECT role FROM user WHERE id=? LIMIT 1").bind(user.id).first();
   if (request.method === "GET" && path === "/api/admin/users") {
     if (currentRole?.role !== "owner") return json({error:"forbidden"},403);
-    const rows = await env.DB.prepare("SELECT u.id,u.name,u.email,u.role,u.vps_entitled,COALESCE(a.enabled,0) AS app_access_enabled,t.status AS ea_status,t.last_heartbeat,t.ea_version FROM user u LEFT JOIN app_access_entitlements a ON a.user_id=u.id LEFT JOIN trading_accounts t ON t.user_id=u.id ORDER BY u.createdAt DESC LIMIT 100").all();
+    const rows = await env.DB.prepare("SELECT u.id,u.name,u.email,u.role,u.vps_entitled,COALESCE(a.enabled,0) AS app_access_enabled,t.status AS ea_status,t.last_heartbeat,t.ea_version,COALESCE(t.trade_entries_today,0) AS trade_entries_today,COALESCE(t.trade_counter_reset_epoch,0) AS trade_counter_reset_epoch,COALESCE(t.trade_counter_reset_ack_epoch,0) AS trade_counter_reset_ack_epoch,COALESCE(r.max_daily_entries_account,0) AS max_daily_entries_account FROM user u LEFT JOIN app_access_entitlements a ON a.user_id=u.id LEFT JOIN trading_accounts t ON t.user_id=u.id LEFT JOIN robot_settings r ON r.user_id=u.id ORDER BY u.createdAt DESC LIMIT 100").all();
     if (!rows.success) return json({error:"admin_users_unavailable"},500);
     return json({users:rows.results||[]});
   }
@@ -819,6 +852,37 @@ async function handleApi(request, env, url) {
     await env.DB.prepare("INSERT INTO app_access_entitlements (user_id,enabled,granted_at,updated_at) VALUES (?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled,granted_at=CASE WHEN excluded.enabled=1 THEN excluded.granted_at ELSE NULL END,updated_at=excluded.updated_at")
       .bind(body.user_id,body.enabled?1:0,body.enabled?now:null,now).run();
     return json({ok:true,user_id:body.user_id,enabled:body.enabled});
+  }
+
+  const resetTradeCounterMatch = path.match(/^\/api\/admin\/users\/([A-Za-z0-9-]{1,80})\/reset-trade-counter$/);
+  if (request.method === "POST" && resetTradeCounterMatch) {
+    if (currentRole?.role !== "owner") return json({ error: "forbidden" }, 403);
+    const targetId = resetTradeCounterMatch[1];
+    const target = await env.DB.prepare("SELECT id,role FROM user WHERE id=? LIMIT 1").bind(targetId).first();
+    if (!target) return json({ error: "user_not_found" }, 404);
+    if (target.role === "owner") return json({ error: "owner_settings_locked" }, 403);
+    const account = await env.DB.prepare("SELECT id FROM trading_accounts WHERE user_id=? LIMIT 1").bind(targetId).first();
+    if (!account) return json({ error: "trading_account_not_found" }, 404);
+    const resetEpoch = Math.floor(Date.now() / 1000);
+    const now = new Date().toISOString();
+    const update = await env.DB.prepare(
+      "UPDATE trading_accounts SET trade_entries_today=0,trade_counter_reset_epoch=?,updated_at=? WHERE user_id=?"
+    ).bind(resetEpoch, now, targetId).run();
+    if (update.meta?.changes !== 1) return json({ error: "trade_counter_reset_failed" }, 500);
+    return json({ ok: true, reset_requested: true, reset_epoch: resetEpoch, message: "Reset requested. The EA will apply it on its next check-in." });
+  }
+
+  const diagnosticsMatch = path.match(/^\/api\/admin\/users\/([A-Za-z0-9-]{1,80})\/diagnostics$/);
+  if (request.method === "GET" && diagnosticsMatch) {
+    if (currentRole?.role !== "owner") return json({ error: "forbidden" }, 403);
+    const targetId = diagnosticsMatch[1];
+    const target = await env.DB.prepare("SELECT id FROM user WHERE id=? LIMIT 1").bind(targetId).first();
+    if (!target) return json({ error: "user_not_found" }, 404);
+    const rows = await env.DB.prepare(
+      "SELECT event_id,severity,code,symbol,strategy,message,created_at FROM ea_diagnostic_logs WHERE user_id=? ORDER BY created_at DESC LIMIT 60"
+    ).bind(targetId).all();
+    if (!rows.success) return json({ error: "diagnostics_unavailable" }, 500);
+    return json({ logs: rows.results || [] });
   }
 
   const adminSettingsPrefix = "/api/admin/users/";
@@ -1009,6 +1073,10 @@ export default {
         console.error("MOPSENTRY fundamental history failed", error);
         return json({ error: "fundamental_history_unavailable" }, 500);
       }
+    }
+    if (url.pathname === "/functions/v1/mopsentry-ea-log" && request.method === "POST") {
+      try { return await handleEADiagnostic(request, env); }
+      catch (error) { console.error("MOPSENTRY EA diagnostic failed", error); return json({ ok: false, error: "diagnostic_server_error" }, 500); }
     }
     if (
       (url.pathname === "/functions/v1/mopsentry-ea-checkin" || url.pathname === "/ea/checkin") &&
