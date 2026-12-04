@@ -37,6 +37,26 @@ function VpsPage() {
   const [selectedPackage, setSelectedPackage] = useState<{name:string;monthly:number;accounts:number;spec:string;fit:string;tag:string}|null>(null);
   const [reviewingOrder, setReviewingOrder] = useState(false);
   const [popupAnchor, setPopupAnchor] = useState<{top:number;left:number;width:number}|null>(null);
+  useEffect(() => {
+    if (!selectedPackage) return;
+    const scrollY = window.scrollY;
+    const body = document.body;
+    const html = document.documentElement;
+    const previous = { position: body.style.position, top: body.style.top, width: body.style.width, overflow: body.style.overflow, htmlOverflow: html.style.overflow };
+    html.style.overflow = "hidden";
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.width = "100%";
+    body.style.overflow = "hidden";
+    return () => {
+      body.style.position = previous.position;
+      body.style.top = previous.top;
+      body.style.width = previous.width;
+      body.style.overflow = previous.overflow;
+      html.style.overflow = previous.htmlOverflow;
+      window.scrollTo(0, scrollY);
+    };
+  }, [selectedPackage]);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [customerNotes, setCustomerNotes] = useState("");
@@ -166,7 +186,7 @@ function VpsPage() {
                 <ul className="mt-4 space-y-2 text-xs text-slate-300">
                   {["Windows Server licence", "RDP and Administrator access", "NVMe storage and 1 Gbps uplink", "MOPSENTRY setup coordination"].map((item) => <li key={item} className="flex gap-2"><CheckCircle2 className="h-4 w-4 shrink-0 text-cyan-300" />{item}</li>)}
                 </ul>
-                {signedIn ? <Button type="button" variant="outline" onClick={(event) => { const rect = event.currentTarget.getBoundingClientRect(); setPopupAnchor({ top: Math.max(12, rect.top), left: Math.max(12, Math.min(rect.left, window.innerWidth - Math.min(560, window.innerWidth - 24) - 12)), width: Math.min(560, window.innerWidth - 24) }); setSelectedPackage(plan); setReviewingOrder(false); setOrderError(""); setOrderReference(""); }} className="mt-5 h-10 w-full rounded-xl border-blue-300/25 bg-blue-400/10 text-cyan-100 hover:bg-blue-400/20 hover:text-white">
+                {signedIn ? <Button type="button" variant="outline" onClick={(event) => { const rect = event.currentTarget.getBoundingClientRect(); const popupWidth = Math.min(560, window.innerWidth - 24); const popupMaxHeight = Math.min(760, window.innerHeight * 0.88); setPopupAnchor({ top: Math.max(12, Math.min(rect.top, window.innerHeight - popupMaxHeight - 12)), left: Math.max(12, Math.min(rect.left, window.innerWidth - popupWidth - 12)), width: popupWidth }); setSelectedPackage(plan); setReviewingOrder(false); setOrderError(""); setOrderReference(""); }} className="mt-5 h-10 w-full rounded-xl border-blue-300/25 bg-blue-400/10 text-cyan-100 hover:bg-blue-400/20 hover:text-white">
                   REQUEST THIS VPS <ArrowRight className="ml-2 h-4 w-4" />
                 </Button> : <Button asChild variant="outline" className="mt-5 h-10 w-full rounded-xl border-blue-300/25 bg-blue-400/10 text-cyan-100 hover:bg-blue-400/20 hover:text-white">
                   <Link to="/auth">SIGN IN TO ORDER <ArrowRight className="ml-2 h-4 w-4" /></Link>
@@ -178,7 +198,7 @@ function VpsPage() {
         </section>
 
         {selectedPackage && <div className="fixed inset-0 z-[100] bg-black/35 backdrop-blur-[2px]" role="presentation" onClick={() => { setSelectedPackage(null); setReviewingOrder(false); setPopupAnchor(null); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="vps-order-title" onClick={(event) => event.stopPropagation()} style={{ position: "fixed", top: popupAnchor?.top ?? 16, left: popupAnchor?.left ?? 16, width: popupAnchor?.width ?? "calc(100vw - 32px)", maxHeight: `calc(100vh - ${(popupAnchor?.top ?? 16)}px - 16px)` }} className="overflow-y-auto rounded-2xl border border-cyan-300/25 bg-[#0b1220] p-5 shadow-[0_30px_100px_rgba(0,0,0,0.7)] sm:p-7">
+          <section role="dialog" aria-modal="true" aria-labelledby="vps-order-title" onClick={(event) => event.stopPropagation()} style={{ position: "fixed", top: popupAnchor?.top ?? 12, left: popupAnchor?.left ?? 12, width: popupAnchor?.width ?? "calc(100vw - 24px)", maxHeight: "88dvh" }} className="overscroll-contain overflow-y-auto rounded-2xl border border-cyan-300/25 bg-[#0b1220] p-5 shadow-[0_30px_100px_rgba(0,0,0,0.7)] sm:p-7">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-300">{reviewingOrder ? "Review your request" : "VPS order request"}</p>
             <h2 id="vps-order-title" className="mt-2 text-2xl font-black">{selectedPackage.name} · {billingMonths} months</h2>
             {orderError && <p role="alert" className="mt-4 rounded-lg border border-rose-300/20 bg-rose-300/10 p-3 text-sm text-rose-200">{orderError}</p>}
