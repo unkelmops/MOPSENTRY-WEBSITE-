@@ -95,24 +95,33 @@ async function logCommandStatus(db, userId, commandId, command, status, now) {
 function settingsPayload(row) {
   const s = row || {};
   const enabled = Number(s.break_even_enabled) === 1;
-  const trigger = finite(s.break_even_trigger) ?? 10;
-  const payload = {
+  const triggerPoints = finite(s.breakeven_trigger_points) ?? 300;
+  const lockInPoints = finite(s.breakeven_lock_in_points) ?? 30;
+  return {
     is_running: Number(s.is_running) === 1,
+    maintenance_mode: Number(s.maintenance_mode) === 1,
     strategy: s.strategy || "trend",
     timeframe: s.timeframe || "M5",
     higher_timeframe: s.higher_timeframe || "H4",
-    // v1.85 restores the v1.77 Scalper cadence; accept legacy stored values but always send standard.
-    scalper_frequency: "standard",
+    scalper_frequency: s.scalper_frequency === "aggressive" ? "aggressive" : "standard",
+    trade_direction: ["auto", "buy_only", "sell_only"].includes(s.trade_direction) ? s.trade_direction : "auto",
+    bias_ma_type: s.bias_ma_type === "sma" ? "sma" : "ema",
+    scalper_strict_bias: s.scalper_strict_bias === undefined ? true : Number(s.scalper_strict_bias) === 1,
     lot_size: finite(s.lot_size) ?? 0.10,
     risk_percent: finite(s.risk_percent) ?? 1.0,
     max_trades: Number.isInteger(Number(s.max_trades)) ? Number(s.max_trades) : 5,
+    max_daily_entries_account: Number.isInteger(Number(s.max_daily_entries_account)) ? Number(s.max_daily_entries_account) : 5,
+    stop_loss_range_percent: finite(s.stop_loss_range_percent) ?? 10,
+    coordinator_poll_seconds: Number.isInteger(Number(s.coordinator_poll_seconds)) ? Number(s.coordinator_poll_seconds) : 10,
     pairs: parsePairs(s.pairs),
     alerts_enabled: s.alerts_enabled === undefined ? true : Number(s.alerts_enabled) === 1,
     break_even_enabled: enabled,
     breakeven_enabled: enabled,
-    break_even_trigger: trigger,
-    breakeven_buffer: 0.0,
-    breakeven_profit_target: trigger,
+    break_even_trigger: finite(s.break_even_trigger) ?? 10,
+    breakeven_trigger_points: triggerPoints,
+    breakeven_lock_in_points: lockInPoints,
+    breakeven_buffer: lockInPoints,
+    breakeven_profit_target: triggerPoints,
     ny_open_entry_method: s.ny_open_entry_method || "breakout",
     ny_open_entry_offset_minutes: Number(s.ny_open_entry_offset_minutes) || 0,
     ny_open_direction_filter: s.ny_open_direction_filter || "htf",
@@ -124,7 +133,75 @@ function settingsPayload(row) {
     ny_open_daily_loss_limit: finite(s.ny_open_daily_loss_limit) ?? 0,
     ny_open_entry_window_minutes: Number(s.ny_open_entry_window_minutes) || 15,
   };
-  return payload;
+}
+
+const ROBOT_SETTING_COLUMNS = {
+  is_running: "is_running",
+  maintenance_mode: "maintenance_mode",
+  lot_size: "lot_size",
+  risk_percent: "risk_percent",
+  max_trades: "max_trades",
+  max_daily_entries_account: "max_daily_entries_account",
+  strategy: "strategy",
+  pairs: "pairs",
+  alerts_enabled: "alerts_enabled",
+  timeframe: "timeframe",
+  higher_timeframe: "higher_timeframe",
+  scalper_frequency: "scalper_frequency",
+  trade_direction: "trade_direction",
+  bias_ma_type: "bias_ma_type",
+  scalper_strict_bias: "scalper_strict_bias",
+  stop_loss_range_percent: "stop_loss_range_percent",
+  coordinator_poll_seconds: "coordinator_poll_seconds",
+  break_even_enabled: "break_even_enabled",
+  break_even_trigger: "break_even_trigger",
+  breakeven_trigger_points: "breakeven_trigger_points",
+  breakeven_lock_in_points: "breakeven_lock_in_points",
+  ny_open_entry_method: "ny_open_entry_method",
+  ny_open_entry_offset_minutes: "ny_open_entry_offset_minutes",
+  ny_open_direction_filter: "ny_open_direction_filter",
+  ny_open_range_minutes: "ny_open_range_minutes",
+  ny_open_max_entries: "ny_open_max_entries",
+  ny_open_stop_loss_points: "ny_open_stop_loss_points",
+  ny_open_take_profit_points: "ny_open_take_profit_points",
+  ny_open_basket_target: "ny_open_basket_target",
+  ny_open_daily_loss_limit: "ny_open_daily_loss_limit",
+  ny_open_entry_window_minutes: "ny_open_entry_window_minutes",
+};
+
+async function persistRobotSettings(db, userId, patch, allowRun = true) {
+  if (!patch || typeof patch !== "object" || Array.isArray(patch)) return { error: "bad_input", status: 400 };
+  if (!allowRun && Object.hasOwn(patch, "is_running")) return { error: "student_run_state_locked", status: 400 };
+  const entries = Object.entries(ROBOT_SETTING_COLUMNS).filter(([key]) => Object.hasOwn(patch, key));
+  if (!entries.length) return { error: "empty_settings", status: 400 };
+  const frames = ["M1", "M5", "M15", "M30", "H1", "H4", "D1"];
+  const bools = ["is_running", "maintenance_mode", "alerts_enabled", "break_even_enabled", "scalper_strict_bias"];
+  const numbers = ["lot_size", "risk_percent", "break_even_trigger", "breakeven_trigger_points", "breakeven_lock_in_points", "stop_loss_range_percent", "ny_open_stop_loss_points", "ny_open_take_profit_points", "ny_open_basket_target", "ny_open_daily_loss_limit"];
+  const integers = ["max_trades", "max_daily_entries_account", "coordinator_poll_seconds", "ny_open_entry_offset_minutes", "ny_open_range_minutes", "ny_open_max_entries", "ny_open_entry_window_minutes"];
+  for (const [key] of entries) {
+    const value = patch[key];
+    if (bools.includes(key) && typeof value !== "boolean") return { error: "invalid_" + key, status: 400 };
+    if (numbers.includes(key) && (!Number.isFinite(Number(value)) || Number(value) < 0)) return { error: "invalid_" + key, status: 400 };
+    if (integers.includes(key) && !Number.isInteger(Number(value))) return { error: "invalid_" + key, status: 400 };
+  }
+  if (patch.lot_size !== undefined && Number(patch.lot_size) <= 0) return { error: "invalid_lot_size", status: 400 };
+  if (patch.stop_loss_range_percent !== undefined && (Number(patch.stop_loss_range_percent) <= 0 || Number(patch.stop_loss_range_percent) > 100)) return { error: "invalid_stop_loss_range_percent", status: 400 };
+  if (patch.coordinator_poll_seconds !== undefined && (Number(patch.coordinator_poll_seconds) < 5 || Number(patch.coordinator_poll_seconds) > 30)) return { error: "invalid_coordinator_poll_seconds", status: 400 };
+  if (patch.strategy !== undefined && !["trend", "scalper", "grid", "ny_open"].includes(patch.strategy)) return { error: "invalid_strategy", status: 400 };
+  if (patch.timeframe !== undefined && !frames.includes(patch.timeframe)) return { error: "invalid_timeframe", status: 400 };
+  if (patch.higher_timeframe !== undefined && !frames.includes(patch.higher_timeframe)) return { error: "invalid_higher_timeframe", status: 400 };
+  if (patch.scalper_frequency !== undefined && !["standard", "aggressive"].includes(patch.scalper_frequency)) return { error: "invalid_scalper_frequency", status: 400 };
+  if (patch.trade_direction !== undefined && !["auto", "buy_only", "sell_only"].includes(patch.trade_direction)) return { error: "invalid_trade_direction", status: 400 };
+  if (patch.bias_ma_type !== undefined && !["ema", "sma"].includes(patch.bias_ma_type)) return { error: "invalid_bias_ma_type", status: 400 };
+  if (patch.ny_open_entry_method !== undefined && !["breakout", "immediate"].includes(patch.ny_open_entry_method)) return { error: "invalid_ny_open_entry_method", status: 400 };
+  if (patch.ny_open_entry_offset_minutes !== undefined && ![0, 1, 2].includes(Number(patch.ny_open_entry_offset_minutes))) return { error: "invalid_ny_open_entry_offset_minutes", status: 400 };
+  if (patch.ny_open_direction_filter !== undefined && !["htf", "buy_only", "sell_only"].includes(patch.ny_open_direction_filter)) return { error: "invalid_ny_open_direction_filter", status: 400 };
+  if (patch.pairs !== undefined && (!Array.isArray(patch.pairs) || patch.pairs.length < 1 || patch.pairs.length > 5 || patch.pairs.some(p => typeof p !== "string" || p.length > 20))) return { error: "invalid_pairs", status: 400 };
+  const values = entries.map(([key]) => key === "pairs" ? JSON.stringify(patch[key]) : (bools.includes(key) ? (patch[key] ? 1 : 0) : patch[key]));
+  const setSql = entries.map(([key]) => ROBOT_SETTING_COLUMNS[key] + "=?").join(",");
+  await db.prepare("UPDATE robot_settings SET " + setSql + ",updated_at=? WHERE user_id=?").bind(...values, new Date().toISOString(), userId).run();
+  const current = await db.prepare("SELECT * FROM robot_settings WHERE user_id=? LIMIT 1").bind(userId).first();
+  return { settings: settingsPayload(current) };
 }
 
 
@@ -379,23 +456,41 @@ async function handleCheckin(request, env) {
 
   return json({
     ok: true,
-    maintenance_mode: false,
+    maintenance_mode: s.maintenance_mode,
     access_enabled: accessEnabled,
-    running: s.is_running,
+    running: s.is_running && !s.maintenance_mode,
     strategy: s.strategy,
     timeframe: s.timeframe,
     higher_timeframe: s.higher_timeframe,
     scalper_frequency: s.scalper_frequency,
+    trade_direction: s.trade_direction,
+    bias_ma_type: s.bias_ma_type,
+    scalper_strict_bias: s.scalper_strict_bias,
     lot_size: s.lot_size,
     risk_percent: s.risk_percent,
     max_trades: s.max_trades,
+    max_daily_entries_account: s.max_daily_entries_account,
+    stop_loss_range_percent: s.stop_loss_range_percent,
+    coordinator_poll_seconds: s.coordinator_poll_seconds,
     pairs: s.pairs,
     alerts_enabled: s.alerts_enabled,
     break_even_enabled: s.break_even_enabled,
     breakeven_enabled: s.breakeven_enabled,
     break_even_trigger: s.break_even_trigger,
+    breakeven_trigger_points: s.breakeven_trigger_points,
+    breakeven_lock_in_points: s.breakeven_lock_in_points,
     breakeven_buffer: s.breakeven_buffer,
     breakeven_profit_target: s.breakeven_profit_target,
+    ny_open_entry_method: s.ny_open_entry_method,
+    ny_open_entry_offset_minutes: s.ny_open_entry_offset_minutes,
+    ny_open_direction_filter: s.ny_open_direction_filter,
+    ny_open_range_minutes: s.ny_open_range_minutes,
+    ny_open_max_entries: s.ny_open_max_entries,
+    ny_open_stop_loss_points: s.ny_open_stop_loss_points,
+    ny_open_take_profit_points: s.ny_open_take_profit_points,
+    ny_open_basket_target: s.ny_open_basket_target,
+    ny_open_daily_loss_limit: s.ny_open_daily_loss_limit,
+    ny_open_entry_window_minutes: s.ny_open_entry_window_minutes,
     settings: s,
     pending_command_id: command?.id ?? "",
     pending_command_type: command?.command ?? "",
@@ -725,6 +820,25 @@ async function handleApi(request, env, url) {
       .bind(body.user_id,body.enabled?1:0,body.enabled?now:null,now).run();
     return json({ok:true,user_id:body.user_id,enabled:body.enabled});
   }
+
+  const adminStudentSettings = path.match(/^\\/api\\/admin\\/users\\/([A-Za-z0-9-]{1,80})\\/settings$/);
+  if (adminStudentSettings && (request.method === "GET" || request.method === "PATCH")) {
+    if (currentRole?.role !== "owner") return json({ error: "forbidden" }, 403);
+    const targetId = adminStudentSettings[1];
+    const target = await env.DB.prepare("SELECT id,role FROM user WHERE id=? LIMIT 1").bind(targetId).first();
+    if (!target) return json({ error: "user_not_found" }, 404);
+    if (target.role === "owner") return json({ error: "owner_settings_locked" }, 403);
+    await env.DB.prepare("INSERT OR IGNORE INTO robot_settings (user_id) VALUES (?)").bind(targetId).run();
+    if (request.method === "GET") {
+      const row = await env.DB.prepare("SELECT * FROM robot_settings WHERE user_id=? LIMIT 1").bind(targetId).first();
+      return json({ settings: settingsPayload(row) });
+    }
+    const body = await readBody(request);
+    const patch = body?.settings && typeof body.settings === "object" ? body.settings : body;
+    const result = await persistRobotSettings(env.DB, targetId, patch, false);
+    if (result.error) return json({ error: result.error }, result.status);
+    return json({ ok: true, settings: result.settings });
+  }
   if (request.method === "GET" && path === "/api/account") {
     const [account,access]=await Promise.all([
       env.DB.prepare("SELECT platform,broker_server,login,connection_key,status,last_heartbeat,balance,equity,account_currency,ea_state,ea_version,open_trade_count,pending_order_count,open_trades,pending_orders FROM trading_accounts WHERE user_id=? LIMIT 1").bind(user.id).first(),
@@ -782,35 +896,15 @@ async function handleApi(request, env, url) {
     return json({settings:settingsPayload(row)});
   }
   if (request.method === "PATCH" && path === "/api/settings") {
-    const body=await readBody(request), patch=body?.settings && typeof body.settings==="object"?body.settings:body;
-    if (!patch || typeof patch!=="object" || Array.isArray(patch)) return json({error:"bad_input"},400);
-    if (patch.is_running === true) {
+    const body = await readBody(request);
+    const patch = body?.settings && typeof body.settings === "object" ? body.settings : body;
+    if (patch?.is_running === true) {
       const access = await env.DB.prepare("SELECT enabled FROM app_access_entitlements WHERE user_id=? LIMIT 1").bind(user.id).first();
-      if (Number(access?.enabled) !== 1) return json({error:"access_required",message:"App Access must be enabled before MOPSENTRY can be started."},403);
+      if (Number(access?.enabled) !== 1) return json({ error: "access_required", message: "App Access must be enabled before MOPSENTRY can be started." }, 403);
     }
-    const columns={is_running:"is_running",lot_size:"lot_size",risk_percent:"risk_percent",max_trades:"max_trades",strategy:"strategy",pairs:"pairs",alerts_enabled:"alerts_enabled",timeframe:"timeframe",higher_timeframe:"higher_timeframe",scalper_frequency:"scalper_frequency",break_even_enabled:"break_even_enabled",break_even_trigger:"break_even_trigger",ny_open_entry_method:"ny_open_entry_method",ny_open_entry_offset_minutes:"ny_open_entry_offset_minutes",ny_open_direction_filter:"ny_open_direction_filter",ny_open_range_minutes:"ny_open_range_minutes",ny_open_max_entries:"ny_open_max_entries",ny_open_stop_loss_points:"ny_open_stop_loss_points",ny_open_take_profit_points:"ny_open_take_profit_points",ny_open_basket_target:"ny_open_basket_target",ny_open_daily_loss_limit:"ny_open_daily_loss_limit",ny_open_entry_window_minutes:"ny_open_entry_window_minutes"};
-    const entries=Object.entries(columns).filter(([key])=>Object.hasOwn(patch,key));
-    if (!entries.length) return json({error:"empty_settings"},400);
-    const frames=["M1","M5","M15","M30","H1","H4","D1"];
-    for (const [key] of entries) {
-      const value=patch[key];
-      if (["is_running","alerts_enabled","break_even_enabled"].includes(key) && typeof value!=="boolean") return json({error:"invalid_"+key},400);
-      if (["lot_size","risk_percent","break_even_trigger","ny_open_stop_loss_points","ny_open_take_profit_points","ny_open_basket_target","ny_open_daily_loss_limit"].includes(key) && (!Number.isFinite(Number(value)) || Number(value)<0)) return json({error:"invalid_"+key},400);
-      if (["max_trades","ny_open_entry_offset_minutes","ny_open_range_minutes","ny_open_max_entries","ny_open_entry_window_minutes"].includes(key) && !Number.isInteger(Number(value))) return json({error:"invalid_"+key},400);
-    }
-    if (patch.strategy!==undefined && !["trend","scalper","grid","ny_open"].includes(patch.strategy)) return json({error:"invalid_strategy"},400);
-    if (patch.timeframe!==undefined && !frames.includes(patch.timeframe)) return json({error:"invalid_timeframe"},400);
-    if (patch.higher_timeframe!==undefined && !frames.includes(patch.higher_timeframe)) return json({error:"invalid_higher_timeframe"},400);
-    if (patch.scalper_frequency!==undefined && !["standard","aggressive"].includes(patch.scalper_frequency)) return json({error:"invalid_scalper_frequency"},400);
-    if (patch.ny_open_entry_method!==undefined && !["breakout","immediate"].includes(patch.ny_open_entry_method)) return json({error:"invalid_ny_open_entry_method"},400);
-    if (patch.ny_open_entry_offset_minutes!==undefined && ![0,1,2].includes(Number(patch.ny_open_entry_offset_minutes))) return json({error:"invalid_ny_open_entry_offset_minutes"},400);
-    if (patch.ny_open_direction_filter!==undefined && !["htf","buy_only","sell_only"].includes(patch.ny_open_direction_filter)) return json({error:"invalid_ny_open_direction_filter"},400);
-    if (patch.pairs!==undefined && (!Array.isArray(patch.pairs)||patch.pairs.length>5||patch.pairs.some(p=>typeof p!=="string"||p.length>20))) return json({error:"invalid_pairs"},400);
-    const values=entries.map(([key])=>key==="pairs"?JSON.stringify(patch[key]):(["is_running","alerts_enabled","break_even_enabled"].includes(key)?(patch[key]?1:0):patch[key]));
-    const setSql=entries.map(([key])=>columns[key]+"=?").join(",");
-    await env.DB.prepare("UPDATE robot_settings SET "+setSql+",updated_at=? WHERE user_id=?").bind(...values,new Date().toISOString(),user.id).run();
-    const current=await env.DB.prepare("SELECT * FROM robot_settings WHERE user_id=? LIMIT 1").bind(user.id).first();
-    return json({ok:true,settings:settingsPayload(current)});
+    const result = await persistRobotSettings(env.DB, user.id, patch, true);
+    if (result.error) return json({ error: result.error }, result.status);
+    return json({ ok: true, settings: result.settings });
   }
 
   if (request.method === "GET" && path === "/api/profile") {
