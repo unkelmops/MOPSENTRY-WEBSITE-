@@ -107,7 +107,7 @@ function Control() {
       setSavedSettings((current) => ({ ...current, ...patch }));
       const runningChange = Object.prototype.hasOwnProperty.call(patch, "is_running");
       if (patch.is_running === true) window.dispatchEvent(new Event("mopsentry-open-logs"));
-      void recordActivity(runningChange ? (patch.is_running ? "robot_started" : "robot_stopped") : "settings_saved", "saved", runningChange ? (patch.is_running ? "Robot start setting saved" : "Robot stop setting saved") : "Robot settings saved", patch as Record<string, unknown>);
+      void recordActivity(runningChange ? (patch.is_running ? "robot_started" : "robot_stopped") : "settings_saved", "saved", runningChange ? (patch.is_running ? "Robot start setting saved" : "Robot stop setting saved") : "Robot settings saved", patch as Record<string, unknown>).then(() => { if (patch.is_running === true) void qc.invalidateQueries({ queryKey: ["mopsentry-activity-log"] }); });
       void qc.invalidateQueries({ queryKey: robotSettingsQuery.queryKey });
     },
     onError: (e: Error) => { toast.error(e.message); void recordActivity("settings_save", "failed", e.message); },
