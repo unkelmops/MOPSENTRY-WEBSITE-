@@ -203,6 +203,7 @@ function VpsPage() {
                 <div className="mt-2 flex justify-between gap-4 text-sm"><span className="text-slate-400">Name</span><strong className="text-right">{customerName}</strong></div>
                 <div className="mt-2 flex justify-between gap-4 text-sm"><span className="text-slate-400">Phone</span><strong>{customerPhone}</strong></div>
                 {customerNotes.trim() ? <div className="mt-2 text-sm"><span className="text-slate-400">Notes</span><p className="mt-1">{customerNotes}</p></div> : null}
+                <div className="mt-4 border-t border-white/10 pt-4"><p className="text-xs font-bold uppercase tracking-wider text-cyan-300">Included with this package</p><ul className="mt-2 space-y-1.5 text-xs text-slate-300"><li>• Windows Server licence</li><li>• Remote Desktop and Administrator access</li><li>• NVMe storage and 1 Gbps network connection</li><li>• MOPSENTRY initial setup coordination</li></ul></div>
                 <div className="mt-4 flex items-end justify-between border-t border-white/10 pt-4"><span className="text-sm text-slate-400">Provisional total</span><strong className="text-2xl">R{(selectedPackage.monthly * billingMonths).toLocaleString("en-ZA")}</strong></div>
               </div>
               <p className="text-xs leading-5 text-amber-100">Please check these details carefully. Confirming creates a request for MOPSENTRY to review; it does not collect payment or automatically provision a VPS. Final availability and pricing will be confirmed with you.</p>
