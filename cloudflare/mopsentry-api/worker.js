@@ -821,7 +821,12 @@ async function handleApi(request, env, url) {
     return json({ok:true,user_id:body.user_id,enabled:body.enabled});
   }
 
-  const adminStudentSettings = path.match(/^\\/api\\/admin\\/users\\/([A-Za-z0-9-]{1,80})\\/settings$/);
+  const adminSettingsPrefix = "/api/admin/users/";
+  const adminSettingsSuffix = "/settings";
+  const adminStudentId = path.startsWith(adminSettingsPrefix) && path.endsWith(adminSettingsSuffix)
+    ? path.slice(adminSettingsPrefix.length, -adminSettingsSuffix.length)
+    : "";
+  const adminStudentSettings = adminStudentId && /^[A-Za-z0-9-]{1,80}$/.test(adminStudentId) ? [null, adminStudentId] : null;
   if (adminStudentSettings && (request.method === "GET" || request.method === "PATCH")) {
     if (currentRole?.role !== "owner") return json({ error: "forbidden" }, 403);
     const targetId = adminStudentSettings[1];
