@@ -25,7 +25,10 @@ The Worker is deployed as `mopsentry-api` and uses the D1 database `mopsentry-co
 | `/api/activity` | GET/POST | Read or append activity events |
 | `/api/vps/status` | GET | Check active VPS service |
 | `/api/vps/orders` | GET/POST | Read or submit manual VPS order requests |
-| `/functions/v1/mopsentry-ea-checkin` | POST | Authenticated EA heartbeat and settings sync |
+| `/functions/v1/mopsentry-ea-checkin` | POST | Authenticated EA heartbeat, settings sync and trade-counter reset handshake |
+| `/functions/v1/mopsentry-ea-log` | POST | Event-driven EA diagnostics authenticated with the account connection key |
+| `/api/admin/users/:id/reset-trade-counter` | POST | Owner-only, per-customer daily entry-counter reset request |
+| `/api/admin/users/:id/diagnostics` | GET | Owner-only recent EA Expert diagnostics for one customer |
 | `/functions/v1/mopsentry-fundamental-history` | POST | Read cached economic release history |
 
 Authenticated app requests use `Authorization: Bearer <session-token>`. Session tokens are random, expire after 30 days, and only their SHA-256 hashes are stored in D1. Passwords are PBKDF2-SHA256 hashes. Login and registration attempts are rate-limited per client IP.
@@ -35,6 +38,7 @@ Authenticated app requests use `Authorization: Bearer <session-token>`. Session 
 - `migrations/0001_auth_rate_limits.sql` creates the authentication rate-limit table.
 - `migrations/0002_user_roles.sql` adds the `role` and `vps_entitled` flags to users.
 - `migrations/0003_ea_student_settings.sql` adds EA-aligned settings that can be configured per student.
+- `migrations/0004_trade_counter_and_ea_diagnostics.sql` adds the per-account reset handshake and event-driven Expert diagnostics.
 
 The migrations are also applied to the production `mopsentry-core` database.
 
