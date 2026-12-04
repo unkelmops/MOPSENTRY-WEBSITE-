@@ -94,7 +94,9 @@ function Control() {
       const result = await apiRequest<{events:{id:string;event_type:string;status:string;message:string;created_at:string}[]}>("/api/activity");
       return result.events.slice(0,12);
     },
-    refetchInterval: 5000,
+    enabled: activePanel === "activity",
+    refetchInterval: activePanel === "activity" ? 10000 : false,
+    staleTime: 5000,
   });
   const save = useMutation({
     mutationFn: async (patch: Partial<RobotSettings>) => {
@@ -104,6 +106,7 @@ function Control() {
     onSuccess: (patch) => {
       setSavedSettings((current) => ({ ...current, ...patch }));
       const runningChange = Object.prototype.hasOwnProperty.call(patch, "is_running");
+      if (patch.is_running === true) window.dispatchEvent(new Event("mopsentry-open-logs"));
       void recordActivity(runningChange ? (patch.is_running ? "robot_started" : "robot_stopped") : "settings_saved", "saved", runningChange ? (patch.is_running ? "Robot start setting saved" : "Robot stop setting saved") : "Robot settings saved", patch as Record<string, unknown>);
       void qc.invalidateQueries({ queryKey: robotSettingsQuery.queryKey });
     },
