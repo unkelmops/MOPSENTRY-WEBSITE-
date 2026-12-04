@@ -238,7 +238,7 @@ function AdminPage() {
                 <label className={labelClass}>Bias MA<select className={fieldClass} value={studentSettings.bias_ma_type} onChange={e=>setStudent({bias_ma_type:e.target.value as "ema"|"sma"})}><option value="ema">EMA 21/50</option><option value="sma">SMA 21/50</option></select></label>
                 <label className={labelClass}>Scalper cadence<select className={fieldClass} value={studentSettings.scalper_frequency} onChange={e=>setStudent({scalper_frequency:e.target.value as "standard"|"aggressive"})}><option value="standard">Standard</option><option value="aggressive">Aggressive</option></select></label>
                 {([
-                  ["Lot size","lot_size",0.01,10,0.01],["Maximum active trades","max_trades",0,100,1],
+                  ["Lot size","lot_size",0.01,10,0.01],["Maximum active trades","max_trades",0,500,1],
                   ["Maximum daily entries","max_daily_entries_account",0,100,1],["Stop-loss range %","stop_loss_range_percent",1,100,0.5],
                   ["Break-even trigger points","breakeven_trigger_points",0,100000,10],["Break-even lock-in points","breakeven_lock_in_points",0,100000,5],
                   ["EA poll interval seconds","coordinator_poll_seconds",5,30,1],
