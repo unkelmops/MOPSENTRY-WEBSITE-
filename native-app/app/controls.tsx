@@ -57,7 +57,7 @@ export default function ControlsScreen() {
   if(saving||!dirty)return;
   if(!s.pairs.length){setError("Select at least one trading pair.");return;}
   if(!TIMEFRAMES.includes(s.timeframe)||!HIGHER_TIMEFRAMES.includes(s.higher_timeframe)){setError("Choose valid timeframes.");return;}
-  if(!Number.isFinite(Number(s.lot_size))||s.lot_size<=0||!Number.isFinite(Number(s.risk_percent))||s.risk_percent<=0||!Number.isInteger(Number(s.max_trades))||s.max_trades<1){setError("Check lot size, risk and maximum trades.");return;}
+  if(!Number.isFinite(Number(s.lot_size))||s.lot_size<=0||!Number.isFinite(Number(s.risk_percent))||s.risk_percent<=0||!Number.isInteger(Number(s.max_trades))||s.max_trades<1||s.max_trades>500){setError("Maximum trades must be between 1 and 500; check lot size and risk too.");return;}
   if(!Number.isFinite(Number(s.break_even_trigger))||s.break_even_trigger<=0){setError("Break-even trigger must be greater than zero.");return;}
   setSaving(true);setError("");
   try{const {data:auth,error:ae}=await supabase.auth.getUser();if(ae||!auth.user)throw new Error("Please sign in again.");
