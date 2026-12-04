@@ -861,9 +861,9 @@ async function handleApi(request, env, url) {
     const target = await env.DB.prepare("SELECT id,role FROM user WHERE id=? LIMIT 1").bind(targetId).first();
     if (!target) return json({ error: "user_not_found" }, 404);
     if (target.role === "owner") return json({ error: "owner_settings_locked" }, 403);
-    const account = await env.DB.prepare("SELECT id FROM trading_accounts WHERE user_id=? LIMIT 1").bind(targetId).first();
+    const account = await env.DB.prepare("SELECT id,trade_counter_reset_epoch FROM trading_accounts WHERE user_id=? LIMIT 1").bind(targetId).first();
     if (!account) return json({ error: "trading_account_not_found" }, 404);
-    const resetEpoch = Math.floor(Date.now() / 1000);
+    const resetEpoch = Math.max(Math.floor(Date.now() / 1000), (Number(account.trade_counter_reset_epoch) || 0) + 1);
     const now = new Date().toISOString();
     const update = await env.DB.prepare(
       "UPDATE trading_accounts SET trade_entries_today=0,trade_counter_reset_epoch=?,updated_at=? WHERE user_id=?"
