@@ -21,7 +21,7 @@ export const Route = createFileRoute("/vps")({
 
 const benefits = [
   { icon: Server, title: "Windows VPS hosting", text: "A remote Windows machine hosted in a data centre, designed to keep your MT5 terminal running." },
-  { icon: MonitorDown, title: "One MT5 terminal", text: "One dedicated terminal for your MOPSENTRY setup, with initial installation assistance." },
+  { icon: MonitorDown, title: "Account capacity by package", text: "Each package includes a clear limit on how many MT5 trading accounts you can connect." },
   { icon: Headset, title: "Managed by MOPSENTRY", text: "We coordinate the VPS subscription, renewal reminders and setup support." },
 ];
 
@@ -100,7 +100,7 @@ function VpsPage() {
               <span className="mt-2 block bg-gradient-to-r from-blue-300 via-cyan-200 to-sky-400 bg-clip-text text-transparent">Always within reach.</span>
             </h1>
             <p className="mt-6 max-w-xl text-base leading-7 text-slate-300 sm:text-lg">
-              Keep your MT5 terminal running on a remote Windows VPS while your personal computer is off. MOPSENTRY manages the hosting subscription and helps coordinate your setup.
+              Keep your MT5 trading accounts running on a remote Windows VPS while your personal computer is off. MOPSENTRY manages the hosting subscription and helps coordinate your setup.
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
               <Button asChild size="lg" className="h-12 rounded-xl bg-blue-500 px-7 font-semibold text-white shadow-[0_0_32px_rgba(59,130,246,0.35)] hover:bg-blue-400">
@@ -119,10 +119,10 @@ function VpsPage() {
               <div className="flex items-center gap-2 text-cyan-200"><Server className="h-5 w-5" /><span className="text-xs font-bold uppercase tracking-[0.18em]">Managed VPS · Flexible terms</span></div>
               <p className="mt-6 text-3xl font-black tracking-tight">Five MOPSENTRY VPS tiers</p>
               <p className="mt-2 text-[11px] text-cyan-200/80">Choose from entry-level hosting through to higher-memory MT5 environments.</p>
-              <p className="mt-2 text-sm text-slate-400">One customer · One Windows VPS · One primary MT5 terminal</p>
+              <p className="mt-2 text-sm text-slate-400">One customer · One Windows VPS · account capacity depends on your package</p>
               <div className="my-6 h-px bg-white/10" />
               <ul className="space-y-3 text-sm text-slate-200">
-                {["Windows VPS hosting", "One MT5 terminal", "Initial setup assistance", "Subscription and renewal coordination", "Secure delivery of VPS access details"].map((item) => (
+                {["Windows VPS hosting", "Package-based account capacity", "Initial setup assistance", "Subscription and renewal coordination", "Secure delivery of VPS access details"].map((item) => (
                   <li key={item} className="flex items-start gap-3"><CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />{item}</li>
                 ))}
               </ul>
@@ -211,7 +211,7 @@ function VpsPage() {
           </section>
         </div>}
         {orderReference && <div role="status" className="my-5 rounded-xl border border-emerald-300/25 bg-emerald-300/[0.07] p-4 text-sm text-emerald-100"><strong>ORDER RECEIVED · {orderReference}</strong><p className="mt-1 text-xs leading-5 text-slate-300">Your request is saved. No payment was collected. MOPSENTRY will contact you to confirm availability, final pricing and fulfilment. Email confirmation will be sent once the Formspree connection is configured.</p></div>}
-        {latestOrder && <div className="my-5 rounded-xl border border-white/10 bg-white/[0.04] p-4"><p className="text-xs font-bold uppercase tracking-wider text-cyan-300">Latest VPS order</p><p className="mt-2 font-bold">{latestOrder.order_reference} · {latestOrder.package_name || "VPS"} · {latestOrder.term_months || "—"} months</p><p className="mt-1 text-xs text-slate-300">Status: {String(latestOrder.status).replaceAll("_"," ").toUpperCase()} · R{(latestOrder.amount_minor/100).toLocaleString("en-ZA",{minimumFractionDigits:2})}</p></div>}
+        {latestOrder && <div className="my-5 rounded-xl border border-white/10 bg-white/[0.04] p-4"><p className="text-xs font-bold uppercase tracking-wider text-cyan-300">Latest VPS order</p><p className="mt-2 font-bold">{latestOrder.order_reference} · {latestOrder.package_name || "VPS"} · {latestOrder.term_months || "—"} months · {({ STARTER: 1, PRO: 2, TURBO: 3, BOOST: 5, SUPER: 8 } as Record<string, number>)[latestOrder.package_name || ""] ?? "—"} accounts</p><p className="mt-1 text-xs text-slate-300">Status: {String(latestOrder.status).replaceAll("_"," ").toUpperCase()} · R{(latestOrder.amount_minor/100).toLocaleString("en-ZA",{minimumFractionDigits:2})}</p></div>}
         <section className="grid gap-3 border-t border-white/10 py-10 sm:grid-cols-3">
           {benefits.map(({ icon: Icon, title, text }) => (
             <article key={title} className="rounded-2xl border border-white/10 bg-white/[0.035] p-5">
