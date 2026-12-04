@@ -17,7 +17,8 @@ The Worker is deployed as `mopsentry-api` and uses the D1 database `mopsentry-co
 | `/api/auth/logout` | POST | Revoke the current session |
 | `/api/account` | GET/PATCH | Read or update the user's MT5 account profile |
 | `/api/account/rotate-key` | POST | Rotate the per-account EA connection key |
-| `/api/settings` | GET/PATCH | Read or update robot settings |
+| `/api/settings` | GET/PATCH | Read or update the signed-in user's robot settings |
+| `/api/admin/users/:id/settings` | GET/PATCH | Owner-only student settings management |
 | `/api/access` | GET | Read App Access entitlement |
 | `/api/profile` | GET | Read owner/VPS entitlement flags |
 | `/api/commands` | GET/POST | Read command status or queue START/STOP/CLOSE_ALL |
@@ -33,6 +34,7 @@ Authenticated app requests use `Authorization: Bearer <session-token>`. Session 
 
 - `migrations/0001_auth_rate_limits.sql` creates the authentication rate-limit table.
 - `migrations/0002_user_roles.sql` adds the `role` and `vps_entitled` flags to users.
+- `migrations/0003_ea_student_settings.sql` adds EA-aligned settings that can be configured per student.
 
 The migrations are also applied to the production `mopsentry-core` database.
 
