@@ -416,7 +416,7 @@ function Control() {
         <div className="grid gap-3 md:grid-cols-2">
           <SliderPanel title="Lot size" value={Number(s.lot_size).toFixed(2)} suffix="LOTS" min={0.01} max={1} step={0.01} current={Number(s.lot_size)} onChange={(v) => setS({ ...s, lot_size: v })} />
           <SliderPanel title="Maximum active trades" value={String(s.max_trades)} suffix="POSITIONS + PENDING ORDERS · 0 = NO LIMIT" min={0} max={500} step={1} current={s.max_trades} onChange={(v) => setS({ ...s, max_trades: v })} />
-          <SliderPanel title="Maximum daily entries" value={String(s.max_daily_entries_account)} suffix="ACCOUNT-WIDE · 0 = NO LIMIT" min={0} max={20} step={1} current={s.max_daily_entries_account} onChange={(v) => setS({ ...s, max_daily_entries_account: v })} />
+          <SliderPanel title="Maximum daily entries" value={String(s.max_daily_entries_account)} suffix="ACCOUNT-WIDE · 0 = NO LIMIT" min={0} max={500} step={1} current={s.max_daily_entries_account} onChange={(v) => setS({ ...s, max_daily_entries_account: v })} />
           <SliderPanel title="Stop-loss range" value={`NaN%`} suffix="OF SWING RANGE · TREND / SCALPER" min={1} max={50} step={0.5} current={Number(s.stop_loss_range_percent)} onChange={(v) => setS({ ...s, stop_loss_range_percent: v })} />
         </div>
         <div className="mt-4 max-w-xs">
