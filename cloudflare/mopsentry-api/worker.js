@@ -184,6 +184,8 @@ async function persistRobotSettings(db, userId, patch, allowRun = true) {
     if (numbers.includes(key) && (!Number.isFinite(Number(value)) || Number(value) < 0)) return { error: "invalid_" + key, status: 400 };
     if (integers.includes(key) && !Number.isInteger(Number(value))) return { error: "invalid_" + key, status: 400 };
   }
+  if (patch.max_trades !== undefined && (Number(patch.max_trades) < 0 || Number(patch.max_trades) > 500)) return { error: "invalid_max_trades", status: 400 };
+  if (patch.max_daily_entries_account !== undefined && (Number(patch.max_daily_entries_account) < 0 || Number(patch.max_daily_entries_account) > 500)) return { error: "invalid_max_daily_entries_account", status: 400 };
   if (patch.lot_size !== undefined && Number(patch.lot_size) <= 0) return { error: "invalid_lot_size", status: 400 };
   if (patch.stop_loss_range_percent !== undefined && (Number(patch.stop_loss_range_percent) <= 0 || Number(patch.stop_loss_range_percent) > 100)) return { error: "invalid_stop_loss_range_percent", status: 400 };
   if (patch.coordinator_poll_seconds !== undefined && (Number(patch.coordinator_poll_seconds) < 5 || Number(patch.coordinator_poll_seconds) > 30)) return { error: "invalid_coordinator_poll_seconds", status: 400 };
