@@ -9,6 +9,12 @@ type AdminUser = {
   id: string; name: string; email: string; role: string;
   vps_entitled: number; app_access_enabled: number;
   ea_status?: string | null; last_heartbeat?: string | null; ea_version?: string | null;
+  trade_entries_today?: number | null; trade_counter_reset_epoch?: number | null;
+  trade_counter_reset_ack_epoch?: number | null; max_daily_entries_account?: number | null;
+};
+type EADiagnostic = {
+  event_id: string; severity: "INFO" | "WARN" | "ERROR"; code: string;
+  symbol?: string | null; strategy?: string | null; message: string; created_at: string;
 };
 const PAIRS = ["XAUUSD", "US30", "NAS100", "GER30", "BTCUSD"];
 const TIMEFRAMES = ["M1", "M5", "M15", "M30", "H1", "H4", "D1"];
@@ -31,6 +37,9 @@ function AdminPage() {
   const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
   const [studentSettings, setStudentSettings] = useState<RobotSettings | null>(null);
   const [loadingSettings, setLoadingSettings] = useState(false);
+  const [diagnosticsUser, setDiagnosticsUser] = useState<AdminUser | null>(null);
+  const [diagnosticLogs, setDiagnosticLogs] = useState<EADiagnostic[]>([]);
+  const [loadingDiagnostics, setLoadingDiagnostics] = useState(false);
 
   async function loadUsers() {
     const result = await apiRequest<{ users: AdminUser[] }>("/api/admin/users");
@@ -68,6 +77,33 @@ function AdminPage() {
       setNotice("Owner access activated. You can now manage App Access and student settings.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Owner activation failed.");
+    } finally { setBusy(false); }
+  }
+
+  async function openDiagnostics(user: AdminUser) {
+    setDiagnosticsUser(user); setDiagnosticLogs([]); setLoadingDiagnostics(true); setError("");
+    try {
+      const result = await apiRequest<{ logs: EADiagnostic[] }>("/api/admin/users/" + encodeURIComponent(user.id) + "/diagnostics");
+      setDiagnosticLogs(result.logs ?? []);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load EA diagnostics.");
+    } finally { setLoadingDiagnostics(false); }
+  }
+
+  async function resetTradeCounter(user: AdminUser) {
+    if (busy || user.role === "owner") return;
+    if (!window.confirm("Reset today's EA entry counter for " + user.email + "? This does not close positions or cancel pending orders.")) return;
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await apiRequest<{ reset_epoch: number }>("/api/admin/users/" + encodeURIComponent(user.id) + "/reset-trade-counter", {
+        method: "POST",
+      });
+      setUsers(rows => rows.map(row => row.id === user.id ? {
+        ...row, trade_entries_today: 0, trade_counter_reset_epoch: result.reset_epoch,
+      } : row));
+      setNotice("Trade-counter reset requested for " + user.email + ". The EA will confirm it on its next check-in.");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not reset this customer's trade counter.");
     } finally { setBusy(false); }
   }
 
@@ -169,8 +205,11 @@ function AdminPage() {
                       <p className="truncate text-xs text-slate-400">{user.email}</p>
                       <p className={`mt-1 text-[10px] font-black tracking-wider ${enabled ? "text-emerald-300" : "text-amber-300"}`}>{user.role === "owner" ? "OWNER" : enabled ? "APP ACCESS ENABLED" : "APP ACCESS DISABLED"} · {connected ? "EA CONNECTED" : "EA OFFLINE"}</p>
                       {user.ea_version ? <p className="mt-1 text-[10px] text-slate-500">EA version {user.ea_version}</p> : null}
+                      {user.role !== "owner" ? <p className="mt-1 text-[10px] text-cyan-200">Entries today: {user.trade_entries_today ?? 0}{Number(user.max_daily_entries_account) > 0 ? " / " + user.max_daily_entries_account : ""}{Number(user.trade_counter_reset_epoch) > Number(user.trade_counter_reset_ack_epoch) ? " · RESET WAITING FOR EA" : ""}</p> : null}
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" variant="outline" disabled={busy || user.role === "owner"} onClick={() => void resetTradeCounter(user)}>Reset counter</Button>
+                      <Button size="sm" variant="outline" disabled={busy || user.role === "owner"} onClick={() => void openDiagnostics(user)}>Expert logs</Button>
                       <Button size="sm" variant="outline" disabled={busy || user.role === "owner"} onClick={() => void openStudentSettings(user)}>Student settings</Button>
                       <Button size="sm" variant={enabled ? "outline" : "default"} disabled={busy || user.role === "owner"} onClick={() => void toggleAccess(user)}>
                         {user.role === "owner" ? "Owner" : enabled ? "Revoke" : "Grant"}
@@ -234,6 +273,40 @@ function AdminPage() {
                 <Button disabled={busy} onClick={()=>void saveStudentSettings()}>{busy?"Saving…":"Save student settings"}</Button>
               </div>
             </>}
+          </section>
+        )}
+
+        {diagnosticsUser && owner && (
+          <section className="mt-6 rounded-2xl border border-cyan-400/20 bg-[#0b1220] p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-[10px] font-black tracking-[.2em] text-cyan-300">MT5 · EXPERT DIAGNOSTICS</p>
+                <h2 className="mt-1 text-lg font-black">{diagnosticsUser.name || diagnosticsUser.email}</h2>
+                <p className="text-xs text-slate-400">{diagnosticsUser.email} · Event-based EA logs</p>
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" disabled={loadingDiagnostics} onClick={() => void openDiagnostics(diagnosticsUser)}>Refresh</Button>
+                <Button size="sm" variant="outline" onClick={() => { setDiagnosticsUser(null); setDiagnosticLogs([]); }}>Close</Button>
+              </div>
+            </div>
+            <p className="mt-3 text-xs leading-5 text-slate-400">These are diagnostic events from the EA, not just website activity. They explain entry blocks, pending-order attempts, broker rejections and counter resets.</p>
+            {loadingDiagnostics ? <p className="mt-4 text-sm text-slate-400">Loading Expert logs…</p> : diagnosticLogs.length === 0 ? (
+              <p className="mt-4 rounded-xl border border-white/10 bg-black/10 p-4 text-sm text-slate-400">No EA diagnostic events have arrived yet. The updated EA must be installed and connected before its Expert logs appear here.</p>
+            ) : (
+              <div className="mt-4 max-h-[460px] space-y-2 overflow-y-auto pr-1">
+                {diagnosticLogs.map(log => (
+                  <div key={log.event_id} className="rounded-xl border border-white/10 bg-black/10 p-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className={log.severity === "ERROR" ? "rounded px-2 py-1 text-[9px] font-black bg-rose-400/15 text-rose-200" : log.severity === "WARN" ? "rounded px-2 py-1 text-[9px] font-black bg-amber-400/15 text-amber-200" : "rounded px-2 py-1 text-[9px] font-black bg-cyan-400/10 text-cyan-200"}>{log.severity}</span>
+                      <span className="text-[10px] font-bold tracking-wide text-slate-300">{log.code}</span>
+                      <span className="ml-auto text-[10px] text-slate-500">{new Date(log.created_at).toLocaleString()}</span>
+                    </div>
+                    <p className="mt-2 text-xs leading-5 text-slate-100">{log.message}</p>
+                    <p className="mt-1 text-[10px] uppercase tracking-wide text-slate-500">{[log.symbol, log.strategy?.replaceAll("_", " ")].filter(Boolean).join(" · ") || "MT5 EA"}</p>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
         )}
 
