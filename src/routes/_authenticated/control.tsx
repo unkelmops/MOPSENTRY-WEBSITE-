@@ -114,6 +114,16 @@ function Control() {
     s.strategy !== savedSettings.strategy ||
     s.timeframe !== savedSettings.timeframe ||
     s.higher_timeframe !== savedSettings.higher_timeframe ||
+    s.scalper_frequency !== savedSettings.scalper_frequency ||
+    s.trade_direction !== savedSettings.trade_direction ||
+    s.bias_ma_type !== savedSettings.bias_ma_type ||
+    s.scalper_strict_bias !== savedSettings.scalper_strict_bias ||
+    s.maintenance_mode !== savedSettings.maintenance_mode ||
+    Number(s.stop_loss_range_percent) !== Number(savedSettings.stop_loss_range_percent) ||
+    s.max_daily_entries_account !== savedSettings.max_daily_entries_account ||
+    s.coordinator_poll_seconds !== savedSettings.coordinator_poll_seconds ||
+    Number(s.breakeven_trigger_points) !== Number(savedSettings.breakeven_trigger_points) ||
+    Number(s.breakeven_lock_in_points) !== Number(savedSettings.breakeven_lock_in_points) ||
     s.break_even_enabled !== savedSettings.break_even_enabled ||
     Number(s.break_even_trigger) !== Number(savedSettings.break_even_trigger) ||
     Number(s.lot_size) !== Number(savedSettings.lot_size) ||
@@ -156,6 +166,16 @@ function Control() {
         strategy: s.strategy,
         timeframe: s.timeframe,
         higher_timeframe: s.higher_timeframe,
+        scalper_frequency: s.scalper_frequency,
+        trade_direction: s.trade_direction,
+        bias_ma_type: s.bias_ma_type,
+        scalper_strict_bias: s.scalper_strict_bias,
+        maintenance_mode: s.maintenance_mode,
+        stop_loss_range_percent: s.stop_loss_range_percent,
+        max_daily_entries_account: s.max_daily_entries_account,
+        coordinator_poll_seconds: s.coordinator_poll_seconds,
+        breakeven_trigger_points: s.breakeven_trigger_points,
+        breakeven_lock_in_points: s.breakeven_lock_in_points,
         lot_size: s.lot_size,
         risk_percent: s.risk_percent,
         max_trades: s.max_trades,
@@ -359,34 +379,63 @@ function Control() {
         </Section>
       </div>
 
+      <Section title="EA execution filters" value={s.trade_direction.replace("_", " ").toUpperCase()} icon={ShieldCheck} accent="cyan">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="text-xs font-semibold">Trade direction
+            <select className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2.5 text-sm" value={s.trade_direction} onChange={(e) => setS({...s,trade_direction:e.target.value as RobotSettings["trade_direction"]})}>
+              <option value="auto">Auto · follow HTF bias</option><option value="buy_only">Buy only</option><option value="sell_only">Sell only</option>
+            </select>
+          </label>
+          <label className="text-xs font-semibold">Bias moving average
+            <select className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2.5 text-sm" value={s.bias_ma_type} onChange={(e) => setS({...s,bias_ma_type:e.target.value as "ema"|"sma"})}>
+              <option value="ema">EMA 21 / 50</option><option value="sma">SMA 21 / 50</option>
+            </select>
+          </label>
+          <label className="text-xs font-semibold">Scalper cadence
+            <select className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2.5 text-sm" value={s.scalper_frequency} onChange={(e) => setS({...s,scalper_frequency:e.target.value as "standard"|"aggressive"})}>
+              <option value="standard">Standard · evaluate on new bar</option><option value="aggressive">Aggressive · recheck every tick</option>
+            </select>
+          </label>
+          <div className="flex items-center justify-between rounded-xl border border-white/10 bg-black/10 p-3">
+            <div><p className="text-xs font-semibold">Scalper strict bias</p><p className="text-[10px] text-muted-foreground">EMA direction, slope and candle agreement</p></div>
+            <Switch checked={s.scalper_strict_bias} onCheckedChange={(v) => setS({...s,scalper_strict_bias:v})}/>
+          </div>
+          <div className="flex items-center justify-between rounded-xl border border-amber-300/15 bg-amber-400/[0.04] p-3 sm:col-span-2">
+            <div><p className="text-xs font-semibold text-amber-100">Maintenance mode</p><p className="text-[10px] text-muted-foreground">Blocks new entries and cancels pending EA orders.</p></div>
+            <Switch checked={s.maintenance_mode} onCheckedChange={(v) => setS({...s,maintenance_mode:v})}/>
+          </div>
+        </div>
+      </Section>
+
       </>}
 
-      {activePanel === "risk" && <Section title="Risk & execution" value={`${Number(s.lot_size).toFixed(2)} lots · ${Number(s.risk_percent).toFixed(1)}% risk`} icon={Gauge} accent="blue">
-        <div className="grid gap-3 md:grid-cols-3">
+      {activePanel === "risk" && <Section title="Risk & execution" value={`NaN lots · undefined active cap`} icon={Gauge} accent="blue">
+        <div className="grid gap-3 md:grid-cols-2">
           <SliderPanel title="Lot size" value={Number(s.lot_size).toFixed(2)} suffix="LOTS" min={0.01} max={1} step={0.01} current={Number(s.lot_size)} onChange={(v) => setS({ ...s, lot_size: v })} />
-          <SliderPanel title="Risk per trade" value={`${Number(s.risk_percent).toFixed(1)}%`} suffix="RISK" min={0.1} max={5} step={0.1} current={Number(s.risk_percent)} onChange={(v) => setS({ ...s, risk_percent: v })} />
-          <SliderPanel title="Maximum trades" value={String(s.max_trades)} suffix="TRADE CAP" min={1} max={20} step={1} current={s.max_trades} onChange={(v) => setS({ ...s, max_trades: v })} />
+          <SliderPanel title="Maximum active trades" value={String(s.max_trades)} suffix="POSITIONS + PENDING ORDERS · 0 = NO LIMIT" min={0} max={20} step={1} current={s.max_trades} onChange={(v) => setS({ ...s, max_trades: v })} />
+          <SliderPanel title="Maximum daily entries" value={String(s.max_daily_entries_account)} suffix="ACCOUNT-WIDE · 0 = NO LIMIT" min={0} max={20} step={1} current={s.max_daily_entries_account} onChange={(v) => setS({ ...s, max_daily_entries_account: v })} />
+          <SliderPanel title="Stop-loss range" value={`NaN%`} suffix="OF SWING RANGE · TREND / SCALPER" min={1} max={50} step={0.5} current={Number(s.stop_loss_range_percent)} onChange={(v) => setS({ ...s, stop_loss_range_percent: v })} />
         </div>
-        <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">Maximum trades is the EA's total trade cap, not extra entries per setup. The EA must count its own open positions and pending orders for the symbol before placing a new order.</p>
+        <div className="mt-4 max-w-xs">
+          <label className="text-xs font-semibold">EA check-in interval · seconds
+            <input type="number" min={5} max={30} value={s.coordinator_poll_seconds} onChange={(e) => setS({...s,coordinator_poll_seconds:Number(e.target.value)})} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2 text-sm"/>
+          </label>
+        </div>
+        <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">Maximum active trades and daily entries apply across the broker account. A value of zero removes that limit. Lot size is the EA's fixed order volume; risk percentage is not an EA v1.93 execution input.</p>
       </Section>}
 
-      {activePanel === "protection" && <Section title="Break-even protection" value={s.break_even_enabled ? `ON · ${Number(s.break_even_trigger).toFixed(2)}` : "OFF"} icon={ShieldCheck} accent="emerald">
+      {activePanel === "protection" && <Section title="Break-even protection" value={s.break_even_enabled ? `ON · NaN points` : "OFF"} icon={ShieldCheck} accent="emerald">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300/15 bg-emerald-400/[0.045] p-3">
           <div className="flex items-center gap-3">
             <div className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-400/10 text-emerald-300"><ShieldCheck className="h-5 w-5" /></div>
-            <div><p className="text-xs font-bold">Enable break-even</p><p className="mt-0.5 text-[10px] text-muted-foreground">Move stop loss to entry at target profit.</p></div>
+            <div><p className="text-xs font-bold">Enable break-even</p><p className="mt-0.5 text-[10px] text-muted-foreground">Move the stop after the position reaches the point trigger.</p></div>
           </div>
           <Switch checked={s.break_even_enabled} onCheckedChange={(enabled) => setS({ ...s, break_even_enabled: enabled })} />
         </div>
-        {s.break_even_enabled && (
-          <div className="mt-4 rounded-xl border border-emerald-300/15 bg-black/10 p-3">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <div><p className="text-xs font-bold">Floating-profit trigger</p><p className="text-[10px] text-muted-foreground">Profit needed to move stop loss to entry</p></div>
-              <span className="num rounded-lg border border-emerald-300/20 bg-emerald-300/10 px-3 py-1.5 text-sm font-bold text-emerald-200">{Number(s.break_even_trigger).toFixed(2)}</span>
-            </div>
-            <Slider min={1} max={1000} step={1} value={[Number(s.break_even_trigger)]} onValueChange={([v]) => setS({ ...s, break_even_trigger: v ?? 1 })} />
-          </div>
-        )}
+        {s.break_even_enabled && <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <SliderPanel title="Trigger distance" value={String(s.breakeven_trigger_points)} suffix="POINTS IN PROFIT" min={0} max={3000} step={10} current={Number(s.breakeven_trigger_points)} onChange={(v) => setS({...s,breakeven_trigger_points:v})}/>
+          <SliderPanel title="Lock-in distance" value={String(s.breakeven_lock_in_points)} suffix="POINTS BEYOND ENTRY" min={0} max={500} step={5} current={Number(s.breakeven_lock_in_points)} onChange={(v) => setS({...s,breakeven_lock_in_points:v})}/>
+        </div>}
       </Section>}
 
       {activePanel === "instruments" && <div className="grid items-stretch gap-3 lg:grid-cols-[1.25fr_.75fr]">
