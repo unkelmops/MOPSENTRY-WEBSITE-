@@ -3,15 +3,15 @@ import { useEffect, useState } from "react";
 import { apiGetUser, apiRequest } from "@/lib/mopsentry-api";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import type { RobotSettings } from "@/lib/robot-settings";
 
 type AdminUser = {
-  id: string;
-  name: string;
-  email: string;
-  role: string;
-  vps_entitled: number;
-  app_access_enabled: number;
+  id: string; name: string; email: string; role: string;
+  vps_entitled: number; app_access_enabled: number;
+  ea_status?: string | null; last_heartbeat?: string | null; ea_version?: string | null;
 };
+const PAIRS = ["XAUUSD", "US30", "NAS100", "GER30", "BTCUSD"];
+const TIMEFRAMES = ["M1", "M5", "M15", "M30", "H1", "H4", "D1"];
 
 export const Route = createFileRoute("/admin")({
   ssr: false,
@@ -28,6 +28,9 @@ function AdminPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [editingUser, setEditingUser] = useState<AdminUser | null>(null);
+  const [studentSettings, setStudentSettings] = useState<RobotSettings | null>(null);
+  const [loadingSettings, setLoadingSettings] = useState(false);
 
   async function loadUsers() {
     const result = await apiRequest<{ users: AdminUser[] }>("/api/admin/users");
@@ -39,10 +42,7 @@ function AdminPage() {
     void (async () => {
       const user = await apiGetUser();
       if (!active) return;
-      if (!user) {
-        await navigate({ to: "/auth", replace: true });
-        return;
-      }
+      if (!user) { await navigate({ to: "/auth", replace: true }); return; }
       setEmail(user.email);
       try {
         const profile = await apiRequest<{ role: string }>("/api/profile");
@@ -65,7 +65,7 @@ function AdminPage() {
       await apiRequest("/api/admin/bootstrap", { method: "POST", body: JSON.stringify({ code: code.trim() }) });
       setOwner(true); setCode("");
       await loadUsers();
-      setNotice("Owner access activated. You can now manage App Access.");
+      setNotice("Owner access activated. You can now manage App Access and student settings.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Owner activation failed.");
     } finally { setBusy(false); }
@@ -84,9 +84,60 @@ function AdminPage() {
     } finally { setBusy(false); }
   }
 
+  async function openStudentSettings(user: AdminUser) {
+    setEditingUser(user); setStudentSettings(null); setLoadingSettings(true); setError(""); setNotice("");
+    try {
+      const result = await apiRequest<{ settings: RobotSettings }>(`/api/admin/users/${encodeURIComponent(user.id)}/settings`);
+      setStudentSettings(result.settings);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not load this student's settings.");
+    } finally { setLoadingSettings(false); }
+  }
+
+  function setStudent(patch: Partial<RobotSettings>) {
+    setStudentSettings(current => current ? { ...current, ...patch } : current);
+  }
+
+  async function saveStudentSettings() {
+    if (!editingUser || !studentSettings || busy) return;
+    setBusy(true); setError(""); setNotice("");
+    const {
+      strategy, timeframe, higher_timeframe, scalper_frequency, trade_direction,
+      bias_ma_type, scalper_strict_bias, maintenance_mode, lot_size, max_trades,
+      max_daily_entries_account, stop_loss_range_percent, coordinator_poll_seconds,
+      pairs, alerts_enabled, break_even_enabled, breakeven_trigger_points,
+      breakeven_lock_in_points, ny_open_entry_method, ny_open_entry_offset_minutes,
+      ny_open_direction_filter, ny_open_range_minutes, ny_open_max_entries,
+      ny_open_stop_loss_points, ny_open_take_profit_points, ny_open_basket_target,
+      ny_open_daily_loss_limit, ny_open_entry_window_minutes,
+    } = studentSettings;
+    try {
+      const result = await apiRequest<{ settings: RobotSettings }>(`/api/admin/users/${encodeURIComponent(editingUser.id)}/settings`, {
+        method: "PATCH",
+        body: JSON.stringify({
+          strategy, timeframe, higher_timeframe, scalper_frequency, trade_direction,
+          bias_ma_type, scalper_strict_bias, maintenance_mode, lot_size, max_trades,
+          max_daily_entries_account, stop_loss_range_percent, coordinator_poll_seconds,
+          pairs, alerts_enabled, break_even_enabled, breakeven_trigger_points,
+          breakeven_lock_in_points, ny_open_entry_method, ny_open_entry_offset_minutes,
+          ny_open_direction_filter, ny_open_range_minutes, ny_open_max_entries,
+          ny_open_stop_loss_points, ny_open_take_profit_points, ny_open_basket_target,
+          ny_open_daily_loss_limit, ny_open_entry_window_minutes,
+        }),
+      });
+      setStudentSettings(result.settings);
+      setNotice(`Settings saved for ${editingUser.email}. The EA will receive them on its next check-in.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save student settings.");
+    } finally { setBusy(false); }
+  }
+
+  const fieldClass = "mt-1 w-full rounded-lg border border-white/10 bg-[#080f1d] p-2 text-sm text-white";
+  const labelClass = "block text-xs font-semibold text-slate-300";
+
   return (
     <main className="min-h-screen bg-[#070b14] px-5 py-10 text-white">
-      <div className="mx-auto max-w-3xl">
+      <div className="mx-auto max-w-5xl">
         <Link to="/dashboard" className="text-xs font-bold tracking-widest text-cyan-300 hover:text-white">← BACK TO MOPSENTRY</Link>
         <p className="mt-8 text-[10px] font-black tracking-[0.25em] text-cyan-300">MOPSENTRY · ACCESS CONTROL</p>
         <h1 className="mt-2 text-3xl font-black">Account administration</h1>
@@ -105,20 +156,26 @@ function AdminPage() {
               <h2 className="text-lg font-bold">Registered accounts</h2>
               <Button variant="outline" size="sm" disabled={busy} onClick={() => void loadUsers()}>Refresh</Button>
             </div>
-            <p className="mt-2 text-sm text-slate-400">Grant or revoke App Access. Owner accounts remain protected.</p>
+            <p className="mt-2 text-sm text-slate-400">Grant App Access and configure each student's EA settings. Student settings do not start the robot.</p>
             <div className="mt-5 divide-y divide-white/10">
               {users.map(user => {
                 const enabled = Number(user.app_access_enabled) === 1;
+                const heartbeat = user.last_heartbeat ? new Date(user.last_heartbeat).getTime() : 0;
+                const connected = user.ea_status === "connected" && Date.now() - heartbeat >= 0 && Date.now() - heartbeat < 30000;
                 return (
-                  <div key={user.id} className="flex items-center justify-between gap-4 py-4">
-                    <div className="min-w-0">
+                  <div key={user.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+                    <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-bold">{user.name || user.email}</p>
                       <p className="truncate text-xs text-slate-400">{user.email}</p>
-                      <p className={`mt-1 text-[10px] font-black tracking-wider ${enabled ? "text-emerald-300" : "text-amber-300"}`}>{user.role === "owner" ? "OWNER" : enabled ? "APP ACCESS ENABLED" : "APP ACCESS DISABLED"}</p>
+                      <p className={`mt-1 text-[10px] font-black tracking-wider ${enabled ? "text-emerald-300" : "text-amber-300"}`}>{user.role === "owner" ? "OWNER" : enabled ? "APP ACCESS ENABLED" : "APP ACCESS DISABLED"} · {connected ? "EA CONNECTED" : "EA OFFLINE"}</p>
+                      {user.ea_version ? <p className="mt-1 text-[10px] text-slate-500">EA version {user.ea_version}</p> : null}
                     </div>
-                    <Button size="sm" variant={enabled ? "outline" : "default"} disabled={busy || user.role === "owner"} onClick={() => void toggleAccess(user)}>
-                      {user.role === "owner" ? "Owner" : enabled ? "Revoke" : "Grant"}
-                    </Button>
+                    <div className="flex gap-2">
+                      <Button size="sm" variant="outline" disabled={busy || user.role === "owner"} onClick={() => void openStudentSettings(user)}>Student settings</Button>
+                      <Button size="sm" variant={enabled ? "outline" : "default"} disabled={busy || user.role === "owner"} onClick={() => void toggleAccess(user)}>
+                        {user.role === "owner" ? "Owner" : enabled ? "Revoke" : "Grant"}
+                      </Button>
+                    </div>
                   </div>
                 );
               })}
@@ -126,6 +183,60 @@ function AdminPage() {
             </div>
           </section>
         )}
+
+        {editingUser && owner && (
+          <section className="mt-6 space-y-5 rounded-2xl border border-cyan-400/20 bg-[#0b1220] p-5 sm:p-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div><p className="text-[10px] font-black tracking-[.2em] text-cyan-300">STUDENT CONFIGURATION</p><h2 className="mt-1 text-xl font-black">{editingUser.name || editingUser.email}</h2><p className="text-xs text-slate-400">{editingUser.email}</p></div>
+              <Button variant="outline" size="sm" onClick={() => {setEditingUser(null);setStudentSettings(null);}}>Close</Button>
+            </div>
+            {loadingSettings || !studentSettings ? <p className="text-sm text-slate-400">Loading student settings…</p> : <>
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <label className={labelClass}>Strategy<select className={fieldClass} value={studentSettings.strategy} onChange={e=>setStudent({strategy:e.target.value as RobotSettings["strategy"]})}><option value="trend">Trend</option><option value="scalper">Scalper</option><option value="ny_open">NY Open</option></select></label>
+                <label className={labelClass}>Trade direction<select className={fieldClass} value={studentSettings.trade_direction} onChange={e=>setStudent({trade_direction:e.target.value as RobotSettings["trade_direction"]})}><option value="auto">Auto · HTF bias</option><option value="buy_only">Buy only</option><option value="sell_only">Sell only</option></select></label>
+                <label className={labelClass}>Entry timeframe<select className={fieldClass} value={studentSettings.timeframe} onChange={e=>setStudent({timeframe:e.target.value})}>{TIMEFRAMES.map(t=><option key={t}>{t}</option>)}</select></label>
+                <label className={labelClass}>Higher timeframe<select className={fieldClass} value={studentSettings.higher_timeframe} onChange={e=>setStudent({higher_timeframe:e.target.value})}>{TIMEFRAMES.map(t=><option key={t}>{t}</option>)}</select></label>
+                <label className={labelClass}>Bias MA<select className={fieldClass} value={studentSettings.bias_ma_type} onChange={e=>setStudent({bias_ma_type:e.target.value as "ema"|"sma"})}><option value="ema">EMA 21/50</option><option value="sma">SMA 21/50</option></select></label>
+                <label className={labelClass}>Scalper cadence<select className={fieldClass} value={studentSettings.scalper_frequency} onChange={e=>setStudent({scalper_frequency:e.target.value as "standard"|"aggressive"})}><option value="standard">Standard</option><option value="aggressive">Aggressive</option></select></label>
+                {([
+                  ["Lot size","lot_size",0.01,10,0.01],["Maximum active trades","max_trades",0,100,1],
+                  ["Maximum daily entries","max_daily_entries_account",0,100,1],["Stop-loss range %","stop_loss_range_percent",1,100,0.5],
+                  ["Break-even trigger points","breakeven_trigger_points",0,100000,10],["Break-even lock-in points","breakeven_lock_in_points",0,100000,5],
+                  ["EA poll interval seconds","coordinator_poll_seconds",5,30,1],
+                  ["NY opening range minutes","ny_open_range_minutes",1,30,1],["NY max entries","ny_open_max_entries",1,10,1],
+                  ["NY stop loss points","ny_open_stop_loss_points",0,100000,1],["NY take profit points","ny_open_take_profit_points",0,100000,1],
+                  ["NY basket target","ny_open_basket_target",0,1000000,1],["NY daily loss limit","ny_open_daily_loss_limit",0,1000000,1],
+                  ["NY entry window minutes","ny_open_entry_window_minutes",1,60,1],
+                ] as const).map(([label,key,min,max,step])=><label key={key} className={labelClass}>{label}<input className={fieldClass} type="number" min={min} max={max} step={step} value={Number(studentSettings[key])} onChange={e=>setStudent({[key]:Number(e.target.value)} as Partial<RobotSettings>)}/></label>)}
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className={labelClass}>NY entry method<select className={fieldClass} value={studentSettings.ny_open_entry_method} onChange={e=>setStudent({ny_open_entry_method:e.target.value as "breakout"|"immediate"})}><option value="breakout">Opening-range breakout</option><option value="immediate">Immediate</option></select></label>
+                <label className={labelClass}>NY entry offset<select className={fieldClass} value={studentSettings.ny_open_entry_offset_minutes} onChange={e=>setStudent({ny_open_entry_offset_minutes:Number(e.target.value) as 0|1|2})}><option value={0}>16:30 SAST</option><option value={1}>16:29 SAST</option><option value={2}>16:28 SAST</option></select></label>
+                <label className={labelClass}>NY direction filter<select className={fieldClass} value={studentSettings.ny_open_direction_filter} onChange={e=>setStudent({ny_open_direction_filter:e.target.value as RobotSettings["ny_open_direction_filter"]})}><option value="htf">Higher timeframe</option><option value="buy_only">Buy only</option><option value="sell_only">Sell only</option></select></label>
+              </div>
+
+              <div className="flex flex-wrap gap-4 rounded-xl border border-white/10 bg-black/10 p-3">
+                {([
+                  ["App maintenance mode","maintenance_mode"],
+                  ["Scalper strict bias","scalper_strict_bias"],
+                  ["Break-even protection","break_even_enabled"],
+                  ["Trading alerts","alerts_enabled"],
+                ] as const).map(([label,key])=><label key={key} className="flex items-center gap-2 text-xs text-slate-300"><input type="checkbox" checked={Boolean(studentSettings[key])} onChange={e=>setStudent({[key]:e.target.checked} as Partial<RobotSettings>)}/>{label}</label>)}
+              </div>
+
+              <div className="rounded-xl border border-white/10 bg-black/10 p-3">
+                <p className="mb-3 text-xs font-bold">Allowed trading instruments</p>
+                <div className="flex flex-wrap gap-2">{PAIRS.map(pair=><button key={pair} type="button" onClick={()=>setStudent({pairs:studentSettings.pairs.includes(pair)?studentSettings.pairs.filter(p=>p!==pair):[...studentSettings.pairs,pair]})} className={`rounded-lg border px-3 py-2 text-xs font-bold ${studentSettings.pairs.includes(pair)?"border-cyan-300/40 bg-cyan-300/10 text-cyan-200":"border-white/10 text-slate-400"}`}>{pair}</button>)}</div>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
+                <p className="max-w-xl text-xs leading-5 text-slate-400">These settings belong to this student only. They are sent to the EA connected with this student's connection key. Saving settings does not start their robot.</p>
+                <Button disabled={busy} onClick={()=>void saveStudentSettings()}>{busy?"Saving…":"Save student settings"}</Button>
+              </div>
+            </>}
+          </section>
+        )}
+
         {notice ? <p role="status" className="mt-5 rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-4 text-sm text-emerald-200">{notice}</p> : null}
         {error ? <p role="alert" className="mt-5 rounded-xl border border-rose-400/20 bg-rose-400/5 p-4 text-sm text-rose-200">{error}</p> : null}
       </div>
