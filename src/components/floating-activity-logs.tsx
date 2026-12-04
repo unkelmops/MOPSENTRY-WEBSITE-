@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Activity, AlertCircle, CheckCircle2, ChevronDown, ChevronUp, Minimize2, X } from "lucide-react";
+import { Activity, AlertCircle, CheckCircle2, ChevronUp, Minimize2, X } from "lucide-react";
 import { apiRequest } from "@/lib/mopsentry-api";
 import { cn } from "@/lib/utils";
 
