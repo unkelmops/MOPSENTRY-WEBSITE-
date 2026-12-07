@@ -32,6 +32,7 @@ export async function saveRobotSettings(patch: Partial<RobotSettings>) {
   if (patch.scalper_frequency !== undefined) scalperFrequencySchema.parse(patch.scalper_frequency);
   if (patch.trade_direction !== undefined && !["auto","buy_only","sell_only"].includes(patch.trade_direction)) throw new Error("Choose a valid trade direction.");
   if (patch.bias_ma_type !== undefined && !["ema","sma"].includes(patch.bias_ma_type)) throw new Error("Choose EMA or SMA.");
+  if (patch.risk_percent !== undefined && (!Number.isFinite(Number(patch.risk_percent)) || Number(patch.risk_percent) < 0.01 || Number(patch.risk_percent) > 100)) throw new Error("Setup Risk must be between 0.01 and 100 percent.");
   if (patch.stop_loss_range_percent !== undefined && (!Number.isFinite(Number(patch.stop_loss_range_percent)) || Number(patch.stop_loss_range_percent) <= 0 || Number(patch.stop_loss_range_percent) > 100)) throw new Error("Stop-loss range must be between 0 and 100 percent.");
   if (patch.max_daily_entries_account !== undefined && (!Number.isInteger(Number(patch.max_daily_entries_account)) || Number(patch.max_daily_entries_account) < 0 || Number(patch.max_daily_entries_account) > 500)) throw new Error("Daily entry limit must be between 0 and 500 (0 = no limit).");
   if (patch.coordinator_poll_seconds !== undefined && (!Number.isInteger(Number(patch.coordinator_poll_seconds)) || Number(patch.coordinator_poll_seconds) < 5 || Number(patch.coordinator_poll_seconds) > 30)) throw new Error("EA polling interval must be between 5 and 30 seconds.");
