@@ -220,6 +220,29 @@ function FundamentalEvents() {
                 </div>
                 <p className="mt-1 text-xs text-muted-foreground">{goldMeaning(outlook.direction)}</p>
               </div>
+              {access.data?.detailed_access && eventView === "upcoming" ? (
+                <div className="rounded-2xl border border-cyan-400/25 bg-gradient-to-br from-[#0c1723] via-[#080d14] to-[#05070b] p-4">
+                  <div className="flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-300">Premium signal · Gold</p>
+                      <p className="mt-1 text-lg font-black tracking-tight">
+                        {outlook.direction === "bearish" ? "GOLD — BUY BIAS" : outlook.direction === "bullish" ? "GOLD — SELL BIAS" : "GOLD — WAIT"}
+                      </p>
+                    </div>
+                    <span className={`rounded-lg px-2.5 py-1 text-[10px] font-bold ${outlook.direction === "bearish" ? "bg-emerald-500/15 text-emerald-300" : outlook.direction === "bullish" ? "bg-rose-500/15 text-rose-300" : "bg-white/10 text-slate-300"}`}>
+                      {outlook.direction === "bearish" ? "BUY" : outlook.direction === "bullish" ? "SELL" : "NO CLEAR BIAS"}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-300">
+                    {outlook.direction === "bearish"
+                      ? `The combined forecast-versus-previous readings across ${outlook.scoredCount} upcoming high-impact USD releases currently lean towards USD weakness. A weaker USD can support Gold, so the fundamental bias is BUY.`
+                      : outlook.direction === "bullish"
+                        ? `The combined forecast-versus-previous readings across ${outlook.scoredCount} upcoming high-impact USD releases currently lean towards USD strength. A stronger USD can pressure Gold, so the fundamental bias is SELL.`
+                        : "The available upcoming USD data does not produce a clear combined direction. No Gold trade direction is being issued until the fundamental picture is clearer."}
+                  </p>
+                  <p className="mt-2 text-[10px] text-slate-500">Fundamental bias only · no entry price, stop loss, take profit or automatic execution.</p>
+                </div>
+              ) : null}
               <div className="flex items-center justify-between">
                 <h3 className="text-sm font-semibold">{eventView === "upcoming" ? "Upcoming news" : "Past news"}</h3>
                 <span className="text-xs text-muted-foreground">Choose a month</span>
