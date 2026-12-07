@@ -1,10 +1,10 @@
 import { createFileRoute, redirect, Outlet, Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
-import { LayoutDashboard, Bot, Radio, Link2, LogOut, MoreVertical, UserRound, Server, Settings as SettingsIcon } from "lucide-react";
+import { LayoutDashboard, Bot, Radio, Link2, LogOut, MoreVertical, UserRound, Server, Settings as SettingsIcon, ShieldCheck } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { ThemePicker } from "@/components/theme-picker";
 import { useEffect, useState } from "react";
-import { apiGetUser, apiSignOut } from "@/lib/mopsentry-api";
+import { apiGetUser, apiRequest, apiSignOut } from "@/lib/mopsentry-api";
 import logo from "@/assets/logo-mopsentry-a-clean.png";
 import { FloatingActivityLogs } from "@/components/floating-activity-logs";
 import { FloatingEALogs } from "@/components/floating-ea-logs";
@@ -31,6 +31,16 @@ function AppLayout() {
   const navigate = useNavigate();
   const [currency, setCurrency] = useState("ZAR");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [isOwner, setIsOwner] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    void apiRequest<{ role: string }>("/api/profile")
+      .then((profile) => { if (active) setIsOwner(profile.role === "owner"); })
+      .catch(() => { if (active) setIsOwner(false); });
+    return () => { active = false; };
+  }, []);
+
   useEffect(() => { try { const saved = localStorage.getItem("mopsentry-currency"); if (saved && /^[A-Z]{3}$/.test(saved)) setCurrency(saved); } catch { /* optional storage */ } }, []);
   const changeCurrency = (next: string) => { setCurrency(next); try { localStorage.setItem("mopsentry-currency", next); } catch { /* current session only */ } window.dispatchEvent(new Event("mopsentry-currency-change")); };
   const signOut = async () => {
@@ -78,6 +88,17 @@ function AppLayout() {
                 </select>
                 <p className="mt-1 text-xs text-muted-foreground">Account amounts are converted for display when a current exchange rate is available.</p>
               </section>
+              {isOwner && (
+                <Link
+                  to="/admin"
+                  onClick={() => setSettingsOpen(false)}
+                  className="flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm transition-colors hover:bg-accent"
+                >
+                  <ShieldCheck className="h-4 w-4 text-primary" />
+                  <span><span className="block font-medium">Admin dashboard</span><span className="text-xs text-muted-foreground">Manage customers and EA diagnostics</span></span>
+                  <Link2 className="ml-auto h-4 w-4 text-muted-foreground" />
+                </Link>
+              )}
               <Link
                 to="/vps"
                 className="flex items-center gap-3 rounded-xl border border-primary/30 bg-primary/5 p-3 text-sm transition-colors hover:bg-accent"
