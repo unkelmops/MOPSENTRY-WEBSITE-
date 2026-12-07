@@ -7,7 +7,7 @@ import type { RobotSettings } from "@/lib/robot-settings";
 
 type AdminUser = {
   id: string; name: string; email: string; role: string;
-  vps_entitled: number; app_access_enabled: number;
+  vps_entitled: number; app_access_enabled: number; premium_enabled: number; premium_expires_at?: string | null;
   ea_status?: string | null; last_heartbeat?: string | null; ea_version?: string | null;
   trade_entries_today?: number | null; trade_counter_reset_epoch?: number | null;
   trade_counter_reset_ack_epoch?: number | null; max_daily_entries_account?: number | null;
@@ -104,6 +104,27 @@ function AdminPage() {
       setNotice("Trade-counter reset requested for " + user.email + ". The EA will confirm it on its next check-in.");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not reset this customer's trade counter.");
+    } finally { setBusy(false); }
+  }
+
+  async function togglePremium(user: AdminUser, timed = false) {
+    if (busy || user.role === "owner") return;
+    const enabled = Number(user.premium_enabled) !== 1;
+    let expires_at: string | null = null;
+    if (enabled && timed) {
+      const entered = window.prompt("Enter Premium expiry date/time (for example 2027-01-31T23:59:00Z). Leave blank to cancel.");
+      if (!entered) return;
+      const parsed = Date.parse(entered);
+      if (!Number.isFinite(parsed) || parsed <= Date.now()) { setError("Enter a valid future expiry date/time."); return; }
+      expires_at = new Date(parsed).toISOString();
+    }
+    setBusy(true); setError(""); setNotice("");
+    try {
+      await apiRequest("/api/admin/premium", { method: "PATCH", body: JSON.stringify({ user_id: user.id, enabled, expires_at }) });
+      setUsers(rows => rows.map(row => row.id === user.id ? { ...row, premium_enabled: enabled ? 1 : 0, premium_expires_at: enabled ? expires_at : null } : row));
+      setNotice(`Premium Signals ${enabled ? (expires_at ? "granted until " + new Date(expires_at).toLocaleString() : "granted permanently") : "revoked"} for ${user.email}.`);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not update Premium Signals access.");
     } finally { setBusy(false); }
   }
 
@@ -204,6 +225,7 @@ function AdminPage() {
                       <p className="truncate text-sm font-bold">{user.name || user.email}</p>
                       <p className="truncate text-xs text-slate-400">{user.email}</p>
                       <p className={`mt-1 text-[10px] font-black tracking-wider ${enabled ? "text-emerald-300" : "text-amber-300"}`}>{user.role === "owner" ? "OWNER" : enabled ? "APP ACCESS ENABLED" : "APP ACCESS DISABLED"} · {connected ? "EA CONNECTED" : "EA OFFLINE"}</p>
+                      <p className="mt-1 text-[10px] font-black tracking-wider text-cyan-200">{user.role === "owner" ? "PREMIUM SIGNALS · OWNER" : Number(user.premium_enabled) === 1 ? (user.premium_expires_at ? "PREMIUM UNTIL " + new Date(user.premium_expires_at).toLocaleDateString() : "PREMIUM SIGNALS · PERMANENT") : "PREMIUM SIGNALS · OFF"}</p>
                       {user.ea_version ? <p className="mt-1 text-[10px] text-slate-500">EA version {user.ea_version}</p> : null}
                       {user.role !== "owner" ? <p className="mt-1 text-[10px] text-cyan-200">Entries today: {user.trade_entries_today ?? 0}{Number(user.max_daily_entries_account) > 0 ? " / " + user.max_daily_entries_account : ""}{Number(user.trade_counter_reset_epoch) > Number(user.trade_counter_reset_ack_epoch) ? " · RESET WAITING FOR EA" : ""}</p> : null}
                     </div>
@@ -214,6 +236,10 @@ function AdminPage() {
                       <Button size="sm" variant={enabled ? "outline" : "default"} disabled={busy || user.role === "owner"} onClick={() => void toggleAccess(user)}>
                         {user.role === "owner" ? "Owner" : enabled ? "Revoke" : "Grant"}
                       </Button>
+                      <Button size="sm" variant={Number(user.premium_enabled) === 1 ? "outline" : "default"} disabled={busy || user.role === "owner"} onClick={() => void togglePremium(user)}>
+                        {user.role === "owner" ? "Premium" : Number(user.premium_enabled) === 1 ? "Revoke Premium" : "Grant Premium"}
+                      </Button>
+                      {user.role !== "owner" && Number(user.premium_enabled) !== 1 ? <Button size="sm" variant="outline" disabled={busy} onClick={() => void togglePremium(user, true)}>Timed Premium</Button> : null}
                     </div>
                   </div>
                 );
