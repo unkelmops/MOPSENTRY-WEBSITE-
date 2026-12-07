@@ -386,8 +386,23 @@ async function handleCheckin(request, env) {
   }
 
   const db = env.DB;
+  // Fetch the account, access entitlement, and robot settings together.
+  // These values are all needed for every heartbeat; joining them avoids two
+  // extra D1 reads on every 5–10 second coordinator check-in.
   const account = await db
-    .prepare("SELECT id, user_id, trade_counter_reset_epoch FROM trading_accounts WHERE connection_key = ? LIMIT 1")
+    .prepare(`
+      SELECT
+        a.id AS account_id,
+        a.user_id AS account_user_id,
+        a.trade_counter_reset_epoch,
+        COALESCE(e.enabled, 0) AS app_access_enabled,
+        s.*
+      FROM trading_accounts a
+      LEFT JOIN app_access_entitlements e ON e.user_id = a.user_id
+      LEFT JOIN robot_settings s ON s.user_id = a.user_id
+      WHERE a.connection_key = ?
+      LIMIT 1
+    `)
     .bind(key)
     .first();
 
@@ -426,7 +441,7 @@ async function handleCheckin(request, env) {
     Number.isInteger(body.trade_counter_reset_ack_epoch) ? body.trade_counter_reset_ack_epoch : null,
     Number.isInteger(body.trade_counter_reset_ack_epoch) ? body.trade_counter_reset_ack_epoch : null,
     Number.isInteger(body.trade_counter_reset_ack_epoch) ? body.trade_counter_reset_ack_epoch : null,
-    account.id, account.user_id
+    account.account_id, account.account_user_id
   ).run();
 
   if (update.meta?.changes !== 1) return json({ ok: false, error: "status_update_failed" }, 500);
@@ -442,25 +457,21 @@ async function handleCheckin(request, env) {
     if (!result.success) return json({ ok: false, error: "acknowledgement_failed" }, 500);
     const changed = result.results?.[0];
     if (changed?.command) {
-      await logCommandStatus(db, account.user_id, ack.id, changed.command, ack.status, now);
+      await logCommandStatus(db, account.account_user_id, ack.id, changed.command, ack.status, now);
     }
   }
 
   const expiry = new Date(Date.now() - 60_000).toISOString();
   const cleanup = await db.prepare(
     "UPDATE robot_commands SET status = 'failed' WHERE user_id = ? AND status IN ('pending','delivered') AND created_at < ? RETURNING id, command"
-  ).bind(account.user_id, expiry).all();
+  ).bind(account.account_user_id, expiry).all();
   if (!cleanup.success) return json({ ok: false, error: "command_cleanup_failed" }, 500);
   for (const expired of cleanup.results || []) {
-    await logCommandStatus(db, account.user_id, expired.id, expired.command, "failed", now);
+    await logCommandStatus(db, account.account_user_id, expired.id, expired.command, "failed", now);
   }
 
-  // D1 does not provide database triggers, so enforce App Access
-  // in the trusted EA response path as well as in the future app command API.
-  const entitlement = await db.prepare(
-    "SELECT enabled FROM app_access_entitlements WHERE user_id = ? LIMIT 1"
-  ).bind(account.user_id).first();
-  const accessEnabled = Number(entitlement?.enabled) === 1;
+  // Access entitlement was loaded with the account in the initial joined query.
+  const accessEnabled = Number(account.app_access_enabled) === 1;
 
   // Never deliver START or other trading commands while App Access is absent/revoked.
   // Always allow STOP so an EA can halt promptly after access is removed.
@@ -479,11 +490,10 @@ async function handleCheckin(request, env) {
     )
     AND status = 'pending'
     RETURNING id, command
-  `).bind(now, account.user_id, accessEnabled ? 1 : 0).first();
+  `).bind(now, account.account_user_id, accessEnabled ? 1 : 0).first();
 
-  const settings = await db.prepare("SELECT * FROM robot_settings WHERE user_id = ? LIMIT 1")
-    .bind(account.user_id).first();
-  const s = settingsPayload(settings);
+  // Robot settings were loaded with the account in the initial joined query.
+  const s = settingsPayload(account);
   // Never let a stale is_running=1 setting bypass a revoked/missing entitlement.
   if (!accessEnabled) s.is_running = false;
 
