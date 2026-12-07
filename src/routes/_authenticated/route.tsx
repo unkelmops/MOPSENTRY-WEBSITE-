@@ -1,5 +1,5 @@
 import { createFileRoute, redirect, Outlet, Link } from "@tanstack/react-router";
-import { LayoutDashboard, Bot, Radio } from "lucide-react";
+import { LayoutDashboard, Bot, Radio, Settings as SettingsIcon } from "lucide-react";
 import { apiGetUser } from "@/lib/mopsentry-api";
 import logo from "@/assets/logo-mopsentry-a-clean.png";
 import { FloatingActivityLogs } from "@/components/floating-activity-logs";
@@ -19,7 +19,7 @@ const tabs = [
   { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { to: "/control", label: "Robot", icon: Bot },
   { to: "/signals", label: "Signals", icon: Radio },
-  { to: "/settings", label: "Settings", icon: Radio },
+  { to: "/settings", label: "Settings", icon: SettingsIcon },
 ] as const;
 
 function AppLayout() {
