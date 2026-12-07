@@ -187,6 +187,7 @@ async function persistRobotSettings(db, userId, patch, allowRun = true) {
   if (patch.max_trades !== undefined && (Number(patch.max_trades) < 0 || Number(patch.max_trades) > 500)) return { error: "invalid_max_trades", status: 400 };
   if (patch.max_daily_entries_account !== undefined && (Number(patch.max_daily_entries_account) < 0 || Number(patch.max_daily_entries_account) > 500)) return { error: "invalid_max_daily_entries_account", status: 400 };
   if (patch.lot_size !== undefined && Number(patch.lot_size) <= 0) return { error: "invalid_lot_size", status: 400 };
+  if (patch.risk_percent !== undefined && (Number(patch.risk_percent) < 0.01 || Number(patch.risk_percent) > 100)) return { error: "invalid_risk_percent", status: 400 };
   if (patch.stop_loss_range_percent !== undefined && (Number(patch.stop_loss_range_percent) <= 0 || Number(patch.stop_loss_range_percent) > 100)) return { error: "invalid_stop_loss_range_percent", status: 400 };
   if (patch.coordinator_poll_seconds !== undefined && (Number(patch.coordinator_poll_seconds) < 5 || Number(patch.coordinator_poll_seconds) > 30)) return { error: "invalid_coordinator_poll_seconds", status: 400 };
   if (patch.strategy !== undefined && !["trend", "scalper", "grid", "ny_open"].includes(patch.strategy)) return { error: "invalid_strategy", status: 400 };
