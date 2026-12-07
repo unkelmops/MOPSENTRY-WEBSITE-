@@ -850,10 +850,10 @@ async function handleApi(request, env, url) {
   const currentRole = await env.DB.prepare("SELECT role FROM user WHERE id=? LIMIT 1").bind(user.id).first();
   if (request.method === "GET" && path === "/api/signals/access") {
     const access = await env.DB.prepare(
-      "SELECT u.role, COALESCE(e.enabled,0) AS enabled FROM user u LEFT JOIN app_access_entitlements e ON e.user_id=u.id WHERE u.id=? LIMIT 1"
-    ).bind(user.id).first();
+      "SELECT u.role, CASE WHEN p.enabled=1 AND (p.expires_at IS NULL OR p.expires_at > ?) THEN 1 ELSE 0 END AS premium_enabled FROM user u LEFT JOIN premium_entitlements p ON p.user_id=u.id WHERE u.id=? LIMIT 1"
+    ).bind(new Date().toISOString(), user.id).first();
     if (!access) return json({ error: "user_not_found" }, 404);
-    return json({ detailed_access: access.role === "owner" || Number(access.enabled) === 1 });
+    return json({ detailed_access: access.role === "owner" || Number(access.premium_enabled) === 1, premium_enabled: access.role === "owner" || Number(access.premium_enabled) === 1 });
   }
 
   if (request.method === "GET" && path === "/api/ea/logs") {
@@ -866,10 +866,29 @@ async function handleApi(request, env, url) {
 
   if (request.method === "GET" && path === "/api/admin/users") {
     if (currentRole?.role !== "owner") return json({error:"forbidden"},403);
-    const rows = await env.DB.prepare("SELECT u.id,u.name,u.email,u.role,u.vps_entitled,COALESCE(a.enabled,0) AS app_access_enabled,t.status AS ea_status,t.last_heartbeat,t.ea_version,COALESCE(t.trade_entries_today,0) AS trade_entries_today,COALESCE(t.trade_counter_reset_epoch,0) AS trade_counter_reset_epoch,COALESCE(t.trade_counter_reset_ack_epoch,0) AS trade_counter_reset_ack_epoch,COALESCE(r.max_daily_entries_account,0) AS max_daily_entries_account FROM user u LEFT JOIN app_access_entitlements a ON a.user_id=u.id LEFT JOIN trading_accounts t ON t.user_id=u.id LEFT JOIN robot_settings r ON r.user_id=u.id ORDER BY u.createdAt DESC LIMIT 100").all();
+    const rows = await env.DB.prepare("SELECT u.id,u.name,u.email,u.role,u.vps_entitled,COALESCE(a.enabled,0) AS app_access_enabled,CASE WHEN p.enabled=1 AND (p.expires_at IS NULL OR p.expires_at > ?) THEN 1 ELSE 0 END AS premium_enabled,p.expires_at AS premium_expires_at,t.status AS ea_status,t.last_heartbeat,t.ea_version,COALESCE(t.trade_entries_today,0) AS trade_entries_today,COALESCE(t.trade_counter_reset_epoch,0) AS trade_counter_reset_epoch,COALESCE(t.trade_counter_reset_ack_epoch,0) AS trade_counter_reset_ack_epoch,COALESCE(r.max_daily_entries_account,0) AS max_daily_entries_account FROM user u LEFT JOIN app_access_entitlements a ON a.user_id=u.id LEFT JOIN premium_entitlements p ON p.user_id=u.id LEFT JOIN trading_accounts t ON t.user_id=u.id LEFT JOIN robot_settings r ON r.user_id=u.id ORDER BY u.createdAt DESC LIMIT 100").bind(new Date().toISOString()).all();
     if (!rows.success) return json({error:"admin_users_unavailable"},500);
     return json({users:rows.results||[]});
   }
+  if (request.method === "PATCH" && path === "/api/admin/premium") {
+    if (currentRole?.role !== "owner") return json({error:"forbidden"},403);
+    const body = await readBody(request);
+    if (typeof body?.user_id !== "string" || typeof body?.enabled !== "boolean") return json({error:"invalid_premium_update"},400);
+    const target = await env.DB.prepare("SELECT id,role FROM user WHERE id=? LIMIT 1").bind(body.user_id).first();
+    if (!target) return json({error:"user_not_found"},404);
+    if (target.role === "owner") return json({error:"owner_premium_is_automatic"},403);
+    let expiresAt = null;
+    if (body.enabled && body.expires_at !== undefined && body.expires_at !== null && body.expires_at !== "") {
+      const parsed = Date.parse(body.expires_at);
+      if (!Number.isFinite(parsed) || parsed <= Date.now()) return json({error:"invalid_premium_expiry"},400);
+      expiresAt = new Date(parsed).toISOString();
+    }
+    const now = new Date().toISOString();
+    await env.DB.prepare("INSERT INTO premium_entitlements (user_id,enabled,granted_at,expires_at,updated_at,granted_by) VALUES (?,?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET enabled=excluded.enabled,granted_at=CASE WHEN excluded.enabled=1 THEN excluded.granted_at ELSE NULL END,expires_at=CASE WHEN excluded.enabled=1 THEN excluded.expires_at ELSE NULL END,updated_at=excluded.updated_at,granted_by=excluded.granted_by")
+      .bind(body.user_id,body.enabled?1:0,body.enabled?now:null,expiresAt,now,user.id).run();
+    return json({ok:true,user_id:body.user_id,enabled:body.enabled,expires_at:expiresAt});
+  }
+
   if (request.method === "PATCH" && path === "/api/admin/access") {
     if (currentRole?.role !== "owner") return json({error:"forbidden"},403);
     const body = await readBody(request);
