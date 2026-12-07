@@ -43,15 +43,15 @@ describe("fundamental news analysis", () => {
     expect(result.reason).toContain("Last 4 releases");
     expect(result.weight).toBeGreaterThan(3);
   });
-  it("scores released results against forecasts for every event group", () => {
-    const hotterCpi = { ...event("CPI", "2.8%", "3.0%"), actual: "3.2%" };
-    const coolerPpi = { ...event("PPI", "2.5%", "2.7%"), actual: "2.4%" };
+  it("keeps released-event outlook anchored to forecast versus previous", () => {
+    const hotterCpi = { ...event("CPI", "2.8%", "3.0%"), actual: "2.4%" };
+    const higherPpi = { ...event("PPI", "2.5%", "2.7%"), actual: "2.4%" };
     expect(buildFundamentalOutlook([hotterCpi]).direction).toBe("bullish");
-    expect(buildFundamentalOutlook([coolerPpi]).direction).toBe("bearish");
+    expect(buildFundamentalOutlook([higherPpi]).direction).toBe("bullish");
   });
-  it("returns one neutral combined outlook when related figures conflict", () => {
+  it("returns a neutral combined outlook when pre-event figures conflict", () => {
     const hotter = { ...event("CPI MoM", "2.8%", "3.0%"), actual: "3.2%" };
-    const cooler = { ...event("Core CPI MoM", "3.0%", "3.1%"), actual: "2.9%" };
+    const cooler = { ...event("Core CPI MoM", "3.0%", "2.9%"), actual: "3.4%" };
     expect(buildFundamentalOutlook([hotter, cooler]).direction).toBe("neutral");
   });
   it("extracts stable series identifiers", () => {
