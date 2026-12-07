@@ -321,7 +321,7 @@ function FundamentalEvents() {
                       ) : (
                         <div className="mt-3 flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/[0.04] p-3">
                           <LockKeyhole className="h-4 w-4 shrink-0 text-primary" />
-                          <div className="min-w-0"><p className="text-xs font-semibold">Detailed analysis is locked</p><p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">Event details and figures remain free. Unlock the full market explanation with an eligible MOPSENTRY access plan.</p></div>
+                          <div className="min-w-0"><p className="text-xs font-semibold">{access.isError ? "Access check unavailable" : access.isPending ? "Checking access…" : "Detailed analysis is locked"}</p><p className="mt-0.5 text-[11px] leading-relaxed text-muted-foreground">{access.isError ? "Premium access could not be verified right now. Please try again shortly." : access.isPending ? "Checking your MOPSENTRY access." : "Event details and figures remain free. Unlock the full market explanation with an eligible MOPSENTRY access plan."}</p></div>
                         </div>
                       );
                     })()}
