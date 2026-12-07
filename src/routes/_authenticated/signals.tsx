@@ -60,28 +60,17 @@ function goldMeaning(direction: UsdDirection) {
   return "There is not enough information to suggest a Gold direction.";
 }
 
-function SignalSummary({ direction, actualDirection }: {
-  direction: UsdDirection;
-  actualDirection?: UsdDirection | undefined;
-}) {
-  const signal = actualDirection && actualDirection !== "unavailable" ? actualDirection : direction;
-  const usdSide = signal === "bullish" ? "BUY USD" : signal === "bearish" ? "SELL USD" : "WAIT";
-  const goldSide = signal === "bullish" ? "SELL XAUUSD" : signal === "bearish" ? "BUY XAUUSD" : "WAIT";
-  const tone = signal === "bullish" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-500"
-    : signal === "bearish" ? "border-rose-500/30 bg-rose-500/10 text-rose-400"
-    : "border-border bg-muted/50 text-muted-foreground";
-
+function SignalSummary({ direction }: { direction: UsdDirection }) {
+  const tone = direction === "bullish" ? "border-emerald-400/30 bg-emerald-400/[0.08] text-emerald-300"
+    : direction === "bearish" ? "border-rose-400/30 bg-rose-400/[0.08] text-rose-300"
+    : "border-border bg-muted/40 text-muted-foreground";
   return (
-    <div className="mt-2 grid grid-cols-2 gap-2">
-      <div className={`rounded-xl border p-3 ${tone}`}>
-        <p className="text-[10px] font-bold uppercase tracking-wider opacity-80">USD direction</p>
-        <p className="mt-1 text-sm font-black">{usdSide}</p>
+    <div className={`mt-3 flex items-center justify-between gap-3 rounded-xl border px-4 py-3 ${tone}`}>
+      <div className="min-w-0">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.16em] opacity-75">Pre-event outlook</p>
+        <p className="mt-1 text-sm font-semibold tracking-tight">{directionLabel(direction)}</p>
       </div>
-      <div className={`rounded-xl border p-3 ${tone}`}>
-        <p className="text-[10px] font-bold uppercase tracking-wider opacity-80">Gold direction</p>
-        <p className="mt-1 text-sm font-black">{goldSide}</p>
-      </div>
-      <p className="col-span-2 text-[10px] text-muted-foreground">News gives a possible direction. Check the chart before acting.</p>
+      <span className="shrink-0 rounded-lg border border-current/20 px-2.5 py-1 text-[10px] font-semibold">Forecast vs previous</span>
     </div>
   );
 }
@@ -285,7 +274,7 @@ function FundamentalEvents() {
                 <p className="text-xs text-muted-foreground">{activeGroup?.items.length ?? 0} related figures · times shown in SAST</p>
               </div>
               {activeGroupOutlook && activeGroup && (
-                <SignalSummary direction={activeGroupOutlook.direction} actualDirection={activeGroupOutlook.direction} />
+                <SignalSummary direction={activeGroupOutlook.direction} />
               )}
               {activeGroup?.items.map((event) => {
                 const seriesKey = getSeriesKey(event.id);
@@ -300,11 +289,19 @@ function FundamentalEvents() {
                     <h4 className="mt-2 font-semibold leading-snug">{event.title}</h4>
                     <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"><CalendarClock className="h-3.5 w-3.5" />{formatSast(event.time)}</p>
                     
-                    <div className="mt-3 grid grid-cols-3 gap-2 text-sm">
-                      <div className="rounded-lg bg-muted/50 p-2"><p className="text-[10px] text-muted-foreground">Previous</p><p className="mt-1 font-mono font-semibold">{event.previous || "—"}</p></div>
-                      <div className="rounded-lg bg-muted/50 p-2"><p className="text-[10px] text-muted-foreground">Expected</p><p className="mt-1 font-mono font-semibold">{event.forecast || "—"}</p></div>
-                      <div className="rounded-lg bg-muted/50 p-2"><p className="text-[10px] text-muted-foreground">Actual</p><p className="mt-1 font-mono font-semibold">{event.actual && event.actual.trim() && event.actual !== "—" ? event.actual : "Not released"}</p></div>
+                    <div className="mt-4 grid grid-cols-2 gap-3">
+                      <div className="min-w-0 rounded-xl border border-sky-400/20 bg-sky-400/[0.06] p-3.5">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-sky-300/80">Previous</p>
+                        <p className="mt-2 font-mono text-xl font-bold leading-none tracking-tight text-foreground tabular-nums">{event.previous || "—"}</p>
+                      </div>
+                      <div className="min-w-0 rounded-xl border border-violet-400/25 bg-violet-400/[0.07] p-3.5">
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-violet-300/90">Forecast</p>
+                        <p className="mt-2 font-mono text-xl font-bold leading-none tracking-tight text-foreground tabular-nums">{event.forecast || "—"}</p>
+                      </div>
                     </div>
+                    {event.actual && event.actual.trim() && event.actual !== "—" ? (
+                      <p className="mt-2 text-[11px] text-muted-foreground">Released actual: <span className="font-mono font-semibold text-foreground">{event.actual}</span> · shown for reference only</p>
+                    ) : null}
 
                     {(() => {
                       const insight = getEventInsight(event.title, event.actual, event.forecast);
@@ -357,7 +354,7 @@ function Signals() {
   ];
 
   return (
-    <div className="relative mx-auto max-w-6xl space-y-5 pb-6">
+    <div className="relative mx-auto max-w-6xl space-y-5 pb-6 font-sans">
       <div className="pointer-events-none absolute -top-20 left-1/3 h-64 w-64 rounded-full bg-cyan-500/10 blur-[100px]" />
       <div className="pointer-events-none absolute right-0 top-72 h-72 w-72 rounded-full bg-violet-500/[0.07] blur-[110px]" />
 
