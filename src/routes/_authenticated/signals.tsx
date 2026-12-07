@@ -239,7 +239,7 @@ function FundamentalEvents() {
                 <div className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">{eventView === "upcoming" ? "No upcoming high-impact USD events were returned." : "No released events with recorded actual figures are available yet. Past releases will stay here once collected."}</div>
               ) : (
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {monthGroups.map((month, monthIndex) => (
+                  {monthGroups.map((month) => (
                     <details key={month.monthKey} className="overflow-hidden rounded-2xl border border-white/10 bg-[#080b10] shadow-[0_8px_26px_-22px_rgba(14,165,233,.4)]">
                       <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-semibold">
                         <span>{month.label}</span>
