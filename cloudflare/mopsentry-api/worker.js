@@ -848,6 +848,14 @@ async function handleApi(request, env, url) {
     return json({ok:true,role:"owner",vps_entitled:true,access_enabled:true});
   }
   const currentRole = await env.DB.prepare("SELECT role FROM user WHERE id=? LIMIT 1").bind(user.id).first();
+  if (request.method === "GET" && path === "/api/signals/access") {
+    const access = await env.DB.prepare(
+      "SELECT u.role, COALESCE(e.enabled,0) AS enabled FROM user u LEFT JOIN app_access_entitlements e ON e.user_id=u.id WHERE u.id=? LIMIT 1"
+    ).bind(user.id).first();
+    if (!access) return json({ error: "user_not_found" }, 404);
+    return json({ detailed_access: access.role === "owner" || Number(access.enabled) === 1 });
+  }
+
   if (request.method === "GET" && path === "/api/ea/logs") {
     const rows = await env.DB.prepare(
       "SELECT event_id,severity,code,symbol,strategy,message,created_at FROM ea_diagnostic_logs WHERE user_id=? ORDER BY created_at DESC LIMIT 60"
