@@ -2,7 +2,6 @@ import { createFileRoute, redirect, Outlet, Link } from "@tanstack/react-router"
 import { LayoutDashboard, Bot, Radio, Settings as SettingsIcon } from "lucide-react";
 import { apiGetUser } from "@/lib/mopsentry-api";
 import logo from "@/assets/logo-mopsentry-a-clean.png";
-import { FloatingActivityLogs } from "@/components/floating-activity-logs";
 import { FloatingEALogs } from "@/components/floating-ea-logs";
 
 export const Route = createFileRoute("/_authenticated")({
@@ -38,7 +37,6 @@ function AppLayout() {
       <main className="relative z-10 flex-1 px-5 pb-40 md:px-8">
         <Outlet />
       </main>
-      <FloatingActivityLogs />
       <FloatingEALogs />
       <nav aria-label="Main navigation" className="ios-safe-bottom fixed inset-x-0 bottom-0 z-20 mx-auto max-w-7xl border-t bg-card/95 px-5 pt-2 backdrop-blur-xl">
         <div className="grid grid-cols-4 items-end">
