@@ -122,13 +122,7 @@ export function classifyEvent(event: EconomicEvent, history: HistoricalEvent[] =
 
 export function buildFundamentalOutlook(events: EconomicEvent[], history: HistoricalEvent[] = []) {
   const analysed = events.filter((event) => event.currency === "USD" && event.impact === "high")
-    .map((event) => {
-      const actualAvailable = Boolean(event.actual && event.actual.trim() && event.actual !== "—");
-      const analysisEvent = actualAvailable
-        ? { ...event, previous: event.forecast, forecast: event.actual, actual: "" }
-        : event;
-      return { event, analysis: classifyEvent(analysisEvent, history) };
-    });
+    .map((event) => ({ event, analysis: classifyEvent(event, history) }));
   const scored = analysed.filter(({ analysis }) => analysis.direction === "bullish" || analysis.direction === "bearish");
   const totalWeight = scored.reduce((sum, item) => sum + item.analysis.weight, 0);
   const netScore = totalWeight ? scored.reduce((sum, item) => sum + item.analysis.score, 0) / totalWeight : 0;
