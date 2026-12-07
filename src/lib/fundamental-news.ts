@@ -184,6 +184,65 @@ export function analyseXauMarket(data: XauMarketData, daily?: XauDailyHistory) {
   return { direction: combinedDirection, intradayDirection: direction, dailyDirection, close, rsi: Math.round(rsi * 10) / 10, ema20, ema50, reason };
 }
 
+
+export function getEventInsight(title: string, actual?: string, forecast?: string) {
+  const name = title.toLowerCase();
+  let tracks = "This release measures an important part of US economic activity. Markets use it to judge whether growth is strengthening or cooling.";
+  let drivers = "Possible influences include recent economic conditions, seasonal effects, revisions and changes in household or business behaviour. The release alone does not prove which factor caused the result.";
+  let watch = "Compare the result with expectations, check revisions and look for confirmation in Treasury yields, the US dollar and price action.";
+  let gold = "A stronger USD or rising real yields can pressure Gold; a softer USD or falling yields can support it, although risk sentiment can override this link.";
+  if (/non.?farm payroll|payroll employment|employment change/.test(name)) {
+    tracks = "Estimates how many jobs were added or lost across the US economy, excluding farm workers and some other categories. It is a key read on labour-market demand.";
+    drivers = "Hiring can shift with business demand, sector strength, seasonal hiring and labour supply. Revisions to earlier months can materially change the story.";
+    watch = "Read payrolls alongside unemployment, participation and average hourly earnings. A headline beat with weak wages or negative revisions can send a mixed message.";
+  } else if (/unemployment rate/.test(name)) {
+    tracks = "The share of the labour force actively looking for work but unable to find a job. It helps show whether labour-market conditions are tightening or loosening.";
+    drivers = "The rate can change because people find or lose jobs, but also because people enter or leave the labour force.";
+    watch = "Check participation and payroll growth too; a lower rate is not automatically strong if participation also falls.";
+  } else if (/average hourly earnings|wage/.test(name)) {
+    tracks = "Measures changes in workers' pay and helps markets assess wage pressure and household income.";
+    drivers = "Wage growth can reflect labour demand, worker shortages, productivity and the mix of jobs being added or lost.";
+    watch = "Compare monthly and annual growth with inflation and payrolls. Faster wages may lift inflation concerns, but context matters.";
+  } else if (/consumer price index|\bcpi\b/.test(name)) {
+    tracks = "Measures changes in prices paid by consumers. It helps show whether the cost of living is rising faster or slower.";
+    drivers = "Energy, shelter, food, transport and services can move the index. One component can dominate a monthly surprise.";
+    watch = "Look beyond headline CPI to core CPI and the monthly pace. Markets may react differently if the surprise comes from volatile energy or persistent services.";
+  } else if (/producer price index|\bppi\b/.test(name)) {
+    tracks = "Measures price changes received by producers and can provide clues about costs moving through supply chains.";
+    drivers = "Commodity prices, transport, input costs, margins and supply-chain conditions can influence the reading.";
+    watch = "Check core measures and category details. Producer prices do not pass through to consumer prices one-for-one.";
+  } else if (/adp .*employment|adp national employment|adp employment change/.test(name)) {
+    tracks = "An estimate of private-sector employment changes based on ADP payroll data.";
+    drivers = "Private hiring demand, industry composition and the ADP sample methodology can affect the estimate.";
+    watch = "Treat it as a separate labour-market clue, not a reliable substitute for official Non-Farm Payrolls.";
+  } else if (/fomc|federal funds rate|fed funds|interest rate decision|target rate|monetary policy statement|fed chair/.test(name)) {
+    tracks = "Shows the Federal Reserve's policy-rate decision or communication, which influences borrowing costs and financial conditions.";
+    drivers = "The Fed weighs inflation, employment, growth and financial risks. The statement, projections and press conference can matter as much as the rate decision.";
+    watch = "Compare the decision with market pricing and listen for changes in the expected path of rates; an unchanged rate can still surprise markets.";
+  } else if (/gross domestic product|\bgdp\b/.test(name)) {
+    tracks = "Measures the value of goods and services produced in the US and gives a broad view of economic growth.";
+    drivers = "Consumer spending, business investment, government spending, trade and inventories all contribute.";
+    watch = "Check the components and revisions. A strong headline driven by inventories or trade may be less durable than broad domestic demand.";
+  } else if (/retail sales/.test(name)) {
+    tracks = "Measures sales at retailers and offers a timely view of consumer spending on goods.";
+    drivers = "Income, employment, credit conditions, confidence, prices and seasonal promotions can influence spending.";
+    watch = "Review the control-group measure and revisions; headline sales can be distorted by vehicles, fuel and price changes.";
+  } else if (/initial jobless claims|continuing jobless claims|unemployment claims/.test(name)) {
+    tracks = "Tracks people filing for unemployment benefits and provides a frequent signal of labour-market stress.";
+    drivers = "Layoffs, seasonal patterns, holidays and administrative backlogs can move claims.";
+    watch = "Use the trend and four-week average rather than one weekly print.";
+  } else if (/ism .*pmi|pmi|manufacturing index|services index/.test(name)) {
+    tracks = "Survey-based indicator of business conditions. Readings above 50 generally indicate expansion; below 50 generally indicate contraction.";
+    drivers = "New orders, output, employment, supplier deliveries and input prices can shape the survey.";
+    watch = "Inspect the sub-indexes, especially new orders, employment and prices paid; the headline alone can hide mixed conditions.";
+  }
+  let surprise = "The actual result is not available yet; the market will compare it with the published consensus.";
+  if (actual?.trim() && actual !== "—" && forecast?.trim() && forecast !== "—") {
+    surprise = `Actual ${actual} versus expected ${forecast}. Markets usually focus on the size and quality of this surprise, alongside revisions and positioning.`;
+  }
+  return { tracks, drivers, watch, gold, surprise };
+}
+
 export async function fetchUsdEconomicCalendar(): Promise<CalendarResponse> {
   const response = await fetch("https://showmytrades.com/api/public/calendar/v1?currency=USD&impact=high&days=30", { headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error(`Economic calendar request failed (HTTP ${response.status}).`);
