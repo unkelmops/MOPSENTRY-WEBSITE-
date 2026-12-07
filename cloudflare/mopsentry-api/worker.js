@@ -838,6 +838,14 @@ async function handleApi(request, env, url) {
     return json({ok:true,role:"owner",vps_entitled:true,access_enabled:true});
   }
   const currentRole = await env.DB.prepare("SELECT role FROM user WHERE id=? LIMIT 1").bind(user.id).first();
+  if (request.method === "GET" && path === "/api/ea/logs") {
+    const rows = await env.DB.prepare(
+      "SELECT event_id,severity,code,symbol,strategy,message,created_at FROM ea_diagnostic_logs WHERE user_id=? ORDER BY created_at DESC LIMIT 60"
+    ).bind(user.id).all();
+    if (!rows.success) return json({ error: "ea_logs_unavailable" }, 500);
+    return json({ logs: rows.results || [] });
+  }
+
   if (request.method === "GET" && path === "/api/admin/users") {
     if (currentRole?.role !== "owner") return json({error:"forbidden"},403);
     const rows = await env.DB.prepare("SELECT u.id,u.name,u.email,u.role,u.vps_entitled,COALESCE(a.enabled,0) AS app_access_enabled,t.status AS ea_status,t.last_heartbeat,t.ea_version,COALESCE(t.trade_entries_today,0) AS trade_entries_today,COALESCE(t.trade_counter_reset_epoch,0) AS trade_counter_reset_epoch,COALESCE(t.trade_counter_reset_ack_epoch,0) AS trade_counter_reset_ack_epoch,COALESCE(r.max_daily_entries_account,0) AS max_daily_entries_account FROM user u LEFT JOIN app_access_entitlements a ON a.user_id=u.id LEFT JOIN trading_accounts t ON t.user_id=u.id LEFT JOIN robot_settings r ON r.user_id=u.id ORDER BY u.createdAt DESC LIMIT 100").all();
