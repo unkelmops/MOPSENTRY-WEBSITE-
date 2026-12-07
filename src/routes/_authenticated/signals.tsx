@@ -354,7 +354,7 @@ function Signals() {
   ];
 
   return (
-    <div className="relative mx-auto max-w-6xl space-y-5 pb-6 font-sans">
+    <div className="relative mx-auto max-w-6xl space-y-5 pb-6 font-sans" style={{ fontFamily: "Avenir Next, Inter, ui-sans-serif, system-ui, sans-serif" }}>
       <div className="pointer-events-none absolute -top-20 left-1/3 h-64 w-64 rounded-full bg-cyan-500/10 blur-[100px]" />
       <div className="pointer-events-none absolute right-0 top-72 h-72 w-72 rounded-full bg-violet-500/[0.07] blur-[110px]" />
 
