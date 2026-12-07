@@ -412,22 +412,27 @@ function Control() {
 
       </>}
 
-      {activePanel === "risk" && <Section title="Risk & execution" value={`NaN lots · undefined active cap`} icon={Gauge} accent="blue">
+      {activePanel === "risk" && <Section title="Risk & execution" value={`${Number(s.risk_percent).toFixed(2)}% setup risk · ${s.max_trades === 0 ? "no active cap" : `${s.max_trades} max trades`}`} icon={Gauge} accent="blue">
+        <div className="mb-3 max-w-sm rounded-xl border border-sky-300/15 bg-sky-400/[0.04] p-3">
+          <label className="text-xs font-semibold">Setup Risk (%)
+            <input type="number" min={0.01} max={100} step={0.01} value={s.risk_percent} onChange={(e) => setS({ ...s, risk_percent: Number(e.target.value) })} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2 text-sm" />
+          </label>
+          <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">Maximum combined stop-loss risk for this symbol setup. MOPSENTRY sizes each order from its own entry-to-stop distance and checks existing plus proposed orders before placing any.</p>
+        </div>
         <div className="grid gap-3 md:grid-cols-2">
-          <SliderPanel title="Lot size" value={Number(s.lot_size).toFixed(2)} suffix="LOTS" min={0.01} max={1} step={0.01} current={Number(s.lot_size)} onChange={(v) => setS({ ...s, lot_size: v })} />
           <SliderPanel title="Maximum active trades" value={String(s.max_trades)} suffix="POSITIONS + PENDING ORDERS · 0 = NO LIMIT" min={0} max={500} step={1} current={s.max_trades} onChange={(v) => setS({ ...s, max_trades: v })} />
           <SliderPanel title="Maximum daily entries" value={String(s.max_daily_entries_account)} suffix="ACCOUNT-WIDE · 0 = NO LIMIT" min={0} max={500} step={1} current={s.max_daily_entries_account} onChange={(v) => setS({ ...s, max_daily_entries_account: v })} />
-          <SliderPanel title="Stop-loss range" value={`NaN%`} suffix="OF SWING RANGE · TREND / SCALPER" min={1} max={50} step={0.5} current={Number(s.stop_loss_range_percent)} onChange={(v) => setS({ ...s, stop_loss_range_percent: v })} />
+          <SliderPanel title="Stop-loss range" value={`${Number(s.stop_loss_range_percent).toFixed(1)}%`} suffix="OF SWING RANGE · TREND / SCALPER" min={1} max={50} step={0.5} current={Number(s.stop_loss_range_percent)} onChange={(v) => setS({ ...s, stop_loss_range_percent: v })} />
         </div>
         <div className="mt-4 max-w-xs">
           <label className="text-xs font-semibold">EA check-in interval · seconds
             <input type="number" min={5} max={30} value={s.coordinator_poll_seconds} onChange={(e) => setS({...s,coordinator_poll_seconds:Number(e.target.value)})} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2 text-sm"/>
           </label>
         </div>
-        <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">Maximum active trades and daily entries apply across the broker account. A value of zero removes that limit. Lot size is the EA's fixed order volume; risk percentage is not an EA v1.93 execution input.</p>
+        <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">Maximum active trades and daily entries apply across the broker account. A value of zero removes that limit. Setup Risk (%) is the combined loss budget for the setup; the EA calculates the lot size separately for every order.</p>
       </Section>}
 
-      {activePanel === "protection" && <Section title="Break-even protection" value={s.break_even_enabled ? `ON · NaN points` : "OFF"} icon={ShieldCheck} accent="emerald">
+      {activePanel === "protection" && <Section title="Break-even protection" value={s.break_even_enabled ? `ON · ${Number(s.breakeven_trigger_points).toFixed(0)} points` : "OFF"} icon={ShieldCheck} accent="emerald">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300/15 bg-emerald-400/[0.045] p-3">
           <div className="flex items-center gap-3">
             <div className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-400/10 text-emerald-300"><ShieldCheck className="h-5 w-5" /></div>
