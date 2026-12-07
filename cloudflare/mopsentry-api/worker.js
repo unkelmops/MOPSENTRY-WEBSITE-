@@ -452,8 +452,8 @@ async function handleCheckin(request, env) {
       ? "UPDATE robot_commands SET status = 'confirmed', confirmed_at = ? WHERE id = ? AND user_id = ? AND status IN ('pending','delivered') RETURNING command"
       : "UPDATE robot_commands SET status = 'failed' WHERE id = ? AND user_id = ? AND status IN ('pending','delivered') RETURNING command";
     const result = ack.status === "confirmed"
-      ? await db.prepare(patch).bind(now, ack.id, account.user_id).all()
-      : await db.prepare(patch).bind(ack.id, account.user_id).all();
+      ? await db.prepare(patch).bind(now, ack.id, account.account_user_id).all()
+      : await db.prepare(patch).bind(ack.id, account.account_user_id).all();
     if (!result.success) return json({ ok: false, error: "acknowledgement_failed" }, 500);
     const changed = result.results?.[0];
     if (changed?.command) {
