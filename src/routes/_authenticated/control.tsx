@@ -122,7 +122,7 @@ function Control() {
     s.bias_ma_type !== savedSettings.bias_ma_type ||
     s.scalper_strict_bias !== savedSettings.scalper_strict_bias ||
     s.maintenance_mode !== savedSettings.maintenance_mode ||
-    Number(s.stop_loss_range_percent) !== Number(savedSettings.stop_loss_range_percent) ||
+    s.automated_stop_loss !== savedSettings.automated_stop_loss ||\n    Number(s.stop_loss_points) !== Number(savedSettings.stop_loss_points) ||
     s.max_daily_entries_account !== savedSettings.max_daily_entries_account ||
     s.coordinator_poll_seconds !== savedSettings.coordinator_poll_seconds ||
     Number(s.breakeven_trigger_points) !== Number(savedSettings.breakeven_trigger_points) ||
@@ -174,7 +174,7 @@ function Control() {
         bias_ma_type: s.bias_ma_type,
         scalper_strict_bias: s.scalper_strict_bias,
         maintenance_mode: s.maintenance_mode,
-        stop_loss_range_percent: s.stop_loss_range_percent,
+        automated_stop_loss: s.automated_stop_loss,\n        stop_loss_points: s.stop_loss_points,
         max_daily_entries_account: s.max_daily_entries_account,
         coordinator_poll_seconds: s.coordinator_poll_seconds,
         breakeven_trigger_points: s.breakeven_trigger_points,
@@ -432,7 +432,15 @@ function Control() {
         <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">Maximum active trades and daily entries apply across the broker account. A value of zero removes that limit. Setup Risk (%) is the combined loss budget for the setup; the EA calculates the lot size separately for every order.</p>
       </Section>}
 
-      {activePanel === "protection" && <Section title="Break-even protection" value={s.break_even_enabled ? `ON · ${Number(s.breakeven_trigger_points).toFixed(0)} points` : "OFF"} icon={ShieldCheck} accent="emerald">
+      {activePanel === "protection" && <>
+      <Section title="Automated stop loss" value={s.automated_stop_loss ? `ON · 1:3 RISK/REWARD` : "OFF · MANUAL SL / TP"} icon={ShieldCheck} accent="cyan">
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-cyan-300/15 bg-cyan-400/[0.045] p-3">
+          <div><p className="text-xs font-bold">Automated Stop Loss</p><p className="mt-0.5 text-[10px] text-muted-foreground">When enabled, MOPSENTRY sets your stop loss and take profit at 3 times the stop distance.</p></div>
+          <Switch checked={s.automated_stop_loss} onCheckedChange={(enabled) => setS({ ...s, automated_stop_loss: enabled })} />
+        </div>
+        {s.automated_stop_loss ? <div className="mt-4"><SliderPanel title="Stop-loss distance" value={String(s.stop_loss_points)} suffix="MT5 POINTS · TAKE PROFIT = 3R" min={10} max={10000} step={10} current={Number(s.stop_loss_points)} onChange={(v) => setS({...s,stop_loss_points:v})}/><p className="mt-2 text-[10px] text-muted-foreground">This distance is applied to Trend, Scalper and NY Open entries. It is configured here, not in MT5 inputs.</p></div> : <p className="mt-3 text-[10px] leading-relaxed text-amber-200">Manual mode: the EA will submit new trades without an SL or TP and will not move existing stops. You must manage both manually in MT5.</p>}
+      </Section>
+            {activePanel === "protection" && <Section title="Break-even protection" value={s.break_even_enabled ? `ON · ${Number(s.breakeven_trigger_points).toFixed(0)} points` : "OFF"} icon={ShieldCheck} accent="emerald">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300/15 bg-emerald-400/[0.045] p-3">
           <div className="flex items-center gap-3">
             <div className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-400/10 text-emerald-300"><ShieldCheck className="h-5 w-5" /></div>
