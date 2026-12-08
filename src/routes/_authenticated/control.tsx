@@ -122,7 +122,8 @@ function Control() {
     s.bias_ma_type !== savedSettings.bias_ma_type ||
     s.scalper_strict_bias !== savedSettings.scalper_strict_bias ||
     s.maintenance_mode !== savedSettings.maintenance_mode ||
-    s.automated_stop_loss !== savedSettings.automated_stop_loss ||\n    Number(s.stop_loss_points) !== Number(savedSettings.stop_loss_points) ||
+    s.automated_stop_loss !== savedSettings.automated_stop_loss ||
+    Number(s.stop_loss_points) !== Number(savedSettings.stop_loss_points) ||
     s.max_daily_entries_account !== savedSettings.max_daily_entries_account ||
     s.coordinator_poll_seconds !== savedSettings.coordinator_poll_seconds ||
     Number(s.breakeven_trigger_points) !== Number(savedSettings.breakeven_trigger_points) ||
@@ -174,7 +175,8 @@ function Control() {
         bias_ma_type: s.bias_ma_type,
         scalper_strict_bias: s.scalper_strict_bias,
         maintenance_mode: s.maintenance_mode,
-        automated_stop_loss: s.automated_stop_loss,\n        stop_loss_points: s.stop_loss_points,
+        automated_stop_loss: s.automated_stop_loss,
+        stop_loss_points: s.stop_loss_points,
         max_daily_entries_account: s.max_daily_entries_account,
         coordinator_poll_seconds: s.coordinator_poll_seconds,
         breakeven_trigger_points: s.breakeven_trigger_points,
