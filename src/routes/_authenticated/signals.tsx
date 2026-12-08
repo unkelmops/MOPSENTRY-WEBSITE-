@@ -75,6 +75,53 @@ function SignalSummary({ direction }: { direction: UsdDirection }) {
   );
 }
 
+function getForexSignalRows(direction: UsdDirection) {
+  if (direction === "unavailable" || direction === "neutral") return [];
+  const usdStrong = direction === "bullish";
+  return [
+    { symbol: "USD/CHF", action: usdStrong ? "BUY" : "SELL", reason: "USD is the base currency." },
+    { symbol: "EUR/USD", action: usdStrong ? "SELL" : "BUY", reason: "USD is the quote currency." },
+    { symbol: "GBP/USD", action: usdStrong ? "SELL" : "BUY", reason: "USD is the quote currency." },
+    { symbol: "USD/JPY", action: usdStrong ? "BUY" : "SELL", reason: "USD is the base currency." },
+    { symbol: "AUD/USD", action: usdStrong ? "SELL" : "BUY", reason: "USD is the quote currency." },
+    { symbol: "XAUUSD", action: usdStrong ? "SELL" : "BUY", reason: "Gold often moves inversely to USD." },
+  ] as const;
+}
+
+function PremiumForexSignal({ direction }: { direction: UsdDirection }) {
+  const rows = getForexSignalRows(direction);
+  if (!rows.length) {
+    return (
+      <div className="mt-3 rounded-xl border border-amber-400/20 bg-amber-400/[0.06] p-3">
+        <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-amber-300">Premium signal</p>
+        <p className="mt-1 text-sm font-semibold text-foreground">WAIT · NO CLEAR DIRECTION</p>
+        <p className="mt-1 text-[11px] text-muted-foreground">Previous and forecast figures do not provide a reliable directional signal for this release.</p>
+      </div>
+    );
+  }
+  return (
+    <div className="mt-3 rounded-xl border border-cyan-400/25 bg-gradient-to-br from-[#0c1723] via-[#080d14] to-[#05070b] p-3">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-cyan-300">Premium · Pre-event trade signals</p>
+          <p className="mt-1 text-[11px] text-slate-400">Based on the forecast compared with the previous figure</p>
+        </div>
+        <span className="rounded-md bg-cyan-300/10 px-2 py-1 text-[9px] font-bold text-cyan-200">USD {direction === "bullish" ? "BULLISH" : "BEARISH"}</span>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {rows.map((row) => (
+          <div key={row.symbol} className="rounded-lg border border-white/10 bg-white/[0.035] p-2.5">
+            <p className="text-xs font-bold text-slate-100">{row.symbol}</p>
+            <p className={`mt-1 text-sm font-black ${row.action === "BUY" ? "text-emerald-400" : "text-rose-400"}`}>{row.action}</p>
+            <p className="mt-0.5 text-[9px] leading-relaxed text-slate-500">{row.reason}</p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2 text-[10px] leading-relaxed text-slate-500">Directional bias only — confirm with price action before entry. No entry price, stop loss or take profit is generated.</p>
+    </div>
+  );
+}
+
 function getEventGroup(title: string) {
   const value = title.toLowerCase();
   if (/consumer price index|\bcpi\b/.test(value)) return "CPI";
@@ -334,9 +381,8 @@ function FundamentalEvents() {
                           <div className="grid gap-2 sm:grid-cols-2">
                             <div className="rounded-lg bg-muted/50 p-2.5"><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">What it measures</p><p className="mt-1 text-xs leading-relaxed">{insight.tracks}</p></div>
                             <div className="rounded-lg bg-muted/50 p-2.5"><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">What can move it</p><p className="mt-1 text-xs leading-relaxed">{insight.drivers}</p></div>
-                            <div className="rounded-lg bg-muted/50 p-2.5"><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">What to watch</p><p className="mt-1 text-xs leading-relaxed">{insight.watch}</p></div>
-                            <div className="rounded-lg bg-muted/50 p-2.5"><p className="text-[10px] font-bold uppercase tracking-wide text-muted-foreground">Gold connection</p><p className="mt-1 text-xs leading-relaxed">{insight.gold}</p></div>
                           </div>
+                          {eventView === "upcoming" ? <PremiumForexSignal direction={classifyEvent(event, archived).direction} /> : null}
                         </div>
                       ) : (
                         <div className="mt-3 flex items-center gap-3 rounded-xl border border-primary/20 bg-primary/[0.04] p-3">
