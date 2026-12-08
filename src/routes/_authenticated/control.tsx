@@ -419,6 +419,12 @@ function Control() {
           </label>
           <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">Maximum combined stop-loss risk for this symbol setup. MOPSENTRY sizes each order from its own entry-to-stop distance and checks existing plus proposed orders before placing any.</p>
         </div>
+        <div className="mb-3 max-w-sm rounded-xl border border-sky-300/15 bg-sky-400/[0.04] p-3">
+          <label className="text-xs font-semibold">Fixed lot size per entry
+            <input type="number" min={0.01} max={100} step={0.01} value={s.lot_size} onChange={(e) => setS({ ...s, lot_size: Number(e.target.value) })} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2 text-sm" />
+          </label>
+          <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">The EA uses this volume for each new entry, adjusted to the broker's minimum, maximum and lot step.</p>
+        </div>
         <div className="grid gap-3 md:grid-cols-2">
           <SliderPanel title="Maximum active trades" value={String(s.max_trades)} suffix="POSITIONS + PENDING ORDERS · 0 = NO LIMIT" min={0} max={500} step={1} current={s.max_trades} onChange={(v) => setS({ ...s, max_trades: v })} />
           <SliderPanel title="Maximum daily entries" value={String(s.max_daily_entries_account)} suffix="ACCOUNT-WIDE · 0 = NO LIMIT" min={0} max={500} step={1} current={s.max_daily_entries_account} onChange={(v) => setS({ ...s, max_daily_entries_account: v })} />
