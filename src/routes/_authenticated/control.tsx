@@ -452,7 +452,7 @@ function Control() {
           <SliderPanel title="Trigger distance" value={String(s.breakeven_trigger_points)} suffix="POINTS IN PROFIT" min={0} max={3000} step={10} current={Number(s.breakeven_trigger_points)} onChange={(v) => setS({...s,breakeven_trigger_points:v})}/>
           <SliderPanel title="Lock-in distance" value={String(s.breakeven_lock_in_points)} suffix="POINTS BEYOND ENTRY" min={0} max={500} step={5} current={Number(s.breakeven_lock_in_points)} onChange={(v) => setS({...s,breakeven_lock_in_points:v})}/>
         </div>}
-      </Section>}
+      </Section></>}
 
       {activePanel === "instruments" && <div className="grid items-stretch gap-3 lg:grid-cols-[1.25fr_.75fr]">
         <Section title="Trading instruments" value={`${s.pairs.length} selected`} icon={Target} accent="cyan">
