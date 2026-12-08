@@ -175,8 +175,8 @@ async function persistRobotSettings(db, userId, patch, allowRun = true) {
   const entries = Object.entries(ROBOT_SETTING_COLUMNS).filter(([key]) => Object.hasOwn(patch, key));
   if (!entries.length) return { error: "empty_settings", status: 400 };
   const frames = ["M1", "M5", "M15", "M30", "H1", "H4", "D1"];
-  const bools = ["is_running", "maintenance_mode", "alerts_enabled", "break_even_enabled", "scalper_strict_bias"];
-  const numbers = ["lot_size", "risk_percent", "break_even_trigger", "breakeven_trigger_points", "breakeven_lock_in_points", "stop_loss_range_percent", "ny_open_stop_loss_points", "ny_open_take_profit_points", "ny_open_basket_target", "ny_open_daily_loss_limit"];
+  const bools = ["is_running", "maintenance_mode", "alerts_enabled", "break_even_enabled", "scalper_strict_bias", "automated_stop_loss"];
+  const numbers = ["lot_size", "risk_percent", "break_even_trigger", "breakeven_trigger_points", "breakeven_lock_in_points", "stop_loss_points", "ny_open_stop_loss_points", "ny_open_take_profit_points", "ny_open_basket_target", "ny_open_daily_loss_limit"];
   const integers = ["max_trades", "max_daily_entries_account", "coordinator_poll_seconds", "ny_open_entry_offset_minutes", "ny_open_range_minutes", "ny_open_max_entries", "ny_open_entry_window_minutes"];
   for (const [key] of entries) {
     const value = patch[key];
@@ -188,7 +188,7 @@ async function persistRobotSettings(db, userId, patch, allowRun = true) {
   if (patch.max_daily_entries_account !== undefined && (Number(patch.max_daily_entries_account) < 0 || Number(patch.max_daily_entries_account) > 500)) return { error: "invalid_max_daily_entries_account", status: 400 };
   if (patch.lot_size !== undefined && Number(patch.lot_size) <= 0) return { error: "invalid_lot_size", status: 400 };
   if (patch.risk_percent !== undefined && (Number(patch.risk_percent) < 0.01 || Number(patch.risk_percent) > 100)) return { error: "invalid_risk_percent", status: 400 };
-  if (patch.stop_loss_range_percent !== undefined && (Number(patch.stop_loss_range_percent) <= 0 || Number(patch.stop_loss_range_percent) > 100)) return { error: "invalid_stop_loss_range_percent", status: 400 };
+  if (patch.stop_loss_points !== undefined && (Number(patch.stop_loss_points) < 1 || Number(patch.stop_loss_points) > 10000000)) return { error: "invalid_stop_loss_points", status: 400 };
   if (patch.coordinator_poll_seconds !== undefined && (Number(patch.coordinator_poll_seconds) < 5 || Number(patch.coordinator_poll_seconds) > 30)) return { error: "invalid_coordinator_poll_seconds", status: 400 };
   if (patch.strategy !== undefined && !["trend", "scalper", "grid", "ny_open"].includes(patch.strategy)) return { error: "invalid_strategy", status: 400 };
   if (patch.timeframe !== undefined && !frames.includes(patch.timeframe)) return { error: "invalid_timeframe", status: 400 };
