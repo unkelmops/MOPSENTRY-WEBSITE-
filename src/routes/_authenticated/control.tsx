@@ -51,8 +51,8 @@ const strategies: Array<{ id: RobotSettings["strategy"]; label: string; descript
   {
     id: "trend",
     label: "Trend",
-    description: "Fibonacci retracement entries with trend filtering and candle-close confirmation.",
-    detail: "Waits for the signal candle to close in the intended direction.",
+    description: "Immediate Fibonacci OTE entries with trend filtering. Entries are only executed inside the 61.8%–79% OTE zone.",
+    detail: "Immediate execution when a valid direction and OTE entry are present; no candle-close wait.",
     orderComment: "MOPSENTRY - TREND",
     icon: Activity,
     tone: "cyan",
@@ -60,8 +60,8 @@ const strategies: Array<{ id: RobotSettings["strategy"]; label: string; descript
   {
     id: "scalper",
     label: "Scalper",
-    description: "A faster Fibonacci-based setup designed for more responsive entries.",
-    detail: "Does not wait for an additional candle-close confirmation.",
+    description: "More responsive Fibonacci OTE entries, evaluated continuously for valid opportunities.",
+    detail: "Evaluates on every tick; entries remain strictly inside the 61.8%–79% OTE zone and respect trade limits.",
     orderComment: "MOPSENTRY - SCALPER",
     icon: Waves,
     tone: "violet",
