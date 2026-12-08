@@ -103,7 +103,7 @@ export default function ControlsScreen() {
   <View style={styles.panelTabs}>{PANELS.map(p=>chip(p,panel===p,()=>setPanel(p)))}</View>
   {panel==="SETUP"?<>
    <View style={styles.card}><Text style={styles.sectionTitle}>STRATEGY ENGINE</Text><View style={styles.wrap}>{chip("TREND",s.strategy==="trend",()=>set({strategy:"trend"}))}{chip("SCALPER",s.strategy==="scalp"||s.strategy==="scalper",()=>set({strategy:"scalper"}))}{chip("NY OPEN",s.strategy==="ny_open"||s.strategy==="grid",()=>set({strategy:"ny_open"}))}</View>
-    <Text style={styles.body}>{s.strategy==="trend"?"Fibonacci retracement entries with trend filtering and candle-close confirmation.":s.strategy==="scalp"||s.strategy==="scalper"?"Faster Fibonacci-based entries without waiting for candle-close confirmation.":"New York cash-open volatility strategy with opening-range breakout confirmation."}</Text>
+    <Text style={styles.body}>{s.strategy==="trend"?"Immediate Fibonacci OTE entries with trend filtering, restricted to the 61.8%-79% zone.":s.strategy==="scalp"||s.strategy==="scalper"?"Immediate Fibonacci OTE entries, evaluated continuously while remaining inside the 61.8%-79% zone.":"New York cash-open volatility strategy with opening-range breakout confirmation."}</Text>
    </View>
    <View style={styles.card}><Text style={styles.sectionTitle}>TIMEFRAME MATRIX</Text><Text style={styles.label}>HIGHER TIMEFRAME · TREND FILTER</Text><View style={styles.wrap}>{HIGHER_TIMEFRAMES.map(t=>chip(t,s.higher_timeframe===t,()=>set({higher_timeframe:t})))}</View><Text style={styles.label}>REQUESTED / ENTRY TIMEFRAME</Text><View style={styles.wrap}>{TIMEFRAMES.map(t=>chip(t,s.timeframe===t,()=>set({timeframe:t})))}</View></View>
    
