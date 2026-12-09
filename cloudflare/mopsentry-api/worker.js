@@ -109,7 +109,7 @@ function settingsPayload(row) {
     scalper_strict_bias: s.scalper_strict_bias === undefined ? true : Number(s.scalper_strict_bias) === 1,
     lot_size: finite(s.lot_size) ?? 0.10,
     risk_percent: finite(s.risk_percent) ?? 1.0,
-    max_trades: Number.isInteger(Number(s.max_trades)) ? Number(s.max_trades) : 5,
+    max_trades: 0, // No account-wide active-trade cap; per-symbol limits remain in the EA.
     max_daily_entries_account: 0, // Account-wide daily entry cap is disabled.
     automated_stop_loss: s.automated_stop_loss === undefined ? true : Number(s.automated_stop_loss) === 1,
     stop_loss_points: finite(s.stop_loss_points) ?? 300,
