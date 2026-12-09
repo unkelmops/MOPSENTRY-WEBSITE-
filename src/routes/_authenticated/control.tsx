@@ -133,6 +133,7 @@ function Control() {
     Number(s.break_even_trigger) !== Number(savedSettings.break_even_trigger) ||
     Number(s.lot_size) !== Number(savedSettings.lot_size) ||
     Number(s.risk_percent) !== Number(savedSettings.risk_percent) ||
+    Number(s.max_trades) !== Number(savedSettings.max_trades) ||
     s.ny_open_entry_method !== savedSettings.ny_open_entry_method ||
     s.ny_open_entry_offset_minutes !== savedSettings.ny_open_entry_offset_minutes ||
     s.ny_open_direction_filter !== savedSettings.ny_open_direction_filter ||
@@ -182,7 +183,7 @@ function Control() {
         breakeven_lock_in_points: s.breakeven_lock_in_points,
         lot_size: s.lot_size,
         risk_percent: s.risk_percent,
-        max_trades: 0,
+        max_trades: s.max_trades,
         pairs: s.pairs,
         alerts_enabled: s.alerts_enabled,
         break_even_enabled: s.break_even_enabled,
@@ -429,6 +430,12 @@ function Control() {
             <input type="number" min={0.01} max={100} step={0.01} value={s.lot_size} onChange={(e) => setS({ ...s, lot_size: Number(e.target.value) })} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2 text-sm" />
           </label>
           <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">This is the requested volume per entry. The EA may reduce it to stay within your combined Setup Risk budget and applies the broker's lot step.</p>
+        </div>
+        <div className="mb-3 max-w-sm rounded-xl border border-sky-300/15 bg-sky-400/[0.04] p-3">
+          <label className="text-xs font-semibold">Positions inside OTE zone
+            <input type="number" min={1} max={10} step={1} value={s.max_trades} onChange={(e) => setS({ ...s, max_trades: Math.max(1, Math.min(10, Math.round(Number(e.target.value) || 1))) })} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2 text-sm" />
+          </label>
+          <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">Choose 1–10 entries per symbol. The EA spaces Fibonacci entries evenly inside the 61.8%–79% OTE zone. This is not an account-wide trade cap.</p>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
         </div>
