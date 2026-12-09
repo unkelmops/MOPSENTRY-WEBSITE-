@@ -437,7 +437,7 @@ function Control() {
             <input type="number" min={5} max={30} value={s.coordinator_poll_seconds} onChange={(e) => setS({...s,coordinator_poll_seconds:Number(e.target.value)})} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2 text-sm"/>
           </label>
         </div>
-        <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">There is no account-wide active-trade cap or daily entry cap. The EA manages trade capacity independently for each symbol according to the selected strategy. Setup Risk (%) is the combined loss budget for the setup; the EA calculates the lot size separately for every order.</p>
+        <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">There is no account-wide active-trade cap or daily entry cap. The EA allows up to 3 MOPSENTRY positions or pending orders per symbol, with no account-wide active-trade cap. Setup Risk (%) is the combined loss budget for the setup; the EA calculates the lot size separately for every order.</p>
       </Section>}
 
       {activePanel === "protection" && <>
