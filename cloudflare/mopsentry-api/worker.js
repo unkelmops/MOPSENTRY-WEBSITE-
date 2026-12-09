@@ -110,7 +110,7 @@ function settingsPayload(row) {
     lot_size: finite(s.lot_size) ?? 0.10,
     risk_percent: finite(s.risk_percent) ?? 1.0,
     max_trades: Number.isInteger(Number(s.max_trades)) ? Number(s.max_trades) : 5,
-    max_daily_entries_account: Number.isInteger(Number(s.max_daily_entries_account)) ? Number(s.max_daily_entries_account) : 5,
+    max_daily_entries_account: 0, // Account-wide daily entry cap is disabled.
     automated_stop_loss: s.automated_stop_loss === undefined ? true : Number(s.automated_stop_loss) === 1,\n    stop_loss_points: finite(s.stop_loss_points) ?? 300,
     coordinator_poll_seconds: Number.isInteger(Number(s.coordinator_poll_seconds)) ? Number(s.coordinator_poll_seconds) : 10,
     pairs: parsePairs(s.pairs),
