@@ -133,7 +133,6 @@ function Control() {
     Number(s.break_even_trigger) !== Number(savedSettings.break_even_trigger) ||
     Number(s.lot_size) !== Number(savedSettings.lot_size) ||
     Number(s.risk_percent) !== Number(savedSettings.risk_percent) ||
-    s.max_trades !== savedSettings.max_trades ||
     s.ny_open_entry_method !== savedSettings.ny_open_entry_method ||
     s.ny_open_entry_offset_minutes !== savedSettings.ny_open_entry_offset_minutes ||
     s.ny_open_direction_filter !== savedSettings.ny_open_direction_filter ||
@@ -183,7 +182,7 @@ function Control() {
         breakeven_lock_in_points: s.breakeven_lock_in_points,
         lot_size: s.lot_size,
         risk_percent: s.risk_percent,
-        max_trades: s.max_trades,
+        max_trades: 0,
         pairs: s.pairs,
         alerts_enabled: s.alerts_enabled,
         break_even_enabled: s.break_even_enabled,
@@ -418,7 +417,7 @@ function Control() {
 
       </>}
 
-      {activePanel === "risk" && <Section title="Risk & execution" value={`${Number(s.risk_percent).toFixed(2)}% setup risk · ${s.max_trades === 0 ? "no active cap" : `${s.max_trades} max trades`}`} icon={Gauge} accent="blue">
+      {activePanel === "risk" && <Section title="Risk & execution" value={`${Number(s.risk_percent).toFixed(2)}% setup risk` } icon={Gauge} accent="blue">
         <div className="mb-3 max-w-sm rounded-xl border border-sky-300/15 bg-sky-400/[0.04] p-3">
           <label className="text-xs font-semibold">Setup Risk (%)
             <input type="number" min={0.01} max={100} step={0.01} value={s.risk_percent} onChange={(e) => setS({ ...s, risk_percent: Number(e.target.value) })} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2 text-sm" />
@@ -432,14 +431,13 @@ function Control() {
           <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">This is the requested volume per entry. The EA may reduce it to stay within your combined Setup Risk budget and applies the broker's lot step.</p>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
-          <SliderPanel title="Maximum active trades" value={String(s.max_trades)} suffix="POSITIONS + PENDING ORDERS · 0 = NO LIMIT" min={0} max={500} step={1} current={s.max_trades} onChange={(v) => setS({ ...s, max_trades: v })} />
         </div>
         <div className="mt-4 max-w-xs">
           <label className="text-xs font-semibold">EA check-in interval · seconds
             <input type="number" min={5} max={30} value={s.coordinator_poll_seconds} onChange={(e) => setS({...s,coordinator_poll_seconds:Number(e.target.value)})} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2 text-sm"/>
           </label>
         </div>
-        <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">Maximum active trades applies across the broker account. There is no account-wide daily entry cap. Setup Risk (%) is the combined loss budget for the setup; the EA calculates the lot size separately for every order.</p>
+        <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">There is no account-wide active-trade cap or daily entry cap. The EA manages trade capacity independently for each symbol according to the selected strategy. Setup Risk (%) is the combined loss budget for the setup; the EA calculates the lot size separately for every order.</p>
       </Section>}
 
       {activePanel === "protection" && <>
