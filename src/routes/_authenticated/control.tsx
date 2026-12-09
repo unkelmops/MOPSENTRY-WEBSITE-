@@ -126,7 +126,6 @@ function Control() {
     s.maintenance_mode !== savedSettings.maintenance_mode ||
     s.automated_stop_loss !== savedSettings.automated_stop_loss ||
     Number(s.stop_loss_points) !== Number(savedSettings.stop_loss_points) ||
-    s.max_daily_entries_account !== savedSettings.max_daily_entries_account ||
     s.coordinator_poll_seconds !== savedSettings.coordinator_poll_seconds ||
     Number(s.breakeven_trigger_points) !== Number(savedSettings.breakeven_trigger_points) ||
     Number(s.breakeven_lock_in_points) !== Number(savedSettings.breakeven_lock_in_points) ||
@@ -179,7 +178,6 @@ function Control() {
         maintenance_mode: s.maintenance_mode,
         automated_stop_loss: s.automated_stop_loss,
         stop_loss_points: s.stop_loss_points,
-        max_daily_entries_account: s.max_daily_entries_account,
         coordinator_poll_seconds: s.coordinator_poll_seconds,
         breakeven_trigger_points: s.breakeven_trigger_points,
         breakeven_lock_in_points: s.breakeven_lock_in_points,
@@ -435,14 +433,13 @@ function Control() {
         </div>
         <div className="grid gap-3 md:grid-cols-2">
           <SliderPanel title="Maximum active trades" value={String(s.max_trades)} suffix="POSITIONS + PENDING ORDERS · 0 = NO LIMIT" min={0} max={500} step={1} current={s.max_trades} onChange={(v) => setS({ ...s, max_trades: v })} />
-          <SliderPanel title="Maximum daily entries" value={String(s.max_daily_entries_account)} suffix="ACCOUNT-WIDE · 0 = NO LIMIT" min={0} max={500} step={1} current={s.max_daily_entries_account} onChange={(v) => setS({ ...s, max_daily_entries_account: v })} />
         </div>
         <div className="mt-4 max-w-xs">
           <label className="text-xs font-semibold">EA check-in interval · seconds
             <input type="number" min={5} max={30} value={s.coordinator_poll_seconds} onChange={(e) => setS({...s,coordinator_poll_seconds:Number(e.target.value)})} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2 text-sm"/>
           </label>
         </div>
-        <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">Maximum active trades and daily entries apply across the broker account. A value of zero removes that limit. Setup Risk (%) is the combined loss budget for the setup; the EA calculates the lot size separately for every order.</p>
+        <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">Maximum active trades applies across the broker account. There is no account-wide daily entry cap. Setup Risk (%) is the combined loss budget for the setup; the EA calculates the lot size separately for every order.</p>
       </Section>}
 
       {activePanel === "protection" && <>
