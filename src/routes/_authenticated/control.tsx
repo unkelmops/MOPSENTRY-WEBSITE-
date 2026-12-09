@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { igniteApp } from "@/lib/ignite";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import {
   Activity, Bell, Check, ChevronRight, Cpu, Gauge, Layers3, Power,
   Radio, Save, ShieldCheck, SlidersHorizontal, Sparkles, Target, Waves,
@@ -88,6 +88,8 @@ function Control() {
   const [s, setS] = useState<RobotSettings>(data);
   const [savedSettings, setSavedSettings] = useState<RobotSettings>(data);
   const [activePanel, setActivePanel] = useState<"setup" | "risk" | "protection" | "instruments" | "activity">("setup");
+  const robotTabsRef = useRef<HTMLDivElement>(null);
+  const scrollToRobotTabs = () => robotTabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   const { data: activityRows = [] } = useQuery({
     queryKey: ["mopsentry-activity-log"],
     queryFn: async () => {
@@ -233,6 +235,10 @@ function Control() {
           <Metric icon={Gauge} label="Entry TF" value={s.timeframe} />
           <Metric icon={Radio} label="HTF bias" value={s.higher_timeframe} />
         </div>
+        <button type="button" onClick={scrollToRobotTabs}
+          className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-cyan-300/25 bg-cyan-300/[0.07] px-4 py-2.5 text-[11px] font-bold uppercase tracking-[.16em] text-cyan-100 shadow-[0_0_22px_-14px_rgba(34,211,238,.9)] transition-all hover:border-cyan-300/50 hover:bg-cyan-300/[0.13] hover:text-white sm:w-auto">
+          <SlidersHorizontal className="h-4 w-4" /> Robot controls <ChevronRight className="h-3.5 w-3.5" />
+        </button>
       </header>
 
       <section className={cn(
@@ -282,7 +288,7 @@ function Control() {
         )}
       </section>
 
-      <div className="flex gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-black/20 p-1.5 sm:grid sm:grid-cols-5">
+      <div ref={robotTabsRef} id="robot-control-tabs" className="scroll-mt-24 flex gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-black/20 p-1.5 sm:grid sm:grid-cols-5">
         {([["setup", "Setup"], ["risk", "Risk"], ["protection", "Protection"], ["instruments", "Pairs"], ["activity", "Activity"]] as const).map(([key, label]) => (
           <button key={key} type="button" onClick={() => setActivePanel(key)} aria-pressed={activePanel === key}
             className={cn("min-h-10 flex-1 whitespace-nowrap rounded-xl px-3 text-[11px] font-bold transition-colors", activePanel === key ? "bg-sky-400/15 text-sky-200 shadow-[0_0_18px_-10px_rgba(34,211,238,.8)]" : "text-muted-foreground hover:bg-white/5 hover:text-foreground")}>{label}</button>
