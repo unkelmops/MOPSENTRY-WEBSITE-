@@ -59,7 +59,7 @@ const RULES: IndicatorRule[] = [
 export function parseEconomicValue(raw: string | null | undefined): number | null {
   if (!raw || !raw.trim()) return null;
   const normalized = raw.trim().replace(/,/g, "").replace(/[$€£%\\s]/g, "");
-  const match = normalized.match(/^(-?\\d+(?:\\.\\d+)?)([KMB])?$/i);
+  const match = normalized.match(/^([+-]?\\d+(?:\\.\\d+)?)([KMB])?$/i);
   if (!match) return null;
   const amount = Number(match[1]);
   const suffix = match[2]?.toUpperCase();
