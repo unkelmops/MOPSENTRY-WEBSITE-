@@ -148,7 +148,11 @@ function Dashboard() {
             </span>
           </span>
         </Link>
-      )}<section className="relative isolate overflow-hidden rounded-[26px] border border-cyan-300/20 bg-[#071321] shadow-[0_24px_70px_-34px_rgba(14,165,233,.7)]">
+      )}
+      <Link to="/event-trading" className="flex items-center justify-between gap-4 rounded-xl border border-cyan-300/25 bg-[#071321] p-4 text-sm shadow-[0_12px_36px_-24px_rgba(34,211,238,.6)] hover:border-cyan-200/50">
+        <span><span className="block font-bold text-cyan-100">Event Trading</span><span className="mt-1 block text-xs text-slate-400">Configure a separate forecast-led event strategy without changing Trend, Scalper or NY Open.</span></span>
+        <span className="shrink-0 text-xs font-black text-cyan-200">CONFIGURE →</span>
+      </Link><section className="relative isolate overflow-hidden rounded-[26px] border border-cyan-300/20 bg-[#071321] shadow-[0_24px_70px_-34px_rgba(14,165,233,.7)]">
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_85%_0%,rgba(34,211,238,.18),transparent_42%),radial-gradient(ellipse_at_0%_100%,rgba(99,102,241,.13),transparent_48%)]" />
         <div className="relative flex items-center justify-between px-4 pb-2 pt-4">
           <div><p className="text-[10px] font-black uppercase tracking-[.22em] text-cyan-200/80">MOPSENTRY / LIVE FEED</p><p className="mt-1 text-base font-bold tracking-tight text-white">Execution overview</p></div>
