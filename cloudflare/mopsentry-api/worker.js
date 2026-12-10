@@ -368,13 +368,13 @@ async function handleEADiagnostic(request, env) {
 
 function eventTypeForTitle(title) {
   const value = String(title || "").toLowerCase();
-  if (/consumer price index|\\bcpi\\b|core cpi/.test(value)) return "CPI";
+  if (/consumer price index|\bcpi\b|core cpi/.test(value)) return "CPI";
   if (/non.?farm payroll|payroll employment/.test(value)) return "NFP";
   if (/adp .*employment|employment change.*adp/.test(value)) return "ADP";
   if (/unemployment rate/.test(value)) return "UNEMPLOYMENT";
   if (/federal funds rate|fed funds rate|interest rate decision|target rate/.test(value)) return "FOMC";
   if (/federal reserve.*speech|fed chair.*speech|fomc member.*speech/.test(value)) return "FED_SPEECH";
-  if (/gross domestic product|\\bgdp\\b/.test(value)) return "GDP";
+  if (/gross domestic product|\bgdp\b/.test(value)) return "GDP";
   if (/pce price|personal consumption expenditures/.test(value)) return "PCE";
   if (/retail sales|personal spending/.test(value)) return "RETAIL_SALES";
   if (/initial jobless claims|continuing jobless claims|unemployment claims/.test(value)) return "JOBLESS_CLAIMS";
@@ -383,8 +383,8 @@ function eventTypeForTitle(title) {
 }
 
 function parseEventNumber(raw) {
-  const text = String(raw || "").trim().replace(/,/g, "").replace(/[$€£%\\s]/g, "");
-  const match = text.match(/^(-?\\d+(?:\\.\\d+)?)([KMB])?$/i);
+  const text = String(raw || "").trim().replace(/,/g, "").replace(/[$€£%\s]/g, "");
+  const match = text.match(/^(-?\d+(?:\.\d+)?)([KMB])?$/i);
   if (!match) return null;
   const scale = match[2]?.toUpperCase();
   const value = Number(match[1]) * (scale === "K" ? 1e3 : scale === "M" ? 1e6 : scale === "B" ? 1e9 : 1);
@@ -628,6 +628,19 @@ async function handleCheckin(request, env) {
     ny_open_entry_window_minutes: s.ny_open_entry_window_minutes,
     settings: s,
     event_trading: eventTrading,
+    event_trading_enabled: eventTrading.enabled,
+    event_trading_symbol: eventTrading.symbol,
+    event_trading_entry_seconds_before: eventTrading.entry_seconds_before,
+    event_trading_full_margin: eventTrading.full_margin,
+    event_trading_lot_size: eventTrading.lot_size,
+    event_trading_position_count: eventTrading.position_count,
+    event_trading_profit_target: eventTrading.profit_target,
+    event_trading_breakeven_trigger: eventTrading.breakeven_trigger,
+    event_trading_breakeven_buffer: eventTrading.breakeven_buffer,
+    event_trading_event_id: eventTrading.event_id,
+    event_trading_event_ts: eventTrading.event_ts,
+    event_trading_event_title: eventTrading.event_title,
+    event_trading_direction: eventTrading.direction,
     pending_command_id: command?.id ?? "",
     pending_command_type: command?.command ?? "",
     trade_counter_reset_epoch: Number(account.trade_counter_reset_epoch) || 0,
