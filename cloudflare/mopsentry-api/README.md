@@ -40,6 +40,7 @@ Authenticated app requests use `Authorization: Bearer <session-token>`. Session 
 - `migrations/0003_ea_student_settings.sql` adds EA-aligned settings that can be configured per student.
 - `migrations/0004_trade_counter_and_ea_diagnostics.sql` adds the per-account reset handshake and event-driven Expert diagnostics.
 - `migrations/0007_event_trading.sql` adds independent Event Trading settings; it does not alter Trend, Scalper or NY Open settings.
+- The Worker Cron Trigger refreshes the high-impact USD calendar every five minutes; forecasts older than 20 minutes are not eligible for an automated event entry.
 
 The migrations are also applied to the production `mopsentry-core` database.
 
