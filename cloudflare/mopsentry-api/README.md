@@ -39,6 +39,7 @@ Authenticated app requests use `Authorization: Bearer <session-token>`. Session 
 - `migrations/0002_user_roles.sql` adds the `role` and `vps_entitled` flags to users.
 - `migrations/0003_ea_student_settings.sql` adds EA-aligned settings that can be configured per student.
 - `migrations/0004_trade_counter_and_ea_diagnostics.sql` adds the per-account reset handshake and event-driven Expert diagnostics.
+- `migrations/0007_event_trading.sql` adds independent Event Trading settings; it does not alter Trend, Scalper or NY Open settings.
 
 The migrations are also applied to the production `mopsentry-core` database.
 
