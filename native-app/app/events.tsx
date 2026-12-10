@@ -4,7 +4,6 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { palette } from "../src/lib/theme";
 import { BrandHeader } from "../src/components/BrandHeader";
 import { AmbientBackground } from "../src/components/AmbientBackground";
-import { supabase } from "../src/lib/supabase";
 import { buildFundamentalOutlook, fetchUsdEconomicCalendar, getEventGroup, getSeriesKey, type CalendarResponse, type EconomicEvent, type HistoricalEvent } from "../src/lib/fundamental-news";
 
 type ViewMode = "upcoming" | "released";
@@ -30,21 +29,21 @@ export default function EventsScreen() {
 
   const refresh = useCallback(async () => {
     try {
-      const calendarPromise = fetchUsdEconomicCalendar();
-      const historyPromise = supabase.functions.invoke("mopsentry-fundamental-history");
-      const [calendarResult, historyResult] = await Promise.all([calendarPromise, historyPromise]);
+      const calendarResult = await fetchUsdEconomicCalendar();
+      const historyResult: HistoricalEvent[] = calendarResult.events.map(event => ({
+        event_id: event.id || "",
+        series_key: getSeriesKey(event.id) || "",
+        title: event.title,
+        event_time: event.time,
+        period: event.period ?? null,
+        previous_value: event.previous,
+        forecast_value: event.forecast,
+        actual_value: event.actual,
+        last_seen_at: calendarResult.generated_at,
+      }));
       setCalendar(calendarResult);
-      if (!historyResult.error && Array.isArray(historyResult.data?.events)) {
-        setHistory(historyResult.data.events as HistoricalEvent[]);
-        setHistoryNote("");
-      } else {
-        const fallback = await supabase.from("fundamental_event_history")
-          .select("event_id,series_key,title,event_time,period,previous_value,forecast_value,actual_value,last_seen_at")
-          .eq("currency", "USD").order("event_time", { ascending: false }).limit(300);
-        if (fallback.error) throw fallback.error;
-        setHistory((fallback.data ?? []) as HistoricalEvent[]);
-        setHistoryNote("Past release history is using the saved event archive.");
-      }
+      setHistory(historyResult);
+      setHistoryNote("");
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : "The economic calendar is unavailable.");
