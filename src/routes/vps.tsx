@@ -142,7 +142,7 @@ function VpsPage() {
                   {["Windows Server licence", "RDP and Administrator access", "NVMe storage and 1 Gbps uplink", "MOPSENTRY setup coordination"].map((item) => <li key={item} className="flex gap-2"><CheckCircle2 className="h-4 w-4 shrink-0 text-cyan-300" />{item}</li>)}
                 </ul>
                 {signedIn ? <Button asChild variant="outline" className="mt-5 h-10 w-full rounded-xl border-blue-300/25 bg-blue-400/10 text-cyan-100 hover:bg-blue-400/20 hover:text-white">
-                  <a href={`/vps-order?package=${plan.name.toLowerCase()}&term=${billingMonths}`}>REQUEST THIS VPS <ArrowRight className="ml-2 h-4 w-4" /></a>
+                  <Link to="/vps-order" search={{ package: plan.name.toLowerCase(), term: billingMonths }}>REQUEST THIS VPS <ArrowRight className="ml-2 h-4 w-4" /></Link>
                 </Button> : <Button asChild variant="outline" className="mt-5 h-10 w-full rounded-xl border-blue-300/25 bg-blue-400/10 text-cyan-100 hover:bg-blue-400/20 hover:text-white">
                   <Link to="/auth">SIGN IN TO ORDER <ArrowRight className="ml-2 h-4 w-4" /></Link>
                 </Button>}
