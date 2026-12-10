@@ -48,7 +48,7 @@ const RULES: IndicatorRule[] = [
   { pattern: /unemployment rate/i, higherIsUsdBullish: false, weight: 3, explanation: "A lower unemployment rate generally supports the dollar." },
   { pattern: /initial jobless claims|continuing jobless claims|unemployment claims/i, higherIsUsdBullish: false, weight: 2, explanation: "Fewer claims generally indicate a stronger labour market and support the dollar." },
   { pattern: /average hourly earnings|employment cost index|wage/i, higherIsUsdBullish: true, weight: 2, explanation: "Stronger wage growth can support the dollar through inflation and Fed-rate expectations." },
-  { pattern: /consumer price index|\\bcpi\\b|producer price index|\\bppi\\b|pce price/i, higherIsUsdBullish: true, weight: 3, explanation: "Hotter inflation can support a more hawkish Fed outlook; the effect depends on the inflation trend and Fed reaction." },
+  { pattern: /consumer price index|\\bcpi\\b|producer price index|\\bppi\\b|pce price|personal consumption expenditure/i, higherIsUsdBullish: true, weight: 3, explanation: "Hotter inflation can support a more hawkish Fed outlook; the effect depends on the inflation trend and Fed reaction." },
   { pattern: /gross domestic product|\\bgdp\\b/i, higherIsUsdBullish: true, weight: 3, explanation: "Stronger growth generally supports the dollar through relative economic strength." },
   { pattern: /retail sales|personal spending/i, higherIsUsdBullish: true, weight: 2, explanation: "Stronger consumer spending generally supports the dollar." },
   { pattern: /ism .*pmi|pmi|manufacturing index|services index/i, higherIsUsdBullish: true, weight: 2, explanation: "A stronger activity reading generally supports the dollar." },
