@@ -16,7 +16,8 @@ type Panel = typeof PANELS[number];
 type Settings = {
   is_running: boolean; strategy: string; timeframe: string; higher_timeframe: string;
   scalper_frequency: string; lot_size: number; risk_percent: number; max_trades: number;
-  pairs: string[]; alerts_enabled: boolean; break_even_enabled: boolean; break_even_trigger: number;\n  automated_stop_loss: boolean; stop_loss_points: number;
+  pairs: string[]; alerts_enabled: boolean; break_even_enabled: boolean; break_even_trigger: number;
+  automated_stop_loss: boolean; stop_loss_points: number;
 };
 type Account = { status: string; last_heartbeat: string | null };
 type Command = { id: string; command: string; status: string; created_at: string; confirmed_at: string | null };
@@ -34,7 +35,10 @@ export default function ControlsScreen() {
  const refresh=useCallback(async()=>{
   const {data:auth,error:authError}=await supabase.auth.getUser();
   if(authError||!auth.user){router.replace("/");return;}
-  const appMeta=auth.user.app_metadata??{};\n  const isOwner=appMeta.role==="owner"||appMeta.is_owner===true||appMeta.vps_entitled===true||(Array.isArray(appMeta.roles)&&appMeta.roles.includes("owner"));\n  setOwner(isOwner);\n  const db=supabase as any;
+  const appMeta=auth.user.app_metadata??{};
+  const isOwner=appMeta.role==="owner"||appMeta.is_owner===true||appMeta.vps_entitled===true||(Array.isArray(appMeta.roles)&&appMeta.roles.includes("owner"));
+  setOwner(isOwner);
+  const db=supabase as any;
   const [ar,tr,sr,cr,vr,lr]=await Promise.all([
    db.from("app_access_entitlements").select("enabled").eq("user_id",auth.user.id).maybeSingle(),
    db.from("trading_accounts").select("status,last_heartbeat").eq("user_id",auth.user.id).maybeSingle(),
