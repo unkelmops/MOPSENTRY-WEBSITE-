@@ -97,7 +97,7 @@ function EventTradingPage() {
   };
 
   const titles = ["Choose events", "Choose instrument", "Entry settings", "Profit target", "Breakeven protection", "Review & activate"];
-  const canContinue = step === 0 ? settings.event_types.length > 0 : step === 3 ? settings.profit_target > 0 : step === 4 ? settings.breakeven_trigger > 0 : true;
+  const canContinue = step === 0 ? settings.event_types.length > 0 : step === 2 ? Number.isInteger(settings.entry_seconds_before) && settings.entry_seconds_before >= 1 && settings.entry_seconds_before <= 300 && (settings.full_margin || (Number.isFinite(settings.lot_size) && settings.lot_size >= 0.01 && settings.lot_size <= 100 && Number.isInteger(settings.position_count) && settings.position_count >= 1 && settings.position_count <= 10)) : step === 3 ? Number.isFinite(settings.profit_target) && settings.profit_target > 0 : step === 4 ? Number.isFinite(settings.breakeven_trigger) && settings.breakeven_trigger > 0 && Number.isFinite(settings.breakeven_buffer) && settings.breakeven_buffer >= 0 : true;
 
   return (
     <main className="min-h-screen bg-[#070b14] px-4 py-6 text-white sm:px-8">
