@@ -227,7 +227,7 @@ async function handleFundamentalHistory(request, env) {
   const db = env.DB;
   const now = new Date();
   const nowIso = now.toISOString();
-  const lockCutoff = new Date(now.getTime() - 10 * 60 * 1000).toISOString();
+  const lockCutoff = new Date(now.getTime() - 5 * 60 * 1000).toISOString();
 
   // Claim the 10-minute refresh window atomically. Only one caller refreshes
   // the external calendar; all other callers read the cached D1 history.
@@ -422,12 +422,14 @@ async function buildEventTradingPayload(db, account, accessEnabled, nowIso) {
     SELECT event_id, title, event_time, previous_value, forecast_value, actual_value
     FROM fundamental_event_history
     WHERE currency='USD' AND impact='high' AND event_time>? AND event_time<=?
-      AND previous_value<>'' AND forecast_value<>'' AND (actual_value='' OR actual_value='—')
+      AND last_seen_at>? AND previous_value<>'' AND forecast_value<>'' AND (actual_value='' OR actual_value='—')
     ORDER BY event_time ASC LIMIT 60
-  `).bind(nowIso, new Date(Date.now() + 30 * 86400000).toISOString()).all();
+  `).bind(nowIso, new Date(Date.now() + 30 * 86400000).toISOString(), new Date(Date.now() - 20 * 60 * 1000).toISOString()).all();
   const selected = (rows.results || []).find(event => {
     const type = eventTypeForTitle(event.title);
-    return selectedTypes.includes(type) && eventUsdDirection(event.title, event.previous_value, event.forecast_value);
+    const timestamp = Date.parse(event.event_time);
+    return selectedTypes.includes(type) && Number.isFinite(timestamp) && timestamp > Date.now() &&
+           eventUsdDirection(event.title, event.previous_value, event.forecast_value);
   });
   if (!selected) return { ...config, event_id: "", event_ts: 0, event_title: "", direction: "" };
   const usdDirection = eventUsdDirection(selected.title, selected.previous_value, selected.forecast_value);
@@ -1260,6 +1262,16 @@ async function handleApi(request, env, url) {
 }
 
 export default {
+  async scheduled(controller, env, ctx) {
+    try {
+      await handleFundamentalHistory(
+        new Request("https://mopsentry-api.internal/functions/v1/mopsentry-fundamental-history", { method: "POST" }),
+        env
+      );
+    } catch (error) {
+      console.error("MOPSENTRY scheduled calendar refresh failed", error);
+    }
+  },
   async fetch(request, env) {
     const url = new URL(request.url);
     if (request.method === "OPTIONS") return new Response("ok", { headers: CORS });
