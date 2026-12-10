@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { palette } from "../src/lib/theme";
 import { BrandHeader } from "../src/components/BrandHeader";
@@ -103,6 +103,12 @@ export default function EventsScreen() {
           <Text style={styles.disclaimerTitle}>ⓘ Educational market commentary</Text>
           <Text style={styles.disclaimerText}>Bias is estimated from calendar figures and available history. It is not a prediction, guarantee or trade recommendation. Verify official releases and manage your own risk.</Text>
         </View>
+
+        <Pressable onPress={() => void Linking.openURL("https://mopsentry-website.pages.dev/event-trading")} style={{ borderWidth: 1, borderColor: palette.borderStrong, backgroundColor: "#0B1A2B", borderRadius: 14, padding: 14, marginBottom: 16 }}>
+          <Text style={{ color: palette.blueBright, fontSize: 10, fontWeight: "900", letterSpacing: 1 }}>INDEPENDENT AUTOMATION</Text>
+          <Text style={{ color: palette.text, fontSize: 14, fontWeight: "900", marginTop: 5 }}>Configure Event Trading ↗</Text>
+          <Text style={{ color: palette.muted, fontSize: 10, lineHeight: 16, marginTop: 5 }}>Open the full step-by-step Event Trading setup on MOPSENTRY Web. You may need to sign in to your web account.</Text>
+        </Pressable>
 
         <View style={styles.modeRow}>
           <Pressable onPress={() => { setMode("upcoming"); setSelectedGroup(null); }} style={[styles.modeButton, mode === "upcoming" && styles.modeActive]}><Text style={[styles.modeText, mode === "upcoming" && styles.modeTextActive]}>Upcoming · {upcoming.length}</Text></Pressable>
