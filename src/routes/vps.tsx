@@ -5,9 +5,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { apiGetUser, apiRequest } from "@/lib/mopsentry-api";
-import { cn } from "@/lib/utils";
-import { useEffect, useState, type FormEvent } from "react";
-import { createPortal } from "react-dom";
+import { useEffect, useState } from "react";
 import logo from "@/assets/logo-mopsentry-a-clean.png";
 
 export const Route = createFileRoute("/vps")({
@@ -35,35 +33,6 @@ const steps = [
 function VpsPage() {
   const [signedIn, setSignedIn] = useState(false);
   const [billingMonths, setBillingMonths] = useState<3 | 6 | 12>(3);
-  const [selectedPackage, setSelectedPackage] = useState<{name:string;monthly:number;accounts:number;spec:string;fit:string;tag:string}|null>(null);
-  const [reviewingOrder, setReviewingOrder] = useState(false);
-  const [popupAnchor, setPopupAnchor] = useState<{top:number;left:number;width:number}|null>(null);
-  useEffect(() => {
-    if (!selectedPackage) return;
-    const scrollY = window.scrollY;
-    const body = document.body;
-    const html = document.documentElement;
-    const previous = { position: body.style.position, top: body.style.top, width: body.style.width, overflow: body.style.overflow, htmlOverflow: html.style.overflow };
-    html.style.overflow = "hidden";
-    body.style.position = "fixed";
-    body.style.top = `-${scrollY}px`;
-    body.style.width = "100%";
-    body.style.overflow = "hidden";
-    return () => {
-      body.style.position = previous.position;
-      body.style.top = previous.top;
-      body.style.width = previous.width;
-      body.style.overflow = previous.overflow;
-      html.style.overflow = previous.htmlOverflow;
-      window.scrollTo(0, scrollY);
-    };
-  }, [selectedPackage]);
-  const [customerName, setCustomerName] = useState("");
-  const [customerPhone, setCustomerPhone] = useState("");
-  const [customerNotes, setCustomerNotes] = useState("");
-  const [submitting, setSubmitting] = useState(false);
-  const [orderError, setOrderError] = useState("");
-  const [orderReference, setOrderReference] = useState("");
   const [latestOrder, setLatestOrder] = useState<any>(null);
 
   const loadLatestOrder = async () => {
@@ -73,21 +42,6 @@ function VpsPage() {
     setLatestOrder(result.order ?? null);
   };
 
-  const submitVpsOrder = async () => {
-    if (!selectedPackage || submitting) return;
-    setSubmitting(true); setOrderError(""); setOrderReference("");
-    try {
-      const data = await apiRequest<{success:boolean;order:{order_reference:string};message:string}>("/api/vps/orders", {
-        method:"POST", body:JSON.stringify({packageCode:selectedPackage.name.toLowerCase(),termMonths:billingMonths,customerName,customerPhone,customerNotes}),
-      });
-      if (!data?.success) throw new Error("Unable to submit your VPS order.");
-      setOrderReference(data.order.order_reference);
-      setSelectedPackage(null); setReviewingOrder(false); setCustomerName(""); setCustomerPhone(""); setCustomerNotes("");
-      await loadLatestOrder();
-    } catch (error) {
-      setOrderError(error instanceof Error ? error.message : "Unable to submit your VPS order.");
-    } finally { setSubmitting(false); }
-  };
   useEffect(() => {
     let mounted = true;
     void apiGetUser().then((user) => { if (mounted) setSignedIn(Boolean(user)); });
@@ -187,8 +141,8 @@ function VpsPage() {
                 <ul className="mt-4 space-y-2 text-xs text-slate-300">
                   {["Windows Server licence", "RDP and Administrator access", "NVMe storage and 1 Gbps uplink", "MOPSENTRY setup coordination"].map((item) => <li key={item} className="flex gap-2"><CheckCircle2 className="h-4 w-4 shrink-0 text-cyan-300" />{item}</li>)}
                 </ul>
-                {signedIn ? <Button type="button" variant="outline" onClick={(event) => { const rect = event.currentTarget.getBoundingClientRect(); const popupWidth = Math.min(560, window.innerWidth - 24); const popupMaxHeight = Math.min(760, window.innerHeight * 0.88); setPopupAnchor({ top: Math.max(12, Math.min(rect.top, window.innerHeight - popupMaxHeight - 12)), left: Math.max(12, Math.min(rect.left, window.innerWidth - popupWidth - 12)), width: popupWidth }); setSelectedPackage(plan); setReviewingOrder(false); setOrderError(""); setOrderReference(""); }} className="mt-5 h-10 w-full rounded-xl border-blue-300/25 bg-blue-400/10 text-cyan-100 hover:bg-blue-400/20 hover:text-white">
-                  REQUEST THIS VPS <ArrowRight className="ml-2 h-4 w-4" />
+                {signedIn ? <Button asChild variant="outline" className="mt-5 h-10 w-full rounded-xl border-blue-300/25 bg-blue-400/10 text-cyan-100 hover:bg-blue-400/20 hover:text-white">
+                  <a href={`/vps-order?package=${plan.name.toLowerCase()}&term=${billingMonths}`}>REQUEST THIS VPS <ArrowRight className="ml-2 h-4 w-4" /></a>
                 </Button> : <Button asChild variant="outline" className="mt-5 h-10 w-full rounded-xl border-blue-300/25 bg-blue-400/10 text-cyan-100 hover:bg-blue-400/20 hover:text-white">
                   <Link to="/auth">SIGN IN TO ORDER <ArrowRight className="ml-2 h-4 w-4" /></Link>
                 </Button>}
@@ -198,43 +152,6 @@ function VpsPage() {
           <p className="mt-4 text-[10px] leading-5 text-slate-500">*Prices shown are provisional MOPSENTRY customer prices. The selected term total is calculated from the displayed monthly rate; any final discounts, taxes or fees will be shown clearly before payment. No payment is currently required.</p>
         </section>
 
-        {selectedPackage && createPortal(<div className="fixed inset-0 z-[100] bg-black/55 backdrop-blur-md" role="presentation" onClick={() => { setSelectedPackage(null); setReviewingOrder(false); setPopupAnchor(null); }}>
-          <section role="dialog" aria-modal="true" aria-labelledby="vps-order-title" onClick={(event) => event.stopPropagation()} style={{ position: "fixed", top: popupAnchor?.top ?? 12, left: popupAnchor?.left ?? 12, width: popupAnchor?.width ?? "calc(100vw - 24px)", maxHeight: "88dvh" }} className="overscroll-contain overflow-y-auto rounded-2xl border border-cyan-300/25 bg-[#0b1220] p-5 shadow-[0_30px_100px_rgba(0,0,0,0.7)] sm:p-7">
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-300">{reviewingOrder ? "Review your request" : "VPS order request"}</p>
-            <h2 id="vps-order-title" className="mt-2 text-2xl font-black">{selectedPackage.name} · {billingMonths} months</h2>
-            {orderError && <p role="alert" className="mt-4 rounded-lg border border-rose-300/20 bg-rose-300/10 p-3 text-sm text-rose-200">{orderError}</p>}
-            {!reviewingOrder ? <form onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); setReviewingOrder(true); }} className="mt-5 grid gap-3 sm:grid-cols-2">
-              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4 sm:col-span-2">
-                <div className="flex items-center justify-between gap-3"><span className="text-sm font-bold">{selectedPackage.name} package</span><span className="text-xs text-cyan-200">{selectedPackage.accounts} account{selectedPackage.accounts === 1 ? "" : "s"}</span></div>
-                <p className="mt-2 text-xs text-slate-300">{selectedPackage.spec}</p>
-                <p className="mt-1 text-xs text-slate-400">{selectedPackage.fit}</p>
-                <div className="mt-3 flex items-end justify-between border-t border-white/10 pt-3"><span className="text-xs text-slate-400">{billingMonths}-month provisional total</span><strong className="text-xl">R{(selectedPackage.monthly * billingMonths).toLocaleString("en-ZA")}</strong></div>
-              </div>
-              <label className="text-xs text-slate-300">Full name<input required maxLength={100} value={customerName} onChange={e=>setCustomerName(e.target.value)} className="mt-1 w-full rounded-lg border border-white/15 bg-[#070b14] px-3 py-3 text-sm text-white outline-none focus:border-cyan-300" placeholder="Your full name" /></label>
-              <label className="text-xs text-slate-300">Phone / WhatsApp<input required maxLength={30} value={customerPhone} onChange={e=>setCustomerPhone(e.target.value)} className="mt-1 w-full rounded-lg border border-white/15 bg-[#070b14] px-3 py-3 text-sm text-white outline-none focus:border-cyan-300" placeholder="e.g. 073 000 0000" /></label>
-              <label className="text-xs text-slate-300 sm:col-span-2">Additional notes (optional)<textarea maxLength={500} value={customerNotes} onChange={e=>setCustomerNotes(e.target.value)} rows={3} className="mt-1 w-full rounded-lg border border-white/15 bg-[#070b14] px-3 py-3 text-sm text-white outline-none focus:border-cyan-300" placeholder="Anything we should know?" /></label>
-              <p className="rounded-lg border border-amber-300/20 bg-amber-300/[0.06] p-3 text-xs leading-5 text-amber-100 sm:col-span-2">This is an order request, not a payment. MOPSENTRY will confirm supplier availability and the final price with you before any payment is arranged. Nothing will be charged at this stage.</p>
-              <div className="flex flex-wrap gap-2 sm:col-span-2"><Button type="submit" className="bg-blue-500 text-white hover:bg-blue-400">REVIEW ORDER</Button><Button type="button" variant="outline" onClick={()=>{setSelectedPackage(null);setReviewingOrder(false);setPopupAnchor(null);}} className="border-white/15 bg-white/5 text-white">CANCEL</Button></div>
-            </form> : <div className="mt-5 space-y-4">
-              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-4">
-                <p className="text-xs font-bold uppercase tracking-wider text-cyan-300">Order summary</p>
-                <div className="mt-3 flex justify-between gap-4 text-sm"><span className="text-slate-400">Package</span><strong>{selectedPackage.name}</strong></div>
-                <div className="mt-2 flex justify-between gap-4 text-sm"><span className="text-slate-400">Account capacity</span><strong>{selectedPackage.accounts} account{selectedPackage.accounts === 1 ? "" : "s"}</strong></div>
-                <div className="mt-2 flex justify-between gap-4 text-sm"><span className="text-slate-400">Resources</span><strong className="text-right">{selectedPackage.spec}</strong></div>
-                <div className="mt-2 flex justify-between gap-4 text-sm"><span className="text-slate-400">Duration</span><strong>{billingMonths} months</strong></div>
-                <div className="mt-2 flex justify-between gap-4 text-sm"><span className="text-slate-400">Name</span><strong className="text-right">{customerName}</strong></div>
-                <div className="mt-2 flex justify-between gap-4 text-sm"><span className="text-slate-400">Phone</span><strong>{customerPhone}</strong></div>
-                {customerNotes.trim() ? <div className="mt-2 text-sm"><span className="text-slate-400">Notes</span><p className="mt-1">{customerNotes}</p></div> : null}
-                <div className="mt-4 border-t border-white/10 pt-4"><p className="text-xs font-bold uppercase tracking-wider text-cyan-300">Included with this package</p><ul className="mt-2 space-y-1.5 text-xs text-slate-300"><li>• Windows Server licence</li><li>• Remote Desktop and Administrator access</li><li>• NVMe storage and 1 Gbps network connection</li><li>• MOPSENTRY initial setup coordination</li></ul></div>
-                <div className="mt-4 flex items-end justify-between border-t border-white/10 pt-4"><span className="text-sm text-slate-400">Provisional total</span><strong className="text-2xl">R{(selectedPackage.monthly * billingMonths).toLocaleString("en-ZA")}</strong></div>
-              </div>
-              <p className="text-xs leading-5 text-amber-100">Please check these details carefully. Confirming creates a request for MOPSENTRY to review; it does not collect payment or automatically provision a VPS. Final availability and pricing will be confirmed with you.</p>
-              <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" onClick={()=>setReviewingOrder(false)} className="border-white/15 bg-white/5 text-white">BACK TO EDIT</Button><Button type="button" disabled={submitting} onClick={submitVpsOrder} className="bg-blue-500 text-white hover:bg-blue-400">{submitting ? "SENDING REQUEST…" : "CONFIRM ORDER REQUEST"}</Button></div>
-            </div>}
-          </section>
-        </div>, document.body)}
-        {orderReference && <div role="status" className="my-5 rounded-xl border border-emerald-300/25 bg-emerald-300/[0.07] p-4 text-sm text-emerald-100"><strong>ORDER RECEIVED · {orderReference}</strong><p className="mt-1 text-xs leading-5 text-slate-300">Your request is saved. No payment was collected. MOPSENTRY will contact you to confirm availability, final pricing and fulfilment. Email confirmation will be sent once the Formspree connection is configured.</p></div>}
-        {latestOrder && <div className="my-5 rounded-xl border border-white/10 bg-white/[0.04] p-4"><p className="text-xs font-bold uppercase tracking-wider text-cyan-300">Latest VPS order</p><p className="mt-2 font-bold">{latestOrder.order_reference} · {latestOrder.package_name || "VPS"} · {latestOrder.term_months || "—"} months · {({ STARTER: 1, PRO: 2, TURBO: 3, BOOST: 5, SUPER: 8 } as Record<string, number>)[latestOrder.package_name || ""] ?? "—"} accounts</p><p className="mt-1 text-xs text-slate-300">Status: {String(latestOrder.status).replaceAll("_"," ").toUpperCase()} · R{(latestOrder.amount_minor/100).toLocaleString("en-ZA",{minimumFractionDigits:2})}</p></div>}
         <section className="grid gap-3 border-t border-white/10 py-10 sm:grid-cols-3">
           {benefits.map(({ icon: Icon, title, text }) => (
             <article key={title} className="rounded-2xl border border-white/10 bg-white/[0.035] p-5">
