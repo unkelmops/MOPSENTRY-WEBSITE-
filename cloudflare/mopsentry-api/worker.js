@@ -1153,7 +1153,7 @@ async function handleApi(request, env, url) {
 
   if (request.method === "GET" && path === "/api/event-trading") {
     const row = await env.DB.prepare("SELECT enabled,event_types,symbol,entry_seconds_before,full_margin,lot_size,position_count,profit_target,breakeven_trigger,breakeven_buffer,updated_at FROM event_trading_settings WHERE user_id=? LIMIT 1").bind(user.id).first();
-    const ea = await env.DB.prepare("SELECT ea_version,last_heartbeat FROM trading_accounts WHERE user_id=? LIMIT 1").bind(user.id).first();
+    const ea = await env.DB.prepare("SELECT ea_version,last_heartbeat FROM trading_accounts WHERE user_id=? ORDER BY last_heartbeat DESC LIMIT 1").bind(user.id).first();
     const heartbeatAge = ea?.last_heartbeat ? Date.now() - Date.parse(ea.last_heartbeat) : Infinity;
     const eaConnected = Number.isFinite(heartbeatAge) && heartbeatAge >= 0 && heartbeatAge < 30000;
     let eventTypes = [];
