@@ -144,9 +144,38 @@ export function getEventGroup(title: string) {
 }
 
 export async function fetchUsdEconomicCalendar(): Promise<CalendarResponse> {
-  const response = await fetch("https://showmytrades.com/api/public/calendar/v1?currency=USD&impact=high&days=30", { headers: { Accept: "application/json" } });
-  if (!response.ok) throw new Error(`Economic calendar request failed (HTTP ${response.status}).`);
-  const payload = await response.json() as CalendarResponse;
-  if (!Array.isArray(payload.events) || typeof payload.server_time !== "number") throw new Error("Economic calendar returned an unexpected response.");
-  return payload;
+  const response = await fetch("https://mopsentry-api.mopsentry-api.workers.dev/functions/v1/mopsentry-fundamental-history", {
+    method: "POST",
+    headers: { Accept: "application/json" },
+  });
+  if (!response.ok) throw new Error(`MOPSENTRY calendar request failed (HTTP ${response.status}).`);
+  const payload = await response.json() as { events?: HistoricalEvent[]; fetched_at?: string; source?: string };
+  if (!Array.isArray(payload.events)) throw new Error("MOPSENTRY calendar returned an unexpected response.");
+
+  const now = new Date();
+  const events: EconomicEvent[] = payload.events.map(item => {
+    const timestamp = Date.parse(item.event_time);
+    return {
+      id: item.event_id,
+      ts: Math.floor(timestamp / 1000),
+      time: item.event_time,
+      currency: "USD",
+      impact: "high",
+      title: item.title,
+      previous: item.previous_value || "",
+      forecast: item.forecast_value || "",
+      actual: item.actual_value || "",
+      status: item.actual_value && item.actual_value !== "—" ? "released" : "scheduled",
+      ...(item.period == null ? {} : { period: item.period }),
+    };
+  }).filter(event => Number.isFinite(event.ts));
+
+  return {
+    server_time: Math.floor(now.getTime() / 1000),
+    server_time_iso: now.toISOString(),
+    generated_at: payload.fetched_at || now.toISOString(),
+    count: events.length,
+    events,
+    attribution: { text: payload.source || "MOPSENTRY cached USD economic calendar", url: "https://showmytrades.com" },
+  };
 }
