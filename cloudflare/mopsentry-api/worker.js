@@ -1295,14 +1295,16 @@ async function handleApi(request, env, url) {
 
 export default {
   async scheduled(controller, env, ctx) {
-    try {
-      await handleFundamentalHistory(
-        new Request("https://mopsentry-api.internal/functions/v1/mopsentry-fundamental-history", { method: "POST" }),
-        env
-      );
-    } catch (error) {
-      console.error("MOPSENTRY scheduled calendar refresh failed", error);
-    }
+    ctx.waitUntil((async () => {
+      try {
+        await handleFundamentalHistory(
+          new Request("https://mopsentry-api.internal/functions/v1/mopsentry-fundamental-history", { method: "POST" }),
+          env
+        );
+      } catch (error) {
+        console.error("MOPSENTRY scheduled calendar refresh failed", error);
+      }
+    })());
   },
   async fetch(request, env) {
     const url = new URL(request.url);
