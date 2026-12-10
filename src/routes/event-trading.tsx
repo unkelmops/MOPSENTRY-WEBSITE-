@@ -19,7 +19,7 @@ const instruments = ["XAUUSD", "NAS100", "US30", "BTCUSD"] as const;
 type Instrument = typeof instruments[number];
 type EventType = typeof eventOptions[number][0];
 type Settings = { enabled: boolean; event_types: EventType[]; symbol: Instrument; entry_seconds_before: number; full_margin: boolean; lot_size: number; position_count: number; profit_target: number; breakeven_trigger: number; breakeven_buffer: number };
-const defaults: Settings = { enabled: false, event_types: ["CPI", "NFP"], symbol: "XAUUSD", entry_seconds_before: 20, full_margin: false, lot_size: 0.01, position_count: 1, profit_target: 100, breakeven_trigger: 100, breakeven_buffer: 0 };
+const defaults: Settings = { enabled: false, event_types: [], symbol: "XAUUSD", entry_seconds_before: 20, full_margin: false, lot_size: 0.01, position_count: 1, profit_target: 0, breakeven_trigger: 0, breakeven_buffer: 0 };
 
 function EventTradingPage() {
   const [settings, setSettings] = useState<Settings>(defaults);
@@ -97,7 +97,7 @@ function EventTradingPage() {
   };
 
   const titles = ["Choose events", "Choose instrument", "Entry settings", "Profit target", "Breakeven protection", "Review & activate"];
-  const canContinue = step !== 0 || settings.event_types.length > 0;
+  const canContinue = step === 0 ? settings.event_types.length > 0 : step === 3 ? settings.profit_target > 0 : step === 4 ? settings.breakeven_trigger > 0 : true;
 
   return (
     <main className="min-h-screen bg-[#070b14] px-4 py-6 text-white sm:px-8">
@@ -135,7 +135,7 @@ function EventTradingPage() {
           )}
           <div className="mt-7 flex flex-wrap justify-between gap-3 border-t border-white/10 pt-5">
             <Button type="button" variant="outline" onClick={step === 0 ? () => window.location.assign("/dashboard") : back} className="border-white/15 bg-white/5 text-white">{step === 0 ? "CLOSE" : "BACK"}</Button>
-            {step < 5 ? <Button type="button" disabled={!ready || !canContinue || (step === 0 && settings.event_types.length === 0)} onClick={next} className="bg-blue-500 text-white hover:bg-blue-400">NEXT <ArrowRight className="ml-2 h-4 w-4" /></Button> : <div className="flex flex-wrap gap-2">{active ? <Button type="button" disabled={saving} variant="outline" onClick={deactivate} className="border-rose-300/25 bg-rose-300/10 text-rose-100">DEACTIVATE</Button> : null}{eaReady ? <Button type="button" disabled={!ready || saving || !access || settings.event_types.length === 0} onClick={activate} className="bg-blue-500 text-white hover:bg-blue-400">{saving ? "SAVING…" : active ? "UPDATE & ACTIVATE" : "CONFIRM & ACTIVATE"}</Button> : <Button type="button" disabled={!ready || saving || settings.event_types.length === 0} onClick={saveDraft} className="bg-blue-500 text-white hover:bg-blue-400">{saving ? "SAVING…" : "SAVE INACTIVE SETTINGS"}</Button>}</div>}
+            {step < 5 ? <Button type="button" disabled={!ready || !canContinue} onClick={next} className="bg-blue-500 text-white hover:bg-blue-400">NEXT <ArrowRight className="ml-2 h-4 w-4" /></Button> : <div className="flex flex-wrap gap-2">{active ? <Button type="button" disabled={saving} variant="outline" onClick={deactivate} className="border-rose-300/25 bg-rose-300/10 text-rose-100">DEACTIVATE</Button> : null}{eaReady ? <Button type="button" disabled={!ready || saving || !access || settings.event_types.length === 0} onClick={activate} className="bg-blue-500 text-white hover:bg-blue-400">{saving ? "SAVING…" : active ? "UPDATE & ACTIVATE" : "CONFIRM & ACTIVATE"}</Button> : <Button type="button" disabled={!ready || saving || settings.event_types.length === 0} onClick={saveDraft} className="bg-blue-500 text-white hover:bg-blue-400">{saving ? "SAVING…" : "SAVE INACTIVE SETTINGS"}</Button>}</div>}
           </div>
         </div>
         <div className="mt-5 flex items-start gap-3 rounded-xl border border-white/10 bg-white/[.025] p-4 text-xs leading-5 text-slate-400"><Zap className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" /><p>Event forecasts can be revised or missing, and market reactions can differ from the forecast. If the event time or a validated event interpretation is unavailable, the EA should skip that event instead of guessing.</p></div>
