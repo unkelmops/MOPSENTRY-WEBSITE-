@@ -11,6 +11,8 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as VpsRouteImport } from './routes/vps'
+import { Route as VpsOrderRouteImport } from './routes/vps-order'
+import { Route as EventTradingRouteImport } from './routes/event-trading'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
@@ -29,6 +31,16 @@ const IndexRoute = IndexRouteImport.update({
 const VpsRoute = VpsRouteImport.update({
   id: '/vps',
   path: '/vps',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VpsOrderRoute = VpsOrderRouteImport.update({
+  id: '/vps-order',
+  path: '/vps-order',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EventTradingRoute = EventTradingRouteImport.update({
+  id: '/event-trading',
+  path: '/event-trading',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
@@ -80,6 +92,10 @@ const ApiPublicFundamentalHistoryRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/vps': typeof VpsRoute
+  '/vps-order': typeof VpsOrderRoute
+  '/event-trading': typeof EventTradingRoute
+  '/vps-order': typeof VpsOrderRoute
+  '/event-trading': typeof EventTradingRoute
   '/auth': typeof AuthRoute
   '/account': typeof AuthenticatedAccountRoute
   '/control': typeof AuthenticatedControlRoute
@@ -105,6 +121,8 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/vps': typeof VpsRoute
+  '/vps-order': typeof VpsOrderRoute
+  '/event-trading': typeof EventTradingRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/_authenticated/account': typeof AuthenticatedAccountRoute
@@ -120,6 +138,8 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/vps'
+    | '/vps-order'
+    | '/event-trading'
     | '/auth'
     | '/account'
     | '/control'
@@ -265,6 +285,8 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   VpsRoute: VpsRoute,
+  VpsOrderRoute: VpsOrderRoute,
+  EventTradingRoute: EventTradingRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
   ApiPublicEaCheckinRoute: ApiPublicEaCheckinRoute,
