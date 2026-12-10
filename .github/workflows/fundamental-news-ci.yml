@@ -1,4 +1,4 @@
-name: MOPSENTRY validation and fundamental history
+name: MOPSENTRY validation
 
 on:
   pull_request:
@@ -6,12 +6,9 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
-  schedule:
-    - cron: "*/15 * * * *"
 
 jobs:
   validate:
-    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -24,12 +21,3 @@ jobs:
         run: bun run test
       - name: Build application
         run: bun run build
-
-  collect-fundamental-history:
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Collect upcoming and recently released USD events
-        run: |
-          curl --fail --silent --show-error --retry 3 --retry-delay 5 --max-time 45 \
-            "https://mopsentry-bot.lovable.app/api/public/fundamental-history"
