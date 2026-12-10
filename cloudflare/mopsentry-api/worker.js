@@ -1153,6 +1153,9 @@ async function handleApi(request, env, url) {
 
   if (request.method === "GET" && path === "/api/event-trading") {
     const row = await env.DB.prepare("SELECT enabled,event_types,symbol,entry_seconds_before,full_margin,lot_size,position_count,profit_target,breakeven_trigger,breakeven_buffer,updated_at FROM event_trading_settings WHERE user_id=? LIMIT 1").bind(user.id).first();
+    const ea = await env.DB.prepare("SELECT ea_version,last_heartbeat FROM trading_accounts WHERE user_id=? LIMIT 1").bind(user.id).first();
+    const heartbeatAge = ea?.last_heartbeat ? Date.now() - Date.parse(ea.last_heartbeat) : Infinity;
+    const eaConnected = Number.isFinite(heartbeatAge) && heartbeatAge >= 0 && heartbeatAge < 30000;
     let eventTypes = [];
     try { eventTypes = JSON.parse(row?.event_types || "[]"); } catch {}
     return json({ settings: {
@@ -1167,6 +1170,8 @@ async function handleApi(request, env, url) {
       breakeven_trigger: Number(row?.breakeven_trigger) || 100,
       breakeven_buffer: Number(row?.breakeven_buffer) || 0,
       updated_at: row?.updated_at || null,
+      ea_version: ea?.ea_version || null,
+      ea_connected: eaConnected,
     }});
   }
   if (request.method === "PUT" && path === "/api/event-trading") {
@@ -1191,6 +1196,13 @@ async function handleApi(request, env, url) {
     }
     const access = await env.DB.prepare("SELECT enabled FROM app_access_entitlements WHERE user_id=? LIMIT 1").bind(user.id).first();
     if (body.enabled && Number(access?.enabled) !== 1) return json({ error: "access_required", message: "App Access must be enabled before Event Trading can be activated." }, 403);
+    if (body.enabled) {
+      const ea = await env.DB.prepare("SELECT ea_version,last_heartbeat FROM trading_accounts WHERE user_id=? LIMIT 1").bind(user.id).first();
+      const heartbeatAge = ea?.last_heartbeat ? Date.now() - Date.parse(ea.last_heartbeat) : Infinity;
+      if (Number(ea?.ea_version) < 1.96 || !Number.isFinite(heartbeatAge) || heartbeatAge < 0 || heartbeatAge >= 30000) {
+        return json({ error: "event_ea_update_required", message: "Install and connect MOPSENTRY EA v1.96 or later before activating Event Trading. You can save this configuration as inactive in the meantime." }, 409);
+      }
+    }
     const now = new Date().toISOString();
     await env.DB.prepare(`
       INSERT INTO event_trading_settings (user_id,enabled,event_types,symbol,entry_seconds_before,full_margin,lot_size,position_count,profit_target,breakeven_trigger,breakeven_buffer,updated_at)
