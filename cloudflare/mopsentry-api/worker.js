@@ -612,6 +612,7 @@ async function handleCheckin(request, env) {
 
   return json({
     ok: true,
+    server_time_epoch: Math.floor(Date.now() / 1000),
     maintenance_mode: s.maintenance_mode,
     access_enabled: accessEnabled,
     running: s.is_running && !s.maintenance_mode,
