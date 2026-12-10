@@ -452,7 +452,6 @@ async function buildEventTradingPayload(db, account, accessEnabled, nowIso) {
     break;
   }
   if (!selected) return { ...config, event_id: "", event_ts: 0, event_title: "", direction: "" };
-  const usdDirection = eventUsdDirection(selected.title, selected.previous_value, selected.forecast_value);
   // For the selected USD-quoted instruments, a stronger USD bias is treated as
   // downward pressure and a weaker USD bias as upward pressure.
   return {
