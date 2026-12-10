@@ -373,9 +373,9 @@ function eventTypeForTitle(title) {
   if (/adp .*employment|employment change.*adp/.test(value)) return "ADP";
   if (/unemployment rate/.test(value)) return "UNEMPLOYMENT";
   if (/federal funds rate|fed funds rate|interest rate decision|target rate/.test(value)) return "FOMC";
-  if (/federal reserve.*speech|fed chair.*speech|fomc member.*speech/.test(value)) return "FED_SPEECH";
+  if (/federal reserve.*(?:speech|speaks?)|fed chair.*(?:speech|speaks?)|fomc member.*(?:speech|speaks?)/.test(value)) return "FED_SPEECH";
   if (/gross domestic product|\bgdp\b/.test(value)) return "GDP";
-  if (/pce price|personal consumption expenditures/.test(value)) return "PCE";
+  if (/pce price|personal consumption expenditure/.test(value)) return "PCE";
   if (/retail sales|personal spending/.test(value)) return "RETAIL_SALES";
   if (/initial jobless claims|continuing jobless claims|unemployment claims/.test(value)) return "JOBLESS_CLAIMS";
   if (/pmi|purchasing managers|manufacturing index|services index/.test(value)) return "PMI";
