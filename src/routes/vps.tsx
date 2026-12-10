@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { apiGetUser, apiRequest } from "@/lib/mopsentry-api";
 import { cn } from "@/lib/utils";
 import { useEffect, useState, type FormEvent } from "react";
+import { createPortal } from "react-dom";
 import logo from "@/assets/logo-mopsentry-a-clean.png";
 
 export const Route = createFileRoute("/vps")({
@@ -197,7 +198,7 @@ function VpsPage() {
           <p className="mt-4 text-[10px] leading-5 text-slate-500">*Prices shown are provisional MOPSENTRY customer prices. The selected term total is calculated from the displayed monthly rate; any final discounts, taxes or fees will be shown clearly before payment. No payment is currently required.</p>
         </section>
 
-        {selectedPackage && <div className="fixed inset-0 z-[100] bg-black/35 backdrop-blur-[2px]" role="presentation" onClick={() => { setSelectedPackage(null); setReviewingOrder(false); setPopupAnchor(null); }}>
+        {selectedPackage && createPortal(<div className="fixed inset-0 z-[100] bg-black/55 backdrop-blur-md" role="presentation" onClick={() => { setSelectedPackage(null); setReviewingOrder(false); setPopupAnchor(null); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="vps-order-title" onClick={(event) => event.stopPropagation()} style={{ position: "fixed", top: popupAnchor?.top ?? 12, left: popupAnchor?.left ?? 12, width: popupAnchor?.width ?? "calc(100vw - 24px)", maxHeight: "88dvh" }} className="overscroll-contain overflow-y-auto rounded-2xl border border-cyan-300/25 bg-[#0b1220] p-5 shadow-[0_30px_100px_rgba(0,0,0,0.7)] sm:p-7">
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-300">{reviewingOrder ? "Review your request" : "VPS order request"}</p>
             <h2 id="vps-order-title" className="mt-2 text-2xl font-black">{selectedPackage.name} · {billingMonths} months</h2>
@@ -231,7 +232,7 @@ function VpsPage() {
               <div className="flex flex-wrap gap-2"><Button type="button" variant="outline" onClick={()=>setReviewingOrder(false)} className="border-white/15 bg-white/5 text-white">BACK TO EDIT</Button><Button type="button" disabled={submitting} onClick={submitVpsOrder} className="bg-blue-500 text-white hover:bg-blue-400">{submitting ? "SENDING REQUEST…" : "CONFIRM ORDER REQUEST"}</Button></div>
             </div>}
           </section>
-        </div>}
+        </div>, document.body)}
         {orderReference && <div role="status" className="my-5 rounded-xl border border-emerald-300/25 bg-emerald-300/[0.07] p-4 text-sm text-emerald-100"><strong>ORDER RECEIVED · {orderReference}</strong><p className="mt-1 text-xs leading-5 text-slate-300">Your request is saved. No payment was collected. MOPSENTRY will contact you to confirm availability, final pricing and fulfilment. Email confirmation will be sent once the Formspree connection is configured.</p></div>}
         {latestOrder && <div className="my-5 rounded-xl border border-white/10 bg-white/[0.04] p-4"><p className="text-xs font-bold uppercase tracking-wider text-cyan-300">Latest VPS order</p><p className="mt-2 font-bold">{latestOrder.order_reference} · {latestOrder.package_name || "VPS"} · {latestOrder.term_months || "—"} months · {({ STARTER: 1, PRO: 2, TURBO: 3, BOOST: 5, SUPER: 8 } as Record<string, number>)[latestOrder.package_name || ""] ?? "—"} accounts</p><p className="mt-1 text-xs text-slate-300">Status: {String(latestOrder.status).replaceAll("_"," ").toUpperCase()} · R{(latestOrder.amount_minor/100).toLocaleString("en-ZA",{minimumFractionDigits:2})}</p></div>}
         <section className="grid gap-3 border-t border-white/10 py-10 sm:grid-cols-3">
