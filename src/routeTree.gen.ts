@@ -94,8 +94,6 @@ export interface FileRoutesByFullPath {
   '/vps': typeof VpsRoute
   '/vps-order': typeof VpsOrderRoute
   '/event-trading': typeof EventTradingRoute
-  '/vps-order': typeof VpsOrderRoute
-  '/event-trading': typeof EventTradingRoute
   '/auth': typeof AuthRoute
   '/account': typeof AuthenticatedAccountRoute
   '/control': typeof AuthenticatedControlRoute
@@ -108,6 +106,8 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/vps': typeof VpsRoute
+  '/vps-order': typeof VpsOrderRoute
+  '/event-trading': typeof EventTradingRoute
   '/auth': typeof AuthRoute
   '/account': typeof AuthenticatedAccountRoute
   '/control': typeof AuthenticatedControlRoute
@@ -151,6 +151,9 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/vps'
+    | '/vps-order'
+    | '/event-trading'
     | '/auth'
     | '/account'
     | '/control'
@@ -163,6 +166,9 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/vps'
+    | '/vps-order'
+    | '/event-trading'
     | '/auth'
     | '/_authenticated/account'
     | '/_authenticated/control'
@@ -202,6 +208,20 @@ declare module '@tanstack/react-router' {
       path: '/vps'
       fullPath: '/vps'
       preLoaderRoute: typeof VpsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/vps-order': {
+      id: '/vps-order'
+      path: '/vps-order'
+      fullPath: '/vps-order'
+      preLoaderRoute: typeof VpsOrderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/event-trading': {
+      id: '/event-trading'
+      path: '/event-trading'
+      fullPath: '/event-trading'
+      preLoaderRoute: typeof EventTradingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
