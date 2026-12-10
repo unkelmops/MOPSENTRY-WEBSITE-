@@ -384,7 +384,7 @@ function eventTypeForTitle(title) {
 
 function parseEventNumber(raw) {
   const text = String(raw || "").trim().replace(/,/g, "").replace(/[$€£%\s]/g, "");
-  const match = text.match(/^(-?\d+(?:\.\d+)?)([KMB])?$/i);
+  const match = text.match(/^([+-]?\d+(?:\.\d+)?)([KMB])?$/i);
   if (!match) return null;
   const scale = match[2]?.toUpperCase();
   const value = Number(match[1]) * (scale === "K" ? 1e3 : scale === "M" ? 1e6 : scale === "B" ? 1e9 : 1);
