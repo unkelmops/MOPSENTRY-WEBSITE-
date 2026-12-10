@@ -227,7 +227,7 @@ async function handleFundamentalHistory(request, env) {
   const db = env.DB;
   const now = new Date();
   const nowIso = now.toISOString();
-  const lockCutoff = new Date(now.getTime() - 5 * 60 * 1000).toISOString();
+  const lockCutoff = new Date(now.getTime() - 4 * 60 * 1000).toISOString();
 
   // Claim the 10-minute refresh window atomically. Only one caller refreshes
   // the external calendar; all other callers read the cached D1 history.
