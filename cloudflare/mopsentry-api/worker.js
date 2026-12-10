@@ -425,12 +425,32 @@ async function buildEventTradingPayload(db, account, accessEnabled, nowIso) {
       AND last_seen_at>? AND previous_value<>'' AND forecast_value<>'' AND (actual_value='' OR actual_value='—')
     ORDER BY event_time ASC LIMIT 60
   `).bind(nowIso, new Date(Date.now() + 30 * 86400000).toISOString(), new Date(Date.now() - 20 * 60 * 1000).toISOString()).all();
-  const selected = (rows.results || []).find(event => {
-    const type = eventTypeForTitle(event.title);
-    const timestamp = Date.parse(event.event_time);
-    return selectedTypes.includes(type) && Number.isFinite(timestamp) && timestamp > Date.now() &&
-           eventUsdDirection(event.title, event.previous_value, event.forecast_value);
-  });
+  const candidates = (rows.results || [])
+    .map(event => ({
+      event,
+      timestamp: Date.parse(event.event_time),
+      direction: eventUsdDirection(event.title, event.previous_value, event.forecast_value),
+      type: eventTypeForTitle(event.title),
+    }))
+    .filter(item => selectedTypes.includes(item.type) && item.direction && Number.isFinite(item.timestamp) && item.timestamp > Date.now())
+    .sort((a, b) => a.timestamp - b.timestamp);
+  let selected = null;
+  let usdDirection = null;
+  for (let index = 0; index < candidates.length;) {
+    const groupTime = candidates[index].timestamp;
+    const group = [];
+    while (index < candidates.length && candidates[index].timestamp === groupTime) {
+      group.push(candidates[index]);
+      index++;
+    }
+    const directions = new Set(group.map(item => item.direction));
+    // If simultaneous selected releases point in opposite USD directions,
+    // do not guess which release should dominate the event trade.
+    if (directions.size !== 1) continue;
+    selected = group[0].event;
+    usdDirection = group[0].direction;
+    break;
+  }
   if (!selected) return { ...config, event_id: "", event_ts: 0, event_title: "", direction: "" };
   const usdDirection = eventUsdDirection(selected.title, selected.previous_value, selected.forecast_value);
   // For the selected USD-quoted instruments, a stronger USD bias is treated as
