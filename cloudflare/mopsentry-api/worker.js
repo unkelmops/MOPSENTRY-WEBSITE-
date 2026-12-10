@@ -366,6 +366,83 @@ async function handleEADiagnostic(request, env) {
   return json({ ok: true });
 }
 
+function eventTypeForTitle(title) {
+  const value = String(title || "").toLowerCase();
+  if (/consumer price index|\\bcpi\\b|core cpi/.test(value)) return "CPI";
+  if (/non.?farm payroll|payroll employment/.test(value)) return "NFP";
+  if (/adp .*employment|employment change.*adp/.test(value)) return "ADP";
+  if (/unemployment rate/.test(value)) return "UNEMPLOYMENT";
+  if (/federal funds rate|fed funds rate|interest rate decision|target rate/.test(value)) return "FOMC";
+  if (/federal reserve.*speech|fed chair.*speech|fomc member.*speech/.test(value)) return "FED_SPEECH";
+  if (/gross domestic product|\\bgdp\\b/.test(value)) return "GDP";
+  if (/pce price|personal consumption expenditures/.test(value)) return "PCE";
+  if (/retail sales|personal spending/.test(value)) return "RETAIL_SALES";
+  if (/initial jobless claims|continuing jobless claims|unemployment claims/.test(value)) return "JOBLESS_CLAIMS";
+  if (/pmi|purchasing managers|manufacturing index|services index/.test(value)) return "PMI";
+  return "";
+}
+
+function parseEventNumber(raw) {
+  const text = String(raw || "").trim().replace(/,/g, "").replace(/[$€£%\\s]/g, "");
+  const match = text.match(/^(-?\\d+(?:\\.\\d+)?)([KMB])?$/i);
+  if (!match) return null;
+  const scale = match[2]?.toUpperCase();
+  const value = Number(match[1]) * (scale === "K" ? 1e3 : scale === "M" ? 1e6 : scale === "B" ? 1e9 : 1);
+  return Number.isFinite(value) ? value : null;
+}
+
+function eventUsdDirection(title, previousRaw, forecastRaw) {
+  const type = eventTypeForTitle(title);
+  if (!type || type === "FED_SPEECH") return null;
+  const previous = parseEventNumber(previousRaw);
+  const forecast = parseEventNumber(forecastRaw);
+  if (previous === null || forecast === null || previous === forecast) return null;
+  const higherIsUsdBullish = type === "UNEMPLOYMENT" || type === "JOBLESS_CLAIMS" ? false : true;
+  return (forecast > previous) === higherIsUsdBullish ? "bullish" : "bearish";
+}
+
+async function buildEventTradingPayload(db, account, accessEnabled, nowIso) {
+  const enabled = Number(account.event_trading_enabled) === 1 && accessEnabled;
+  const config = {
+    enabled,
+    symbol: typeof account.event_trading_symbol === "string" ? account.event_trading_symbol : "XAUUSD",
+    entry_seconds_before: Math.max(1, Math.min(300, Number(account.event_trading_entry_seconds_before) || 20)),
+    full_margin: Number(account.event_trading_full_margin) === 1,
+    lot_size: Number(account.event_trading_full_margin) === 1 ? 0.01 : Math.max(0.01, Number(account.event_trading_lot_size) || 0.01),
+    position_count: Math.max(1, Math.min(10, Number(account.event_trading_position_count) || 1)),
+    profit_target: Math.max(0, Number(account.event_trading_profit_target) || 0),
+    breakeven_trigger: Math.max(0, Number(account.event_trading_breakeven_trigger) || 0),
+    breakeven_buffer: Math.max(0, Number(account.event_trading_breakeven_buffer) || 0),
+  };
+  if (!enabled) return { ...config, event_id: "", event_ts: 0, event_title: "", direction: "" };
+  let selectedTypes = [];
+  try { selectedTypes = JSON.parse(account.event_trading_types || "[]"); } catch {}
+  if (!Array.isArray(selectedTypes) || !selectedTypes.length) return { ...config, enabled: false, event_id: "", event_ts: 0, event_title: "", direction: "" };
+  const rows = await db.prepare(`
+    SELECT event_id, title, event_time, previous_value, forecast_value, actual_value
+    FROM fundamental_event_history
+    WHERE currency='USD' AND impact='high' AND event_time>? AND event_time<=?
+      AND previous_value<>'' AND forecast_value<>'' AND (actual_value='' OR actual_value='—')
+    ORDER BY event_time ASC LIMIT 60
+  `).bind(nowIso, new Date(Date.now() + 30 * 86400000).toISOString()).all();
+  const selected = (rows.results || []).find(event => {
+    const type = eventTypeForTitle(event.title);
+    return selectedTypes.includes(type) && eventUsdDirection(event.title, event.previous_value, event.forecast_value);
+  });
+  if (!selected) return { ...config, event_id: "", event_ts: 0, event_title: "", direction: "" };
+  const usdDirection = eventUsdDirection(selected.title, selected.previous_value, selected.forecast_value);
+  // For the selected USD-quoted instruments, a stronger USD bias is treated as
+  // downward pressure and a weaker USD bias as upward pressure.
+  return {
+    ...config,
+    event_id: selected.event_id,
+    event_ts: Math.floor(new Date(selected.event_time).getTime() / 1000),
+    event_title: selected.title,
+    usd_direction: usdDirection,
+    direction: usdDirection === "bullish" ? "sell" : "buy",
+  };
+}
+
 async function handleCheckin(request, env) {
   if (request.method !== "POST") return json({ ok: false, error: "method_not_allowed" }, 405);
   let body;
@@ -399,10 +476,21 @@ async function handleCheckin(request, env) {
         a.user_id AS account_user_id,
         a.trade_counter_reset_epoch,
         COALESCE(e.enabled, 0) AS app_access_enabled,
+        ets.enabled AS event_trading_enabled,
+        ets.event_types AS event_trading_types,
+        ets.symbol AS event_trading_symbol,
+        ets.entry_seconds_before AS event_trading_entry_seconds_before,
+        ets.full_margin AS event_trading_full_margin,
+        ets.lot_size AS event_trading_lot_size,
+        ets.position_count AS event_trading_position_count,
+        ets.profit_target AS event_trading_profit_target,
+        ets.breakeven_trigger AS event_trading_breakeven_trigger,
+        ets.breakeven_buffer AS event_trading_breakeven_buffer,
         s.*
       FROM trading_accounts a
       LEFT JOIN app_access_entitlements e ON e.user_id = a.user_id
       LEFT JOIN robot_settings s ON s.user_id = a.user_id
+      LEFT JOIN event_trading_settings ets ON ets.user_id = a.user_id
       WHERE a.connection_key = ?
       LIMIT 1
     `)
@@ -475,6 +563,7 @@ async function handleCheckin(request, env) {
 
   // Access entitlement was loaded with the account in the initial joined query.
   const accessEnabled = Number(account.app_access_enabled) === 1;
+  const eventTrading = await buildEventTradingPayload(db, account, accessEnabled, now);
 
   // Never deliver START or other trading commands while App Access is absent/revoked.
   // Always allow STOP so an EA can halt promptly after access is removed.
@@ -538,6 +627,7 @@ async function handleCheckin(request, env) {
     ny_open_daily_loss_limit: s.ny_open_daily_loss_limit,
     ny_open_entry_window_minutes: s.ny_open_entry_window_minutes,
     settings: s,
+    event_trading: eventTrading,
     pending_command_id: command?.id ?? "",
     pending_command_type: command?.command ?? "",
     trade_counter_reset_epoch: Number(account.trade_counter_reset_epoch) || 0,
@@ -1024,6 +1114,60 @@ async function handleApi(request, env, url) {
     const result = await persistRobotSettings(env.DB, user.id, patch, true);
     if (result.error) return json({ error: result.error }, result.status);
     return json({ ok: true, settings: result.settings });
+  }
+
+  if (request.method === "GET" && path === "/api/event-trading") {
+    const row = await env.DB.prepare("SELECT enabled,event_types,symbol,entry_seconds_before,full_margin,lot_size,position_count,profit_target,breakeven_trigger,breakeven_buffer,updated_at FROM event_trading_settings WHERE user_id=? LIMIT 1").bind(user.id).first();
+    let eventTypes = [];
+    try { eventTypes = JSON.parse(row?.event_types || "[]"); } catch {}
+    return json({ settings: {
+      enabled: Number(row?.enabled) === 1,
+      event_types: Array.isArray(eventTypes) ? eventTypes : [],
+      symbol: row?.symbol || "XAUUSD",
+      entry_seconds_before: Number(row?.entry_seconds_before) || 20,
+      full_margin: Number(row?.full_margin) === 1,
+      lot_size: Number(row?.full_margin) === 1 ? 0.01 : Number(row?.lot_size) || 0.01,
+      position_count: Number(row?.position_count) || 1,
+      profit_target: Number(row?.profit_target) || 100,
+      breakeven_trigger: Number(row?.breakeven_trigger) || 100,
+      breakeven_buffer: Number(row?.breakeven_buffer) || 0,
+      updated_at: row?.updated_at || null,
+    }});
+  }
+  if (request.method === "PUT" && path === "/api/event-trading") {
+    const body = await readBody(request);
+    const allowedTypes = ["CPI","NFP","ADP","UNEMPLOYMENT","FOMC","FED_SPEECH","GDP","PCE","RETAIL_SALES","JOBLESS_CLAIMS","PMI"];
+    const eventTypes = Array.isArray(body?.event_types) ? [...new Set(body.event_types.filter(x => allowedTypes.includes(x)))] : [];
+    const symbol = typeof body?.symbol === "string" ? body.symbol.toUpperCase() : "";
+    const seconds = Number(body?.entry_seconds_before);
+    const fullMargin = body?.full_margin === true;
+    const lot = Number(body?.lot_size);
+    const count = Number(body?.position_count);
+    const target = Number(body?.profit_target);
+    const beTrigger = Number(body?.breakeven_trigger);
+    const beBuffer = Number(body?.breakeven_buffer);
+    if (!eventTypes.length || eventTypes.length !== body.event_types.length ||
+        !["XAUUSD","NAS100","US30","BTCUSD"].includes(symbol) ||
+        !Number.isInteger(seconds) || seconds < 1 || seconds > 300 ||
+        (!fullMargin && (!Number.isFinite(lot) || lot < 0.01 || lot > 100 || !Number.isInteger(count) || count < 1 || count > 10)) ||
+        !Number.isFinite(target) || target <= 0 || !Number.isFinite(beTrigger) || beTrigger <= 0 ||
+        !Number.isFinite(beBuffer) || beBuffer < 0 || (body?.enabled !== true && body?.enabled !== false)) {
+      return json({ error: "invalid_event_trading_settings", message: "Check the selected events, instrument, entry timing, lot sizing and profit protection values." }, 400);
+    }
+    const access = await env.DB.prepare("SELECT enabled FROM app_access_entitlements WHERE user_id=? LIMIT 1").bind(user.id).first();
+    if (body.enabled && Number(access?.enabled) !== 1) return json({ error: "access_required", message: "App Access must be enabled before Event Trading can be activated." }, 403);
+    const now = new Date().toISOString();
+    await env.DB.prepare(`
+      INSERT INTO event_trading_settings (user_id,enabled,event_types,symbol,entry_seconds_before,full_margin,lot_size,position_count,profit_target,breakeven_trigger,breakeven_buffer,updated_at)
+      VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+      ON CONFLICT(user_id) DO UPDATE SET
+        enabled=excluded.enabled,event_types=excluded.event_types,symbol=excluded.symbol,
+        entry_seconds_before=excluded.entry_seconds_before,full_margin=excluded.full_margin,
+        lot_size=excluded.lot_size,position_count=excluded.position_count,
+        profit_target=excluded.profit_target,breakeven_trigger=excluded.breakeven_trigger,
+        breakeven_buffer=excluded.breakeven_buffer,updated_at=excluded.updated_at
+    `).bind(user.id,body.enabled ? 1 : 0,JSON.stringify(eventTypes),symbol,seconds,fullMargin ? 1 : 0,fullMargin ? 0.01 : lot,fullMargin ? 1 : count,target,beTrigger,beBuffer,now).run();
+    return json({ ok: true, settings: { ...body, lot_size: fullMargin ? 0.01 : lot, position_count: fullMargin ? 1 : count, updated_at: now } });
   }
 
   if (request.method === "GET" && path === "/api/profile") {
