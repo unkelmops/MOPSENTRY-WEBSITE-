@@ -26,7 +26,7 @@ const benefits = [
 ];
 
 const steps = [
-  { number: "01", title: "Choose your VPS", text: "Choose monthly billing or save by selecting a longer subscription term." },
+  { number: "01", title: "Choose your VPS", text: "Choose quarterly billing for Starter, or monthly billing for Pro, Turbo, Boost and Super." },
   { number: "02", title: "Choose your package", text: "Select the Windows VPS tier that fits your MT5 setup while signed in to MOPSENTRY." },
   { number: "03", title: "Payment and provisioning", text: "MOPSENTRY reviews supplier availability, confirms final pricing and contacts you to arrange payment and setup manually." },
 ];
@@ -115,17 +115,17 @@ function VpsPage() {
           <div className="max-w-3xl">
             <p className="text-xs font-bold uppercase tracking-[0.22em] text-cyan-300">MOPSENTRY VPS packages</p>
             <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Choose the power behind your MT5 setup.</h2>
-            <p className="mt-3 text-sm leading-6 text-slate-400">Five Windows VPS options, presented and managed under the MOPSENTRY brand. Choose a subscription term that suits your budget.</p>
-            <p className="mt-3 text-[11px] leading-5 text-amber-200/80">Choose monthly billing or a longer subscription period and submit a tracked order request. No payment is collected. MOPSENTRY will confirm availability, final pricing and fulfilment manually.</p>
+            <p className="mt-3 text-sm leading-6 text-slate-400">Five Windows VPS options, presented and managed under the MOPSENTRY brand. Starter is quarterly only; all other packages offer monthly billing and longer terms.</p>
+            <p className="mt-3 text-[11px] leading-5 text-amber-200/80">Starter is billed quarterly only. Pro, Turbo, Boost and Super are available monthly. Longer terms can also be requested. No payment is collected until MOPSENTRY confirms availability and final pricing.</p>
           </div>
           <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Subscription duration">{([{months:1,label:"Monthly"},{months:3,label:"3 months"},{months:6,label:"6 months"},{months:12,label:"1 year"}] as const).map((term) => <button key={term.months} type="button" aria-pressed={billingMonths === term.months} onClick={() => setBillingMonths(term.months)} className={cn("rounded-lg px-4 py-2 text-xs font-bold",billingMonths === term.months ? "bg-blue-500 text-white" : "bg-white/5 text-slate-300")}>{term.label}</button>)}</div>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {[
-              { name: "STARTER", monthly: 189, accounts: 1, spec: "1 vCPU · 1 GB RAM · 25 GB NVMe", fit: "For one MOPSENTRY trading account and a lightweight MT5 setup.", tag: "ENTRY" },
-              { name: "PRO", monthly: 239, accounts: 2, spec: "1 vCPU · 2 GB RAM · 35 GB NVMe", fit: "For two accounts with extra memory for charts and indicators.", tag: "ESSENTIAL" },
-              { name: "TURBO", monthly: 299, accounts: 3, spec: "2 vCPU · 3 GB RAM · 40 GB NVMe", fit: "For up to three accounts and a busier automated trading setup.", tag: "POPULAR" },
-              { name: "BOOST", monthly: 799, accounts: 5, spec: "4 vCPU · 6 GB RAM · 80 GB NVMe", fit: "For up to five accounts with more processing headroom.", tag: "PERFORMANCE" },
-              { name: "SUPER", monthly: 1269, accounts: 8, spec: "4 vCPU · 12 GB RAM · 150 GB NVMe", fit: "For up to eight accounts and demanding multi-account workloads.", tag: "PREMIUM" },
+              { name: "STARTER", monthly: 189, accounts: 1, spec: "1 vCPU · 1 GB RAM · 30 GB NVMe", fit: "For one MOPSENTRY trading account and a lightweight MT5 setup. Quarterly billing only.", tag: "ENTRY" },
+              { name: "PRO", monthly: 249, accounts: 3, spec: "2 vCPU · 2 GB DDR4 RAM · 40 GB NVMe", fit: "For two to three MT5 terminals, with unlimited bandwidth.", tag: "ESSENTIAL" },
+              { name: "TURBO", monthly: 309, accounts: 3, spec: "2 vCPU · 3 GB RAM · 40 GB NVMe", fit: "For up to three accounts and a busier automated trading setup.", tag: "POPULAR" },
+              { name: "BOOST", monthly: 419, accounts: 5, spec: "4 vCPU · 6 GB RAM · 80 GB NVMe", fit: "For up to five accounts with more processing headroom.", tag: "PERFORMANCE" },
+              { name: "SUPER", monthly: 729, accounts: 8, spec: "4 vCPU · 12 GB RAM · 150 GB NVMe", fit: "For up to eight accounts and demanding multi-account workloads.", tag: "PREMIUM" },
             ].map((plan) => (
               <article key={plan.name} className="relative overflow-hidden rounded-2xl border border-blue-300/15 bg-gradient-to-b from-blue-400/[0.09] to-white/[0.025] p-5 shadow-[0_18px_55px_rgba(0,0,0,0.18)]">
                 <div className="flex items-center justify-between gap-3">
@@ -134,7 +134,7 @@ function VpsPage() {
                 </div>
                 <h3 className="mt-4 text-xl font-black tracking-wide">{plan.name}</h3>
                 <p className="mt-2 text-3xl font-black tracking-tight">R{plan.monthly.toLocaleString("en-ZA")}<span className="ml-1 text-xs font-medium text-slate-400">/ month</span></p>
-                <p className="mt-1 text-xs font-semibold text-cyan-200">{billingMonths}-month total: R{(plan.monthly * billingMonths).toLocaleString("en-ZA")}</p>
+                <p className="mt-1 text-xs font-semibold text-cyan-200">{plan.name === "STARTER" ? `Quarterly total: R${(plan.monthly * 3).toLocaleString("en-ZA")}` : `${billingMonths}-month total: R${(plan.monthly * billingMonths).toLocaleString("en-ZA")}`}</p>
                 <div className="my-4 h-px bg-white/10" />
                 <p className="text-sm font-semibold text-slate-100">{plan.spec}</p>
                 <p className="mt-2 text-xs font-bold text-cyan-200">{plan.accounts} account{plan.accounts === 1 ? "" : "s"} included</p>
@@ -143,7 +143,7 @@ function VpsPage() {
                   {["Windows Server licence", "RDP and Administrator access", "NVMe storage and 1 Gbps uplink", "MOPSENTRY setup coordination"].map((item) => <li key={item} className="flex gap-2"><CheckCircle2 className="h-4 w-4 shrink-0 text-cyan-300" />{item}</li>)}
                 </ul>
                 {signedIn ? <Button asChild variant="outline" className="mt-5 h-10 w-full rounded-xl border-blue-300/25 bg-blue-400/10 text-cyan-100 hover:bg-blue-400/20 hover:text-white">
-                  <Link to="/vps-order" search={{ package: plan.name.toLowerCase(), term: billingMonths }}>REQUEST THIS VPS <ArrowRight className="ml-2 h-4 w-4" /></Link>
+                  <Link to="/vps-order" search={{ package: plan.name.toLowerCase(), term: plan.name === "STARTER" ? 3 : billingMonths }}>REQUEST THIS VPS <ArrowRight className="ml-2 h-4 w-4" /></Link>
                 </Button> : <Button asChild variant="outline" className="mt-5 h-10 w-full rounded-xl border-blue-300/25 bg-blue-400/10 text-cyan-100 hover:bg-blue-400/20 hover:text-white">
                   <Link to="/auth">SIGN IN TO ORDER <ArrowRight className="ml-2 h-4 w-4" /></Link>
                 </Button>}
