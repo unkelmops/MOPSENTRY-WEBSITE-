@@ -122,8 +122,8 @@ function VpsPage() {
           <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {[
               { name: "STARTER", monthly: 189, accounts: 1, spec: "1 vCPU · 1 GB RAM · 30 GB NVMe", fit: "For one MOPSENTRY trading account, 30 GB NVMe storage and unlimited monthly bandwidth. Quarterly billing only.", tag: "ENTRY" },
-              { name: "PRO", monthly: 249, accounts: 3, spec: "2 vCPU · 2 GB DDR4 RAM · 40 GB NVMe", fit: "For two to three MT5 terminals, 40 GB NVMe storage and unlimited bandwidth.", tag: "ESSENTIAL" },
-              { name: "TURBO", monthly: 329, accounts: 3, spec: "2 vCPU · 3 GB RAM · 50 GB NVMe", fit: "For up to three MT5 terminals, 50 GB NVMe storage and unlimited bandwidth.", tag: "POPULAR" },
+              { name: "PRO", monthly: 249, accounts: 3, spec: "2 vCPU · 2 GB DDR4 RAM · 40 GB NVMe", fit: "For up to three MT5 accounts, 40 GB NVMe storage and unlimited bandwidth.", tag: "ESSENTIAL" },
+              { name: "TURBO", monthly: 329, accounts: "4–5", spec: "2 vCPU · 3 GB RAM · 50 GB NVMe", fit: "For four to five MT5 accounts, 50 GB NVMe storage and unlimited bandwidth.", tag: "POPULAR" },
               { name: "BOOST", monthly: 419, accounts: 5, spec: "4 vCPU · 6 GB RAM · 80 GB NVMe", fit: "For up to five accounts with more processing headroom.", tag: "PERFORMANCE" },
               { name: "SUPER", monthly: 729, accounts: 8, spec: "4 vCPU · 12 GB RAM · 150 GB NVMe", fit: "For up to eight accounts and demanding multi-account workloads.", tag: "PREMIUM" },
             ].map((plan) => (
@@ -137,7 +137,7 @@ function VpsPage() {
                 <p className="mt-1 text-xs font-semibold text-cyan-200">{plan.name === "STARTER" ? `Quarterly total: R${(plan.monthly * 3).toLocaleString("en-ZA")}` : `${billingMonths}-month total: R${(plan.monthly * billingMonths).toLocaleString("en-ZA")}`}</p>
                 <div className="my-4 h-px bg-white/10" />
                 <p className="text-sm font-semibold text-slate-100">{plan.spec}</p>
-                <p className="mt-2 text-xs font-bold text-cyan-200">{plan.accounts} account{plan.accounts === 1 ? "" : "s"} included</p>
+                <div className="mt-3 inline-flex items-center rounded-lg border border-cyan-300/40 bg-cyan-300/15 px-3 py-2 text-xs font-black tracking-wide text-cyan-100 shadow-[0_0_18px_rgba(34,211,238,0.12)]">{plan.accounts} MT5 account{plan.accounts === 1 ? "" : "s"}</div>
                 <p className="mt-2 text-xs leading-5 text-slate-400">{plan.fit}</p>
                 <ul className="mt-4 space-y-2 text-xs text-slate-300">
                   {["Windows Server licence", "RDP and Administrator access", "Supplier bandwidth allocation", "MOPSENTRY setup coordination"].map((item) => <li key={item} className="flex gap-2"><CheckCircle2 className="h-4 w-4 shrink-0 text-cyan-300" />{item}</li>)}
