@@ -121,8 +121,8 @@ function VpsPage() {
           <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Subscription duration">{([{months:1,label:"Monthly"},{months:3,label:"3 months"},{months:6,label:"6 months"},{months:12,label:"1 year"}] as const).map((term) => <button key={term.months} type="button" aria-pressed={billingMonths === term.months} onClick={() => setBillingMonths(term.months)} className={cn("rounded-lg px-4 py-2 text-xs font-bold",billingMonths === term.months ? "bg-blue-500 text-white" : "bg-white/5 text-slate-300")}>{term.label}</button>)}</div>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {[
-              { name: "STARTER", monthly: 189, accounts: 1, spec: "1 vCPU · 1 GB RAM · 30 GB NVMe", fit: "For one MOPSENTRY trading account and a lightweight MT5 setup. Quarterly billing only.", tag: "ENTRY" },
-              { name: "PRO", monthly: 249, accounts: 3, spec: "2 vCPU · 2 GB DDR4 RAM · 40 GB NVMe", fit: "For two to three MT5 terminals, with unlimited bandwidth.", tag: "ESSENTIAL" },
+              { name: "STARTER", monthly: 189, accounts: 1, spec: "1 vCPU · 1 GB RAM · 30 GB NVMe", fit: "For one MOPSENTRY trading account, 30 GB NVMe storage and unlimited monthly bandwidth. Quarterly billing only.", tag: "ENTRY" },
+              { name: "PRO", monthly: 249, accounts: 3, spec: "2 vCPU · 2 GB DDR4 RAM · 40 GB NVMe", fit: "For two to three MT5 terminals, 40 GB NVMe storage and unlimited bandwidth.", tag: "ESSENTIAL" },
               { name: "TURBO", monthly: 309, accounts: 3, spec: "2 vCPU · 3 GB RAM · 40 GB NVMe", fit: "For up to three accounts and a busier automated trading setup.", tag: "POPULAR" },
               { name: "BOOST", monthly: 419, accounts: 5, spec: "4 vCPU · 6 GB RAM · 80 GB NVMe", fit: "For up to five accounts with more processing headroom.", tag: "PERFORMANCE" },
               { name: "SUPER", monthly: 729, accounts: 8, spec: "4 vCPU · 12 GB RAM · 150 GB NVMe", fit: "For up to eight accounts and demanding multi-account workloads.", tag: "PREMIUM" },
@@ -140,7 +140,7 @@ function VpsPage() {
                 <p className="mt-2 text-xs font-bold text-cyan-200">{plan.accounts} account{plan.accounts === 1 ? "" : "s"} included</p>
                 <p className="mt-2 text-xs leading-5 text-slate-400">{plan.fit}</p>
                 <ul className="mt-4 space-y-2 text-xs text-slate-300">
-                  {["Windows Server licence", "RDP and Administrator access", "NVMe storage and 1 Gbps uplink", "MOPSENTRY setup coordination"].map((item) => <li key={item} className="flex gap-2"><CheckCircle2 className="h-4 w-4 shrink-0 text-cyan-300" />{item}</li>)}
+                  {["Windows Server licence", "RDP and Administrator access", "Supplier bandwidth allocation", "MOPSENTRY setup coordination"].map((item) => <li key={item} className="flex gap-2"><CheckCircle2 className="h-4 w-4 shrink-0 text-cyan-300" />{item}</li>)}
                 </ul>
                 {signedIn ? <Button asChild variant="outline" className="mt-5 h-10 w-full rounded-xl border-blue-300/25 bg-blue-400/10 text-cyan-100 hover:bg-blue-400/20 hover:text-white">
                   <Link to="/vps-order" search={{ package: plan.name.toLowerCase(), term: plan.name === "STARTER" ? 3 : billingMonths }}>REQUEST THIS VPS <ArrowRight className="ml-2 h-4 w-4" /></Link>
