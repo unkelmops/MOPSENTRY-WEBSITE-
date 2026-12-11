@@ -123,7 +123,7 @@ function VpsPage() {
             {[
               { name: "STARTER", monthly: 189, accounts: 1, spec: "1 vCPU · 1 GB RAM · 30 GB NVMe", fit: "For one MOPSENTRY trading account, 30 GB NVMe storage and unlimited monthly bandwidth. Quarterly billing only.", tag: "ENTRY" },
               { name: "PRO", monthly: 249, accounts: 3, spec: "2 vCPU · 2 GB DDR4 RAM · 40 GB NVMe", fit: "For two to three MT5 terminals, 40 GB NVMe storage and unlimited bandwidth.", tag: "ESSENTIAL" },
-              { name: "TURBO", monthly: 309, accounts: 3, spec: "2 vCPU · 3 GB RAM · 40 GB NVMe", fit: "For up to three accounts and a busier automated trading setup.", tag: "POPULAR" },
+              { name: "TURBO", monthly: 329, accounts: 3, spec: "2 vCPU · 3 GB RAM · 50 GB NVMe", fit: "For up to three MT5 terminals, 50 GB NVMe storage and unlimited bandwidth.", tag: "POPULAR" },
               { name: "BOOST", monthly: 419, accounts: 5, spec: "4 vCPU · 6 GB RAM · 80 GB NVMe", fit: "For up to five accounts with more processing headroom.", tag: "PERFORMANCE" },
               { name: "SUPER", monthly: 729, accounts: 8, spec: "4 vCPU · 12 GB RAM · 150 GB NVMe", fit: "For up to eight accounts and demanding multi-account workloads.", tag: "PREMIUM" },
             ].map((plan) => (
