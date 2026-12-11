@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { apiGetUser, apiRequest } from "@/lib/mopsentry-api";
 import { useEffect, useState } from "react";
 import logo from "@/assets/logo-mopsentry-a-clean.png";
+import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/vps")({
   head: () => ({
