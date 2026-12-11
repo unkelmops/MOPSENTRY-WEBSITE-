@@ -11,11 +11,11 @@ export const Route = createFileRoute("/vps-order")({
 });
 
 const plans = {
-  starter: { name: "STARTER", monthly: 189, accounts: 1, spec: "1 vCPU · 1 GB RAM · 25 GB NVMe", fit: "For one light MT5 setup." },
-  pro: { name: "PRO", monthly: 239, accounts: 2, spec: "1 vCPU · 2 GB RAM · 35 GB NVMe", fit: "For two accounts with extra memory for charts and indicators." },
-  turbo: { name: "TURBO", monthly: 299, accounts: 3, spec: "2 vCPU · 3 GB RAM · 40 GB NVMe", fit: "For up to three accounts and a busier automated trading setup." },
-  boost: { name: "BOOST", monthly: 799, accounts: 5, spec: "4 vCPU · 6 GB RAM · 80 GB NVMe", fit: "For up to five accounts with more processing headroom." },
-  super: { name: "SUPER", monthly: 1269, accounts: 8, spec: "4 vCPU · 12 GB RAM · 150 GB NVMe", fit: "For up to eight accounts and demanding multi-account workloads." },
+  starter: { name: "STARTER", monthly: 189, accounts: 1, spec: "1 vCPU · 1 GB RAM · 30 GB NVMe", fit: "For one light MT5 setup. Quarterly billing only." },
+  pro: { name: "PRO", monthly: 249, accounts: 3, spec: "2 vCPU · 2 GB DDR4 RAM · 40 GB NVMe", fit: "For two to three MT5 terminals with unlimited bandwidth." },
+  turbo: { name: "TURBO", monthly: 309, accounts: 3, spec: "2 vCPU · 3 GB RAM · 40 GB NVMe", fit: "For up to three accounts and a busier automated trading setup." },
+  boost: { name: "BOOST", monthly: 419, accounts: 5, spec: "4 vCPU · 6 GB RAM · 80 GB NVMe", fit: "For up to five accounts with more processing headroom." },
+  super: { name: "SUPER", monthly: 729, accounts: 8, spec: "4 vCPU · 12 GB RAM · 150 GB NVMe", fit: "For up to eight accounts and demanding multi-account workloads." },
 } as const;
 type PlanCode = keyof typeof plans;
 type Term = 1 | 3 | 6 | 12;
@@ -40,7 +40,7 @@ function VpsOrderPage() {
     const requested = params.get("package")?.toLowerCase() as PlanCode | undefined;
     const requestedTerm = Number(params.get("term"));
     if (requested && Object.hasOwn(plans, requested)) setPlanCode(requested);
-    if ([1, 3, 6, 12].includes(requestedTerm)) setTerm(requestedTerm as Term);
+    if ([1, 3, 6, 12].includes(requestedTerm)) setTerm(requested === "starter" && requestedTerm === 1 ? 3 : requestedTerm as Term);
     void apiGetUser().then(user => {
       setSignedIn(Boolean(user));
       setReady(true);
@@ -104,10 +104,10 @@ function VpsOrderPage() {
           <section className="mt-8 rounded-2xl border border-cyan-300/20 bg-[#0b1422]/90 p-5 shadow-2xl sm:p-7">
             <div className="flex items-center gap-3"><div className="grid h-11 w-11 place-items-center rounded-xl border border-cyan-300/20 bg-cyan-300/10 text-cyan-200"><Server className="h-5 w-5" /></div><div><p className="text-xs font-bold uppercase tracking-wider text-cyan-200">Selected package</p><h2 className="text-xl font-black">{plan.name} · R{plan.monthly.toLocaleString("en-ZA")} / month</h2></div></div>
             <div className="mt-5 grid gap-3 sm:grid-cols-3">
-              {([1, 3, 6, 12] as const).map(value => <button type="button" key={value} onClick={() => setTerm(value)} className={`rounded-xl border px-3 py-3 text-sm font-bold transition ${term === value ? "border-cyan-300/50 bg-cyan-300/10 text-cyan-100" : "border-white/10 bg-white/[0.03] text-slate-400 hover:bg-white/[0.07]"}`}>{value === 1 ? "PAY MONTHLY" : value === 12 ? "12 MONTHS" : `${value} MONTHS`}</button>)}
+              {([1, 3, 6, 12] as const).filter(value => planCode !== "starter" || value !== 1).map(value => <button type="button" key={value} onClick={() => setTerm(value)} className={`rounded-xl border px-3 py-3 text-sm font-bold transition ${term === value ? "border-cyan-300/50 bg-cyan-300/10 text-cyan-100" : "border-white/10 bg-white/[0.03] text-slate-400 hover:bg-white/[0.07]"}`}>{value === 1 ? "PAY MONTHLY" : value === 12 ? "12 MONTHS" : `${value} MONTHS`}</button>)}
             </div>
             <div className="mt-5 rounded-xl border border-white/10 bg-white/[0.035] p-4">
-              <div className="flex items-center justify-between gap-3"><span className="text-sm font-bold">{plan.accounts} MT5 account{plan.accounts === 1 ? "" : "s"}</span><span className="text-xs text-cyan-200">{plan.spec}</span></div><p className="mt-2 text-xs text-slate-400">{plan.fit}</p><div className="mt-4 flex items-end justify-between border-t border-white/10 pt-4"><span className="text-sm text-slate-400">Provisional {term === 1 ? "monthly" : `${term}-month`} total</span><strong className="text-2xl">R{total.toLocaleString("en-ZA")}</strong></div>
+              <div className="flex items-center justify-between gap-3"><span className="text-sm font-bold">{plan.accounts} MT5 account{plan.accounts === 1 ? "" : "s"}</span><span className="text-xs text-cyan-200">{plan.spec}</span></div><p className="mt-2 text-xs text-slate-400">{plan.fit}</p><div className="mt-4 flex items-end justify-between border-t border-white/10 pt-4"><span className="text-sm text-slate-400">{planCode === "starter" ? "Quarterly total" : `Provisional ${term === 1 ? "monthly" : `${term}-month`} total`}</span><strong className="text-2xl">R{total.toLocaleString("en-ZA")}</strong></div>
             </div>
             {stage === "details" ? <form onSubmit={(event: FormEvent<HTMLFormElement>) => { event.preventDefault(); setError(""); setStage("review"); }} className="mt-5 grid gap-4">
               <label className="text-xs font-semibold text-slate-300">Full name<input required maxLength={100} value={name} onChange={e => setName(e.target.value)} placeholder="Your full name" className="mt-2 w-full rounded-xl border border-white/15 bg-[#070b14] px-4 py-3 text-sm text-white outline-none focus:border-cyan-300" /></label>
