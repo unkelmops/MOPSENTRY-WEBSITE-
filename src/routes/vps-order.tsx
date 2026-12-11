@@ -13,7 +13,7 @@ export const Route = createFileRoute("/vps-order")({
 const plans = {
   starter: { name: "STARTER", monthly: 189, accounts: 1, spec: "1 vCPU · 1 GB RAM · 30 GB NVMe", fit: "For one light MT5 setup. Quarterly billing only." },
   pro: { name: "PRO", monthly: 249, accounts: 3, spec: "2 vCPU · 2 GB DDR4 RAM · 40 GB NVMe", fit: "For two to three MT5 terminals with unlimited bandwidth." },
-  turbo: { name: "TURBO", monthly: 309, accounts: 3, spec: "2 vCPU · 3 GB RAM · 40 GB NVMe", fit: "For up to three accounts and a busier automated trading setup." },
+  turbo: { name: "TURBO", monthly: 329, accounts: 3, spec: "2 vCPU · 3 GB RAM · 50 GB NVMe", fit: "For up to three MT5 terminals, 50 GB NVMe storage and unlimited bandwidth." },
   boost: { name: "BOOST", monthly: 419, accounts: 5, spec: "4 vCPU · 6 GB RAM · 80 GB NVMe", fit: "For up to five accounts with more processing headroom." },
   super: { name: "SUPER", monthly: 729, accounts: 8, spec: "4 vCPU · 12 GB RAM · 150 GB NVMe", fit: "For up to eight accounts and demanding multi-account workloads." },
 } as const;
