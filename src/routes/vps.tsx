@@ -26,14 +26,14 @@ const benefits = [
 ];
 
 const steps = [
-  { number: "01", title: "Choose your VPS", text: "Choose a 3, 6 or 12-month subscription term." },
+  { number: "01", title: "Choose your VPS", text: "Choose monthly billing or save by selecting a longer subscription term." },
   { number: "02", title: "Choose your package", text: "Select the Windows VPS tier that fits your MT5 setup while signed in to MOPSENTRY." },
   { number: "03", title: "Payment and provisioning", text: "MOPSENTRY reviews supplier availability, confirms final pricing and contacts you to arrange payment and setup manually." },
 ];
 
 function VpsPage() {
   const [signedIn, setSignedIn] = useState(false);
-  const [billingMonths, setBillingMonths] = useState<3 | 6 | 12>(3);
+  const [billingMonths, setBillingMonths] = useState<1 | 3 | 6 | 12>(1);
   const [latestOrder, setLatestOrder] = useState<any>(null);
 
   const loadLatestOrder = async () => {
@@ -116,9 +116,9 @@ function VpsPage() {
             <p className="text-xs font-bold uppercase tracking-[0.22em] text-cyan-300">MOPSENTRY VPS packages</p>
             <h2 className="mt-3 text-3xl font-bold tracking-tight sm:text-4xl">Choose the power behind your MT5 setup.</h2>
             <p className="mt-3 text-sm leading-6 text-slate-400">Five Windows VPS options, presented and managed under the MOPSENTRY brand. Choose a subscription term that suits your budget.</p>
-            <p className="mt-3 text-[11px] leading-5 text-amber-200/80">Choose your subscription period and submit a tracked order request. No payment is collected. MOPSENTRY will confirm availability, final pricing and fulfilment manually.</p>
+            <p className="mt-3 text-[11px] leading-5 text-amber-200/80">Choose monthly billing or a longer subscription period and submit a tracked order request. No payment is collected. MOPSENTRY will confirm availability, final pricing and fulfilment manually.</p>
           </div>
-          <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Subscription duration">{([{months:3,label:"3 months"},{months:6,label:"6 months"},{months:12,label:"1 year"}] as const).map((term) => <button key={term.months} type="button" aria-pressed={billingMonths === term.months} onClick={() => setBillingMonths(term.months)} className={cn("rounded-lg px-4 py-2 text-xs font-bold",billingMonths === term.months ? "bg-blue-500 text-white" : "bg-white/5 text-slate-300")}>{term.label}</button>)}</div>
+          <div className="mt-5 flex flex-wrap gap-2" role="group" aria-label="Subscription duration">{([{months:1,label:"Monthly"},{months:3,label:"3 months"},{months:6,label:"6 months"},{months:12,label:"1 year"}] as const).map((term) => <button key={term.months} type="button" aria-pressed={billingMonths === term.months} onClick={() => setBillingMonths(term.months)} className={cn("rounded-lg px-4 py-2 text-xs font-bold",billingMonths === term.months ? "bg-blue-500 text-white" : "bg-white/5 text-slate-300")}>{term.label}</button>)}</div>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {[
               { name: "STARTER", monthly: 189, accounts: 1, spec: "1 vCPU · 1 GB RAM · 25 GB NVMe", fit: "For one MOPSENTRY trading account and a lightweight MT5 setup.", tag: "ENTRY" },
