@@ -59,6 +59,20 @@ function VpsOrderPage() {
       if (!result?.success || !result.order?.order_reference) throw new Error("The request could not be confirmed. Please try again.");
       setReference(result.order.order_reference);
       setStage("success");
+      const message = [
+        "Hi MOPSENTRY, I have submitted a VPS order request.",
+        "",
+        `Order number: ${result.order.order_reference}`,
+        `Name: ${name}`,
+        `Customer WhatsApp: ${phone}`,
+        `Package: ${plan.name}`,
+        `Billing term: ${term} month${term === 1 ? "" : "s"}`,
+        `Monthly price: R${plan.monthly.toLocaleString("en-ZA")}`,
+        `Provisional total: R${total.toLocaleString("en-ZA")}`,
+        notes.trim() ? `Additional notes: ${notes.trim()}` : "",
+      ].filter(Boolean).join("\\n");
+      const whatsappUrl = `https://wa.me/27732661557?text=${encodeURIComponent(message)}`;
+      window.location.assign(whatsappUrl);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to submit your VPS request.");
     } finally {
@@ -84,7 +98,7 @@ function VpsOrderPage() {
         </div>
         {!ready ? <div className="mt-10 rounded-2xl border border-white/10 bg-white/[0.04] p-6 text-sm text-slate-400">Checking your MOPSENTRY session…</div> : !signedIn ? <div className="mt-8 rounded-2xl border border-white/10 bg-white/[0.04] p-6"><p className="font-semibold">Sign in to continue</p><p className="mt-2 text-sm text-slate-400">Your VPS request is linked to your MOPSENTRY account.</p><Button asChild className="mt-5 bg-blue-500 text-white hover:bg-blue-400"><Link to="/auth">SIGN IN <ArrowRight className="ml-2 h-4 w-4" /></Link></Button></div> : stage === "success" ? (
           <section className="mt-8 rounded-2xl border border-emerald-300/25 bg-emerald-300/[0.06] p-6">
-            <CheckCircle2 className="h-8 w-8 text-emerald-300" /><p className="mt-4 text-xs font-black tracking-wider text-emerald-200">ORDER REQUEST SAVED</p><p className="mt-2 text-2xl font-black">{reference}</p><p className="mt-3 text-sm leading-6 text-slate-300">No payment has been collected. MOPSENTRY will confirm supplier availability and final pricing before arranging payment and provisioning.</p><Button asChild className="mt-6 bg-blue-500 text-white hover:bg-blue-400"><Link to="/vps">BACK TO VPS</Link></Button>
+            <CheckCircle2 className="h-8 w-8 text-emerald-300" /><p className="mt-4 text-xs font-black tracking-wider text-emerald-200">ORDER REQUEST SAVED</p><p className="mt-2 text-2xl font-black">{reference}</p><p className="mt-3 text-sm leading-6 text-slate-300">No payment has been collected. MOPSENTRY will confirm supplier availability and final pricing before arranging payment and provisioning.</p><a href={`https://wa.me/27732661557?text=${encodeURIComponent(`Hi MOPSENTRY, my VPS order number is ${reference}. Please assist with the next steps.`)}`} target="_blank" rel="noreferrer" className="mt-6 inline-flex rounded-lg border border-emerald-200/20 px-4 py-2 text-sm font-bold text-emerald-100 hover:bg-emerald-200/10">OPEN WHATSAPP</a><Button asChild className="ml-3 mt-6 bg-blue-500 text-white hover:bg-blue-400"><Link to="/vps">BACK TO VPS</Link></Button>
           </section>
         ) : (
           <section className="mt-8 rounded-2xl border border-cyan-300/20 bg-[#0b1422]/90 p-5 shadow-2xl sm:p-7">
