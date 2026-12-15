@@ -411,124 +411,15 @@ function FundamentalEvents() {
   );
 }
 function Signals() {
-  const [activeTab, setActiveTab] = useState<"news" | "trades" | "orders">("news");
-  const { data: ta } = useQuery(tradingAccountQuery);
-  const live = (Array.isArray(ta?.open_trades) ? ta!.open_trades : []) as unknown as LiveTrade[];
-  const orders = (Array.isArray(ta?.pending_orders) ? ta!.pending_orders : []) as unknown as PendingOrder[];
-
-  const tabs = [
-    { id: "news" as const, label: "News", count: undefined },
-    { id: "trades" as const, label: "Open trades", count: live.length },
-    { id: "orders" as const, label: "Pending", count: orders.length },
-  ];
-
   return (
     <div className="relative mx-auto max-w-6xl space-y-5 pb-6 font-sans" style={{ fontFamily: "Avenir Next, Inter, ui-sans-serif, system-ui, sans-serif" }}>
       <div className="pointer-events-none absolute -top-20 left-1/3 h-64 w-64 rounded-full bg-cyan-500/10 blur-[100px]" />
       <div className="pointer-events-none absolute right-0 top-72 h-72 w-72 rounded-full bg-violet-500/[0.07] blur-[110px]" />
-
       <header className="flex items-end justify-between gap-3">
-        <div><h1 className="text-2xl font-black tracking-tight">Signals<span className="text-cyan-300">.</span></h1><p className="mt-1 text-xs text-muted-foreground">Key events, context and market reaction.</p></div>
+        <div><h1 className="text-2xl font-black tracking-tight">Signals<span className="text-cyan-300">.</span></h1><p className="mt-1 text-xs text-muted-foreground">Economic events, context and market reaction.</p></div>
         <span className="rounded-lg border px-2.5 py-1.5 text-[10px] font-semibold text-muted-foreground">USD · HIGH IMPACT</span>
       </header>
-
-      <div className="grid grid-cols-3 gap-2 rounded-2xl border border-sky-300/20 bg-gradient-to-r from-sky-500/[0.07] via-card to-violet-500/[0.06] p-1.5 shadow-[0_10px_32px_-24px_rgba(34,211,238,.55)]">
-        {tabs.map((tab) => (
-          <button key={tab.id} type="button" onClick={() => setActiveTab(tab.id)} className={`rounded-xl px-2 py-2.5 text-xs font-bold transition-all ${activeTab === tab.id ? "border border-cyan-300/35 bg-cyan-300/10 text-cyan-100 shadow-[0_0_22px_-10px_rgba(34,211,238,.75)]" : "border border-transparent text-muted-foreground hover:border-white/10 hover:bg-white/[0.035] hover:text-foreground"}`}>
-            {tab.label}{tab.count !== undefined && <span className="ml-1 opacity-70">{tab.count}</span>}
-          </button>
-        ))}
-      </div>
-
-      {activeTab === "news" && <FundamentalEvents />}
-
-      {activeTab === "trades" && (
-        <section className="overflow-hidden rounded-2xl border border-white/10 bg-[#05070b] text-slate-100 shadow-[0_0_28px_rgba(14,165,233,0.08)]">
-          <div className="flex items-center justify-between gap-3 border-b border-white/10 bg-gradient-to-r from-[#0b111a] to-[#07090d] px-4 py-3">
-            <div>
-              <p className="text-[10px] font-black uppercase tracking-[0.18em] text-sky-400">MOPSENTRY · TRADE TERMINAL</p>
-              <h2 className="mt-1 text-lg font-black tracking-tight">Trade</h2>
-              <p className="text-[10px] text-slate-400">Your open positions</p>
-            </div>
-            <span className="rounded-lg border border-sky-700/70 bg-sky-950/70 px-3 py-2 text-[10px] font-black text-sky-300">{live.length} OPEN</span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-px bg-white/10">
-            <div className="bg-[#080b10] p-3">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Balance</p>
-              <p className="mt-1 font-mono text-base font-bold tabular-nums text-white">{ta?.balance == null ? "—" : new Intl.NumberFormat("en-ZA", { style: "currency", currency: ta.account_currency || "ZAR", maximumFractionDigits: 2 }).format(Number(ta.balance))}</p>
-            </div>
-            <div className="bg-[#0a1b2b] p-3">
-              <p className="text-[9px] font-bold uppercase tracking-widest text-slate-400">Equity</p>
-              <p className="mt-1 font-mono text-base font-bold tabular-nums text-white">{ta?.equity == null ? "—" : new Intl.NumberFormat("en-ZA", { style: "currency", currency: ta.account_currency || "ZAR", maximumFractionDigits: 2 }).format(Number(ta.equity))}</p>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between border-b border-white/10 bg-[#090d13] px-4 py-2.5">
-            <span className="text-xs font-semibold text-slate-300">Open profit / loss</span>
-            <span className={`font-mono text-sm font-black tabular-nums ${live.some(t => typeof t.profit === "number") ? (live.reduce((sum, t) => sum + (typeof t.profit === "number" ? t.profit : 0), 0) >= 0 ? "text-emerald-400" : "text-rose-400") : "text-slate-400"}`}>
-              {live.some(t => typeof t.profit === "number") ? new Intl.NumberFormat("en-ZA", { style: "currency", currency: ta?.account_currency || "ZAR", maximumFractionDigits: 2 }).format(live.reduce((sum, t) => sum + (typeof t.profit === "number" ? t.profit : 0), 0)) : "—"}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-[1.15fr_.65fr_.9fr_.9fr] gap-2 border-b border-sky-900/70 bg-[#0c121b] px-3 py-2 text-[8px] font-black uppercase tracking-wider text-sky-300/70">
-            <span>Market</span><span className="text-right">Size</span><span className="text-right">Entry</span><span className="text-right">Price now</span>
-          </div>
-          {live.length === 0 ? (
-            <div className="p-7 text-center">
-              <p className="text-sm font-semibold text-slate-200">No open positions</p>
-              <p className="mt-1 text-xs text-slate-400">Your open trades will appear here.</p>
-            </div>
-          ) : live.map((trade, index) => {
-            const buy = trade.side !== "SELL";
-            const profitKnown = typeof trade.profit === "number";
-            return (
-              <div key={trade.ticket ?? index} className="border-b border-white/[0.07] px-3 py-3 transition-colors hover:bg-white/[0.025] last:border-b-0">
-                <div className="grid grid-cols-[1.15fr_.65fr_.9fr_.9fr] items-center gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-xs font-black text-white">{trade.symbol}</p>
-                    <span className={`mt-1 inline-flex rounded px-1.5 py-0.5 text-[9px] font-black ${buy ? "bg-emerald-500/15 text-emerald-400" : "bg-rose-500/15 text-rose-400"}`}>{buy ? "BUY" : "SELL"}</span>
-                  </div>
-                  <span className="text-right font-mono text-xs tabular-nums text-slate-200">{trade.lots}</span>
-                  <span className="text-right font-mono text-xs tabular-nums text-slate-200">{Number.isFinite(trade.open_price) ? trade.open_price.toFixed(2) : "—"}</span>
-                  <span className="text-right font-mono text-xs tabular-nums text-slate-200">{typeof trade.current_price === "number" ? trade.current_price.toFixed(2) : "—"}</span>
-                </div>
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-dashed border-white/10 pt-2 text-[10px]">
-                  <span className="text-slate-400">Stop {typeof trade.sl === "number" ? trade.sl.toFixed(2) : "—"} · Target {typeof trade.tp === "number" ? trade.tp.toFixed(2) : "—"}</span>
-                  <span className={`font-mono font-bold ${profitKnown ? (trade.profit! >= 0 ? "text-emerald-400" : "text-rose-400") : "text-slate-400"}`}>{profitKnown ? new Intl.NumberFormat("en-ZA", { style: "currency", currency: ta?.account_currency || "ZAR", maximumFractionDigits: 2 }).format(trade.profit!) : "P/L —"}</span>
-                </div>
-              </div>
-            );
-          })}
-          <p className="border-t border-white/10 bg-[#080b10] px-3 py-2.5 text-[9px] text-slate-400">Live account snapshot</p>
-        </section>
-      )}
-
-      {activeTab === "orders" && (
-        <section className="space-y-2">
-          <div className="flex items-center justify-between">
-            <h2 className="font-semibold">Waiting orders</h2>
-            <span className="text-xs text-muted-foreground">{orders.length} waiting</span>
-          </div>
-          {orders.length === 0 ? (
-            <div className="flex items-center gap-3 rounded-xl border bg-card p-4 text-sm text-muted-foreground"><BellRing className="h-4 w-4" />No waiting orders right now.</div>
-          ) : orders.map((order) => (
-            <div key={order.ticket} className="rounded-2xl border border-white/10 bg-[#080b10] p-3 text-slate-100 shadow-[0_8px_24px_-22px_rgba(14,165,233,.4)]">
-              <p className="font-semibold">{order.symbol} · {order.type.replace(/_/g, " ")}</p>
-              <div className="mt-2 grid grid-cols-3 gap-2 text-sm">
-                <div><p className="text-xs text-muted-foreground">Entry</p><span className="font-mono">{order.entry_price.toFixed(2)}</span></div>
-                <div><p className="text-xs text-muted-foreground">Stop loss</p><span className="font-mono">{order.sl?.toFixed(2) ?? "—"}</span></div>
-                <div><p className="text-xs text-muted-foreground">Take profit</p><span className="font-mono">{order.tp?.toFixed(2) ?? "—"}</span></div>
-              </div>
-            </div>
-          ))}
-        </section>
-      )}
-
-      <div className="flex items-start gap-2 rounded-xl bg-muted/40 p-3 text-[11px] leading-relaxed text-muted-foreground">
-        <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
-        <p>Not financial advice. Event analysis is educational, not a trade instruction. Markets can react differently from the expected outcome; confirm with price action and manage risk.</p>
-      </div>
+      <FundamentalEvents />
     </div>
   );
 }
