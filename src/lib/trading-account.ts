@@ -6,7 +6,7 @@ export type TradingAccount = {
   status: "pending" | "connected" | "disconnected"; last_heartbeat: string | null;
   balance: number | null; equity: number | null; account_currency: string | null;
   ea_state: string | null; ea_version: string | null; open_trade_count: number; pending_order_count: number;
-  open_trades?: unknown[]; pending_orders?: unknown[];
+  open_trades?: unknown[] | string; pending_orders?: unknown[] | string;
 };
 export type TradingAccountSnapshot = TradingAccount;
 
@@ -15,7 +15,19 @@ export const tradingAccountQuery = queryOptions({
   queryFn:async():Promise<TradingAccountSnapshot>=>{
     const result=await apiRequest<{account:TradingAccount}>("/api/account");
     if(!result.account) throw new Error("Trading account is not available yet.");
-    return result.account;
+    const parseList = (value: unknown): unknown[] => {
+      if (Array.isArray(value)) return value;
+      if (typeof value === "string") {
+        try { const parsed = JSON.parse(value); return Array.isArray(parsed) ? parsed : []; }
+        catch { return []; }
+      }
+      return [];
+    };
+    return {
+      ...result.account,
+      open_trades: parseList(result.account.open_trades),
+      pending_orders: parseList(result.account.pending_orders),
+    };
   },
 });
 export async function saveTradingAccount(patch:Partial<Pick<TradingAccount,"platform"|"broker_server"|"login">>){
