@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { Link2, ArrowDownRight, ArrowUpRight, BellRing } from "lucide-react";
+import { Link2, BellRing } from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog,
