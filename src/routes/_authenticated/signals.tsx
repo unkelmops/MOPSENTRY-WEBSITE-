@@ -2,10 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
-  AlertTriangle, ArrowDownRight, ArrowUpRight, BellRing, CalendarClock,
+  ArrowDownRight, ArrowUpRight, CalendarClock,
   Newspaper, RefreshCw, ShieldAlert, ChevronDown, LockKeyhole,
 } from "lucide-react";
-import { tradingAccountQuery } from "@/lib/trading-account";
 import { apiRequest } from "@/lib/mopsentry-api";
 import {
   buildFundamentalOutlook,
