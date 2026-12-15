@@ -432,7 +432,7 @@ function Control() {
           <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">This is the requested volume per entry. The EA may reduce it to stay within your combined Setup Risk budget and applies the broker's lot step.</p>
         </div>
         <div className="mb-3 max-w-sm rounded-xl border border-sky-300/15 bg-sky-400/[0.04] p-3">
-          <label className="text-xs font-semibold">Positions inside OTE zone
+          <label className="text-xs font-semibold">Maximum positions per symbol
             <input type="number" min={1} max={10} step={1} value={s.max_trades} onChange={(e) => setS({ ...s, max_trades: Math.max(1, Math.min(10, Math.round(Number(e.target.value) || 1))) })} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2 text-sm" />
           </label>
           <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">Choose 1–10 entries per symbol. The EA spaces Fibonacci entries evenly inside the 61.8%–79% OTE zone. This is not an account-wide trade cap.</p>
@@ -444,7 +444,7 @@ function Control() {
             <input type="number" min={5} max={30} value={s.coordinator_poll_seconds} onChange={(e) => setS({...s,coordinator_poll_seconds:Number(e.target.value)})} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2 text-sm"/>
           </label>
         </div>
-        <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">There is no account-wide active-trade cap or daily entry cap. The EA allows up to 3 MOPSENTRY positions or pending orders per symbol, with no account-wide active-trade cap. Setup Risk (%) is the combined loss budget for the setup; the EA calculates the lot size separately for every order.</p>
+        <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">This limit is applied separately to each selected symbol across all charts on the same MT5 account. For example, a limit of 2 allows up to 2 MOPSENTRY positions or pending orders on Gold and 2 on NAS100. Save your settings; connected EA charts apply the updated limit on their next coordinator sync. Setup Risk (%) is the combined loss budget for the setup.</p>
       </Section>}
 
       {activePanel === "protection" && <>
