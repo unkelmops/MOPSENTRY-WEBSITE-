@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowDownRight, ArrowUpRight, CalendarClock,
@@ -145,6 +145,8 @@ function isPriorityNews(title: string) {
 function FundamentalEvents() {
   const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
   const [eventView, setEventView] = useState<"upcoming" | "released">("upcoming");
+  const [journalStatus, setJournalStatus] = useState<Record<string, "money_made" | "loss" | "missed">>({});
+  const [journalSaveError, setJournalSaveError] = useState("");
   const access = useQuery({
     queryKey: ["signals-detailed-access"],
     queryFn: () => apiRequest<{ detailed_access: boolean }>("/api/signals/access"),
@@ -160,6 +162,36 @@ function FundamentalEvents() {
     refetchInterval: 30 * 1000,
     refetchIntervalInBackground: false,
   });
+  const journal = useQuery({
+    queryKey: ["fundamental-event-journal"],
+    queryFn: () => apiRequest<{ events: Array<{ event_type: string; details: string }> }>("/api/activity"),
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+  });
+  useEffect(() => {
+    if (!journal.data?.events) return;
+    const saved: Record<string, "money_made" | "loss" | "missed"> = {};
+    for (const item of journal.data.events) {
+      if (item.event_type !== "fundamental_journal") continue;
+      try {
+        const details = JSON.parse(item.details || "{}");
+        if (["money_made", "loss", "missed"].includes(details.outcome)) saved[details.event_group] = details.outcome;
+      } catch {}
+    }
+    setJournalStatus((current) => ({ ...saved, ...current }));
+  }, [journal.dataUpdatedAt]);
+  const updateJournalStatus = async (eventGroup: string, outcome: "money_made" | "loss" | "missed") => {
+    setJournalStatus((current) => ({ ...current, [eventGroup]: outcome }));
+    setJournalSaveError("");
+    try {
+      await apiRequest("/api/activity", { method: "POST", body: JSON.stringify({
+        event_type: "fundamental_journal", status: "saved",
+        message: eventGroup + " outcome updated",
+        details: { event_group: eventGroup, outcome },
+      }) });
+      await journal.refetch();
+    } catch { setJournalSaveError("Could not save this change. Please try again."); }
+  };
   const calendar = useQuery({
     queryKey: ["fundamental-usd-calendar"],
     queryFn: fetchUsdEconomicCalendar,
@@ -289,44 +321,46 @@ function FundamentalEvents() {
                   <p className="mt-2 text-[10px] text-slate-500">Fundamental bias only · no entry price, stop loss, take profit or automatic execution.</p>
                 </div>
               ) : null}
-              <div className="flex items-center justify-between">
-                <h3 className="text-sm font-semibold">{eventView === "upcoming" ? "Upcoming news" : "Past news"}</h3>
-                <span className="text-xs text-muted-foreground">Choose a month</span>
-              </div>
-              {monthGroups.length === 0 ? (
-                <div className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">{eventView === "upcoming" ? "No upcoming high-impact USD events were returned." : "No released events with recorded actual figures are available yet. Past releases will stay here once collected."}</div>
-              ) : (
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                  {monthGroups.map((month) => (
-                    <details key={month.monthKey} className="overflow-hidden rounded-2xl border border-white/10 bg-[#080b10] shadow-[0_8px_26px_-22px_rgba(14,165,233,.4)]">
-                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-semibold">
-                        <span>{month.label}</span>
-                        <span className="flex items-center gap-2 text-xs font-normal text-muted-foreground">{month.groups.length} event groups · {month.groups.reduce((sum, [, items]) => sum + items.length, 0)} releases <ChevronDown className="h-4 w-4" /></span>
-                      </summary>
-                      <div className="grid grid-cols-1 gap-2 border-t border-white/10 p-3 sm:grid-cols-2">
-                        {month.groups.map(([label, items]) => {
-                          const next = items[0];
-                          const groupOutlook = buildFundamentalOutlook(items, archived);
-                          const direction = groupOutlook.direction;
-                          const key = `${month.monthKey}::${label}`;
-                          return (
-                            <button key={key} type="button" onClick={() => setSelectedGroup(key)} className="w-full rounded-xl border border-white/[0.08] bg-[#0c1119] px-3 py-3 text-left transition-all hover:border-sky-400/40 hover:bg-[#101a27] hover:shadow-[0_0_20px_rgba(14,165,233,.08)] active:scale-[0.99]">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="font-semibold">{label}</span>
-                                <span className={`rounded-md px-2 py-1 text-[10px] font-semibold ${directionStyle(direction)}`}>{direction === "unavailable" ? "Not enough data" : direction === "neutral" ? "Mixed · no clear bias" : directionLabel(direction)}</span>
-                              </div>
-                              <p className="mt-1 text-xs text-muted-foreground">{items.length === 1 ? items[0]?.title : `${items.length} related figures combined`}</p>
-                              <div className="mt-1.5 flex items-center justify-between text-xs text-muted-foreground">
-                                <span>{next ? formatSast(next.time) : ""}</span>
-                                <span className="inline-flex items-center gap-1 text-primary">See impact <ChevronDown className="h-3.5 w-3.5 -rotate-90" /></span>
-                              </div>
-                            </button>
-                          );
-                        })}
+              {eventView === "released" ? (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Released events</h3><span className="text-xs text-muted-foreground">Newest first</span></div>
+                  {released.length === 0 ? <div className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">No released events with actual figures are available yet.</div> : released.map((event) => {
+                    const group = getEventGroup(event.title);
+                    const known = ["NFP", "CPI", "FOMC", "PPI"].includes(group);
+                    const direction = group === "FOMC" ? "SELL" : ["NFP", "CPI", "PPI"].includes(group) ? "BUY" : "WAIT";
+                    const outcome = journalStatus[group] ?? (group === "PPI" ? "loss" : known ? "money_made" : undefined);
+                    const label = outcome === "money_made" ? "Money made" : outcome === "loss" ? "Loss" : outcome === "missed" ? "Missed" : "Not marked";
+                    return <article key={event.id} className="rounded-xl border border-white/10 bg-[#080d14] p-3">
+                      <div className="flex items-center justify-between gap-2"><span className="rounded bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-400">RELEASED · {group}</span><span className="text-[10px] text-muted-foreground">{formatSast(event.time)}</span></div>
+                      <h4 className="mt-2 font-semibold leading-snug">{event.title}</h4>
+                      <div className="mt-3 grid grid-cols-3 gap-2">
+                        {([{label:"Previous",value:event.previous},{label:"Forecast",value:event.forecast},{label:"Actual",value:event.actual}] as const).map((item) => <div key={item.label} className="min-w-0 rounded-lg border border-white/10 bg-white/[0.035] p-2"><p className="text-[9px] uppercase tracking-wide text-muted-foreground">{item.label}</p><p className="mt-1 truncate font-mono text-sm font-bold">{item.value || "—"}</p></div>)}
                       </div>
-                    </details>
-                  ))}
+                      <div className="mt-3 flex items-center justify-between rounded-lg border border-white/10 bg-white/[0.03] p-3">
+                        <div><p className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Gold signal</p><p className={`mt-1 text-sm font-black ${direction==="BUY"?"text-emerald-400":direction==="SELL"?"text-rose-400":"text-muted-foreground"}`}>{direction}</p></div>
+                        <div className="text-right"><p className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Outcome</p><p className={`mt-1 text-sm font-bold ${outcome==="money_made"?"text-emerald-400":outcome==="loss"?"text-rose-400":"text-muted-foreground"}`}>{label}</p></div>
+                      </div>
+                      <div className="mt-3 flex flex-wrap gap-2">
+                        {(["money_made","loss","missed"] as const).map((value) => <button key={value} type="button" onClick={() => void updateJournalStatus(group,value)} className={`rounded-lg border px-3 py-2 text-[10px] font-semibold ${outcome===value?"border-cyan-400/60 bg-cyan-400/10 text-cyan-200":"border-white/10 text-muted-foreground hover:border-cyan-400/30"}`}>{value==="money_made"?"Money made":value==="loss"?"Loss":"Missed"}</button>)}
+                      </div>
+                    </article>;
+                  })}
+                  {journalSaveError ? <p className="text-xs text-destructive">{journalSaveError}</p> : null}
                 </div>
+              ) : (
+                <>
+                  <div className="flex items-center justify-between"><h3 className="text-sm font-semibold">Upcoming news</h3><span className="text-xs text-muted-foreground">Choose a month</span></div>
+                  {monthGroups.length === 0 ? <div className="rounded-xl border bg-card p-4 text-sm text-muted-foreground">No upcoming high-impact USD events were returned.</div> : (
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {monthGroups.map((month) => <details key={month.monthKey} className="overflow-hidden rounded-2xl border border-white/10 bg-[#080b10] shadow-[0_8px_26px_-22px_rgba(14,165,233,.4)]">
+                        <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 font-semibold"><span>{month.label}</span><span className="flex items-center gap-2 text-xs font-normal text-muted-foreground">{month.groups.length} event groups · {month.groups.reduce((sum, [,items])=>sum+items.length,0)} releases <ChevronDown className="h-4 w-4"/></span></summary>
+                        <div className="grid grid-cols-1 gap-2 border-t border-white/10 p-3 sm:grid-cols-2">
+                          {month.groups.map(([label,items]) => { const next=items[0]; const direction=buildFundamentalOutlook(items,archived).direction; const key=`${month.monthKey}::${label}`; return <button key={key} type="button" onClick={()=>setSelectedGroup(key)} className="w-full rounded-xl border border-white/[0.08] bg-[#0c1119] px-3 py-3 text-left hover:border-sky-400/40"><div className="flex items-center justify-between gap-2"><span className="font-semibold">{label}</span><span className={`rounded-md px-2 py-1 text-[10px] font-semibold ${directionStyle(direction)}`}>{direction==="unavailable"?"Not enough data":direction==="neutral"?"Mixed · no clear bias":directionLabel(direction)}</span></div><p className="mt-1 text-xs text-muted-foreground">{items.length===1?items[0]?.title:`${items.length} related figures combined`}</p><div className="mt-1.5 flex items-center justify-between text-xs text-muted-foreground"><span>{next?formatSast(next.time):""}</span><span className="text-primary">See impact ›</span></div></button>; })}
+                        </div>
+                      </details>)}
+                    </div>
+                  )}
+                </>
               )}
               <div className="flex items-center justify-between gap-2 text-[10px] text-muted-foreground">
                 <span>Source: ShowMyTrades economic calendar</span>
