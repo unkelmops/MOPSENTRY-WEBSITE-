@@ -178,7 +178,7 @@ function FundamentalEvents() {
         if (["money_made", "loss", "missed"].includes(details.outcome)) saved[details.event_group] = details.outcome;
       } catch {}
     }
-    setJournalStatus((current) => ({ ...saved, ...current }));
+    setJournalStatus((current) => ({ ...current, ...saved }));
   }, [journal.dataUpdatedAt]);
   const updateJournalStatus = async (eventGroup: string, outcome: "money_made" | "loss" | "missed") => {
     setJournalStatus((current) => ({ ...current, [eventGroup]: outcome }));
