@@ -53,6 +53,7 @@ function Control() {
   const [s, setS] = useState<RobotSettings>(data);
   const [savedSettings, setSavedSettings] = useState<RobotSettings>(data);
   const [strategyModal, setStrategyModal] = useState<"trend" | "rapid" | null>(null);
+  const [timeframeModal, setTimeframeModal] = useState<"higher" | "entry" | null>(null);
   const [activePanel, setActivePanel] = useState<"setup" | "risk" | "protection" | "instruments" | "activity">("setup");
   const robotTabsRef = useRef<HTMLDivElement>(null);
   const scrollToRobotTabs = () => robotTabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -258,32 +259,19 @@ function Control() {
         </Section>
 
         <Section title="Timeframe cycle" value={`${s.timeframe} / ${s.higher_timeframe}`} icon={Activity} accent="cyan">
-          <div className="rounded-xl border border-cyan-300/20 bg-cyan-400/[0.045] p-3">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <div>
-                <p className="flex items-center gap-2 text-xs font-bold text-cyan-200">Higher timeframe · HTF bias <NewBadge /></p>
-                <p className="mt-0.5 text-[10px] text-muted-foreground">Trend filter</p>
-              </div>
-              <span className="rounded-md border border-cyan-300/20 bg-cyan-300/10 px-2 py-1 text-[9px] font-bold tracking-wider text-cyan-200">HTF FILTER</span>
-            </div>
-            <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-2 [scrollbar-width:thin]">
-              {HIGHER_TIMEFRAMES.map((timeframe) => (
-                <button key={timeframe} type="button" aria-pressed={s.higher_timeframe === timeframe} onClick={() => setS({ ...s, higher_timeframe: timeframe })}
-                  className={cn("min-w-[76px] snap-center rounded-xl border px-4 py-3 text-sm font-black transition-all", s.higher_timeframe === timeframe ? "scale-105 border-cyan-300/60 bg-cyan-300/15 text-cyan-100 shadow-[0_0_20px_-10px_rgba(34,211,238,.8)]" : "border-white/10 bg-black/10 text-muted-foreground")}>{timeframe}</button>
-              ))}
-            </div>
+          <div className="grid grid-cols-2 gap-3">
+            <button type="button" onClick={() => setTimeframeModal("higher")} className="group rounded-2xl border border-cyan-300/25 bg-cyan-400/[0.06] p-4 text-left transition hover:border-cyan-200/60">
+              <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-cyan-200">Higher timeframe <NewBadge /></span>
+              <span className="mt-3 block text-2xl font-black text-white">{s.higher_timeframe}</span>
+              <span className="mt-1 block text-[10px] text-muted-foreground">Tap to open circular dial</span>
+            </button>
+            <button type="button" onClick={() => setTimeframeModal("entry")} className="group rounded-2xl border border-blue-300/25 bg-blue-400/[0.05] p-4 text-left transition hover:border-blue-200/60">
+              <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-blue-200">Entry timeframe <NewBadge /></span>
+              <span className="mt-3 block text-2xl font-black text-white">{s.timeframe}</span>
+              <span className="mt-1 block text-[10px] text-muted-foreground">Tap to open circular dial</span>
+            </button>
           </div>
-          <div className="mt-3 rounded-xl border border-blue-300/15 bg-blue-400/[0.035] p-3">
-            <p className="flex items-center gap-2 text-xs font-bold text-blue-200">Requested timeframe <NewBadge /></p>
-            <p className="mb-3 mt-0.5 text-[10px] text-muted-foreground">Entry timeframe</p>
-            <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-2 [scrollbar-width:thin]">
-              {TIMEFRAMES.map((timeframe) => (
-                <button key={timeframe} type="button" aria-pressed={s.timeframe === timeframe} onClick={() => setS({ ...s, timeframe })}
-                  className={cn("min-w-[76px] snap-center rounded-xl border px-4 py-3 text-sm font-black transition-all", s.timeframe === timeframe ? "scale-105 border-blue-300/60 bg-blue-300/15 text-blue-100 shadow-[0_0_20px_-10px_rgba(59,130,246,.8)]" : "border-white/10 bg-black/10 text-muted-foreground")}>{timeframe}</button>
-              ))}
-            </div>
-          </div>
-          <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">Saved to the EA on its next check-in.</p>
+          <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">Choose a timeframe from the circular selector. Saved to the EA on its next check-in.</p>
         </Section>
       </div>
 
@@ -381,6 +369,35 @@ function Control() {
         </div>
       </Section>}
 
+      {timeframeModal && (() => {
+        const options = timeframeModal === "higher" ? HIGHER_TIMEFRAMES : TIMEFRAMES;
+        const selected = timeframeModal === "higher" ? s.higher_timeframe : s.timeframe;
+        const radius = 112;
+        return <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setTimeframeModal(null); }}>
+          <div role="dialog" aria-modal="true" aria-label={timeframeModal === "higher" ? "Choose higher timeframe" : "Choose entry timeframe"} className="w-full max-w-[360px] rounded-3xl border border-cyan-300/25 bg-[#071426] p-5 shadow-[0_0_70px_-20px_rgba(34,211,238,.5)]">
+            <div className="flex items-center justify-between">
+              <div><p className="text-[10px] font-black uppercase tracking-[.2em] text-cyan-300">Timeframe cycle · NEW</p><h3 className="mt-1 text-lg font-black text-white">{timeframeModal === "higher" ? "Higher timeframe" : "Entry timeframe"}</h3></div>
+              <button type="button" onClick={() => setTimeframeModal(null)} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold text-slate-300">CLOSE</button>
+            </div>
+            <div className="relative mx-auto mt-4 h-[300px] w-[300px] max-w-full rounded-full border border-cyan-300/15 bg-[radial-gradient(circle,rgba(34,211,238,.12),rgba(7,20,38,.2)_58%,rgba(34,211,238,.04))]">
+              <div className="absolute inset-[28px] rounded-full border border-dashed border-cyan-300/20" />
+              {options.map((timeframe, index) => {
+                const angle = (-Math.PI / 2) + (index * 2 * Math.PI / options.length);
+                const x = Math.cos(angle) * radius;
+                const y = Math.sin(angle) * radius;
+                const active = selected === timeframe;
+                return <button key={timeframe} type="button" aria-pressed={active} onClick={() => { setS((current) => timeframeModal === "higher" ? { ...current, higher_timeframe: timeframe } : { ...current, timeframe }); setTimeframeModal(null); }}
+                  style={{ left: `calc(50% + ${x}px)`, top: `calc(50% + ${y}px)` }}
+                  className={cn("absolute grid h-12 w-12 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border text-[11px] font-black transition-all", active ? "scale-110 border-cyan-200 bg-cyan-300 text-slate-950 shadow-[0_0_24px_rgba(34,211,238,.65)]" : "border-cyan-200/25 bg-slate-900 text-cyan-100 hover:border-cyan-200/70 hover:bg-cyan-300/15")}>{timeframe}</button>;
+              })}
+              <div className="absolute left-1/2 top-1/2 flex h-24 w-24 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-cyan-200/30 bg-slate-950/90 shadow-inner">
+                <span className="text-[8px] font-bold uppercase tracking-widest text-cyan-300">Selected</span><span className="mt-1 text-2xl font-black text-white">{selected}</span>
+              </div>
+            </div>
+            <p className="mt-3 text-center text-[10px] text-slate-400">Tap an option around the circle to select it.</p>
+          </div>
+        </div>;
+      })()}
       <div className="sticky bottom-3 z-20 rounded-2xl border border-sky-300/30 bg-slate-950/95 p-3 shadow-[0_0_30px_-8px_rgba(34,211,238,.55)] backdrop-blur-xl sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2">
