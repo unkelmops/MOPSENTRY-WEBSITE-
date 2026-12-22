@@ -52,12 +52,12 @@ function Control() {
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardStep, setWizardStep] = useState(0);
   useEffect(() => {
-    if (!wizardOpen) return;
+    if (!wizardOpen && !timeframeModal) return;
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     return () => { document.body.style.overflow = previous; };
-  }, [wizardOpen]);
-  const [activePanel, setActivePanel] = useState<"setup" | "risk" | "protection" | "instruments" | "activity">("setup");
+  }, [wizardOpen, timeframeModal]);
+  const [activePanel, setActivePanel] = useState<"setup" | "activity">("setup");
   const robotTabsRef = useRef<HTMLDivElement>(null);
   const scrollToRobotTabs = () => robotTabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   const { data: activityRows = [] } = useQuery({
@@ -154,90 +154,35 @@ function Control() {
       <div className="pointer-events-none absolute -top-20 left-1/3 h-64 w-64 rounded-full bg-cyan-500/10 blur-[100px]" />
       <div className="pointer-events-none absolute right-0 top-72 h-72 w-72 rounded-full bg-violet-500/[0.07] blur-[110px]" />
 
-      <header className="relative overflow-hidden rounded-3xl border border-sky-400/20 bg-[radial-gradient(ellipse_at_top_left,rgba(34,211,238,.15),transparent_48%),radial-gradient(ellipse_at_bottom_right,rgba(139,92,246,.13),transparent_48%),linear-gradient(135deg,hsl(var(--card)),rgba(7,16,33,.92))] p-5 shadow-[0_18px_65px_-35px_rgba(34,211,238,.45)] sm:p-6">
-        <div className="absolute right-5 top-5 hidden h-24 w-24 items-center justify-center rounded-full border border-cyan-300/10 sm:flex">
-          <div className="absolute inset-2 rounded-full border border-dashed border-violet-300/20" />
-          <Cpu className="h-9 w-9 text-cyan-200/70" />
+      <header className="relative overflow-hidden rounded-2xl border border-sky-400/20 bg-[radial-gradient(ellipse_at_top_left,rgba(34,211,238,.12),transparent_55%),linear-gradient(135deg,hsl(var(--card)),rgba(7,16,33,.94))] px-4 py-4 shadow-[0_12px_40px_-30px_rgba(34,211,238,.45)] sm:px-5">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0"><div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[.2em] text-cyan-300"><Cpu className="h-3.5 w-3.5"/> MOPSENTRY</div><h1 className="mt-1 text-lg font-black tracking-tight sm:text-xl">Robot control</h1></div>
+          <div className="inline-flex shrink-0 items-center gap-2 rounded-full border border-sky-300/20 bg-sky-300/[.07] px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider text-sky-200"><span className={cn("h-2 w-2 rounded-full",s.is_running?"animate-pulse bg-emerald-400":"bg-slate-500")}/>{s.is_running?"Active":"Standby"}</div>
         </div>
-        <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[.24em] text-cyan-300">
-          <Sparkles className="h-3.5 w-3.5" /> MOPSENTRY / CONTROL DECK
+        <div className="mt-3 grid grid-cols-3 gap-2">
+          <Metric icon={Target} label="Strategy" value={s.strategy==="scalper"?"Aggressive":"Standard"}/>
+          <Metric icon={Gauge} label="Entry" value={s.timeframe}/>
+          <Metric icon={Radio} label="Bias TF" value={s.higher_timeframe}/>
         </div>
-        <div className="mt-3 flex flex-wrap items-end justify-between gap-4 pr-0 sm:pr-28">
-          <div>
-            <h1 className="text-2xl font-black tracking-tight sm:text-3xl">Robot control</h1>
-            <p className="mt-1 max-w-xl text-xs leading-relaxed text-muted-foreground sm:text-sm">
-              Strategy, risk and protection in one place.
-            </p>
-          </div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-sky-300/20 bg-sky-300/[0.07] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-sky-200">
-            <span className="relative flex h-2 w-2"><span className={cn("absolute inline-flex h-full w-full rounded-full opacity-60", s.is_running ? "animate-ping bg-emerald-400" : "bg-slate-400")} /><span className={cn("relative inline-flex h-2 w-2 rounded-full", s.is_running ? "bg-emerald-400" : "bg-slate-400")} /></span>
-            {s.is_running ? "System active" : "System standby"}
-          </div>
-        </div>
-
-        <div className="mt-6 grid grid-cols-3 gap-2 sm:gap-3">
-          <Metric icon={Target} label="Strategy" value={selectedStrategy.label} />
-          <Metric icon={Gauge} label="Entry TF" value={s.timeframe} />
-          <Metric icon={Radio} label="HTF bias" value={s.higher_timeframe} />
-        </div>
-        <button type="button" onClick={scrollToRobotTabs}
-          className="mt-4 inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-cyan-300/25 bg-cyan-300/[0.07] px-4 py-2.5 text-[11px] font-bold uppercase tracking-[.16em] text-cyan-100 shadow-[0_0_22px_-14px_rgba(34,211,238,.9)] transition-all hover:border-cyan-300/50 hover:bg-cyan-300/[0.13] hover:text-white sm:w-auto">
-          <SlidersHorizontal className="h-4 w-4" /> Robot controls <ChevronRight className="h-3.5 w-3.5" />
-        </button>
       </header>
 
-      <section className={cn(
-        "relative overflow-hidden rounded-2xl border p-4 transition-all sm:p-5",
-        s.is_running
-          ? "border-emerald-400/35 bg-gradient-to-r from-emerald-500/15 via-card to-cyan-500/10 shadow-[0_0_35px_-20px_rgba(52,211,153,.6)]"
-          : "border-sky-300/20 bg-gradient-to-r from-sky-500/[0.09] via-card to-violet-500/[0.08]",
-      )}>
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-3">
-            <div className={cn("grid h-12 w-12 shrink-0 place-items-center rounded-2xl border", s.is_running ? "border-emerald-300/30 bg-emerald-400/15 text-emerald-300" : "border-sky-300/25 bg-sky-400/10 text-sky-200")}>
-              <Power className="h-6 w-6" />
-            </div>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-[.2em] text-muted-foreground">Execution status</p>
-              <p className="text-xl font-black">{s.is_running ? "Robot running" : "Robot stopped"}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {settingsDirty ? "Unsaved configuration changes" : "Configuration is up to date"}
-              </p>
-            </div>
-          </div>
-          <Button
-            onClick={toggleRun}
-            disabled={save.isPending || (!s.is_running && (ownerLoading || (!isOwner && (vpsLoading || vpsStatusError || vpsReady !== true)) || settingsDirty || accessLoading || hasAppAccess !== true || !connectionReady))}
-            title={s.is_running ? "Stop MOPSENTRY" : !isOwner && vpsReady === false ? "Choose a MOPSENTRY VPS subscription first." : hasAppAccess !== true ? "App Access is required to start." : !connectionReady ? "A fresh MT5/EA connection is required to start." : "Start MOPSENTRY"}
-            className={cn(
-              "h-12 min-w-36 rounded-xl px-6 font-bold tracking-wide shadow-lg transition-all",
-              s.is_running
-                ? "bg-rose-500 text-white shadow-rose-500/20 hover:bg-rose-600"
-                : "bg-gradient-to-r from-cyan-400 to-blue-600 text-white shadow-[0_0_26px_-5px_rgba(34,211,238,.85)] hover:brightness-125 hover:shadow-[0_0_34px_-4px_rgba(34,211,238,.95)]",
-            )}
-          >
-            <Power className="mr-2 h-4 w-4" /> {s.is_running ? "STOP ROBOT" : "START ROBOT"}
+      <section className={cn("relative isolate overflow-hidden rounded-2xl border p-4 sm:p-5",s.is_running?"border-emerald-300/35 bg-[radial-gradient(ellipse_at_top_right,rgba(52,211,153,.2),transparent_55%),linear-gradient(120deg,rgba(5,35,36,.95),rgba(7,20,38,.96))] shadow-[0_0_40px_-22px_rgba(52,211,153,.65)]":"border-cyan-300/25 bg-[radial-gradient(ellipse_at_top_right,rgba(34,211,238,.2),transparent_52%),radial-gradient(ellipse_at_bottom_left,rgba(59,130,246,.14),transparent_55%),linear-gradient(120deg,rgba(7,25,46,.98),rgba(8,13,31,.98))] shadow-[0_0_42px_-22px_rgba(34,211,238,.55)]")}>
+        <div className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full border border-cyan-200/10"/><div className="pointer-events-none absolute -right-5 -top-11 h-28 w-28 rounded-full border border-dashed border-cyan-200/15"/>
+        <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0"><p className="text-[9px] font-black uppercase tracking-[.2em] text-cyan-200/80">Execution control</p><h2 className="mt-1 text-lg font-black text-white">{s.is_running?"MOPSENTRY is live":"Ready when you are"}</h2><p className="mt-1 text-[10px] text-slate-400">{settingsDirty?"Save your setup before starting.":connectionReady?"Your MT5 connection is online.":"Waiting for a fresh MT5 / EA connection."}</p></div>
+          <Button onClick={toggleRun} disabled={save.isPending||(!s.is_running&&(ownerLoading||(!isOwner&&(vpsLoading||vpsStatusError||vpsReady!==true))||settingsDirty||accessLoading||hasAppAccess!==true||!connectionReady))} title={s.is_running?"Stop MOPSENTRY":!isOwner&&vpsReady===false?"Choose a MOPSENTRY VPS subscription first.":hasAppAccess!==true?"App Access is required to start.":!connectionReady?"A fresh MT5/EA connection is required to start.":"Start MOPSENTRY"} className={cn("group relative h-14 w-full shrink-0 overflow-hidden rounded-xl px-5 text-xs font-black tracking-[.14em] text-white transition-all sm:w-auto sm:min-w-52",s.is_running?"bg-gradient-to-r from-rose-500 via-red-500 to-orange-500 shadow-[0_0_30px_-8px_rgba(244,63,94,.65)] hover:brightness-110":"bg-gradient-to-r from-cyan-300 via-blue-500 to-indigo-600 shadow-[0_0_34px_-7px_rgba(34,211,238,.75)] hover:brightness-110 hover:shadow-[0_0_42px_-5px_rgba(34,211,238,.8)]")}>
+            <span className="relative z-10 flex items-center justify-center gap-2"><Power className="h-4 w-4 transition-transform group-hover:scale-110"/>{s.is_running?"STOP MOPSENTRY":"ACTIVATE MOPSENTRY"}<ChevronRight className="h-4 w-4"/></span>
           </Button>
         </div>
-        <p className="mt-3 border-t border-white/[0.07] pt-3 text-[11px] leading-relaxed text-muted-foreground">
-          {settingsDirty ? "Save your settings first, then start the robot." : "The EA receives saved settings at its next check-in."}
-        </p>
-        {!s.is_running && isOwner && <Notice title="MOPSENTRY VPS access active">This account has an approved MOPSENTRY VPS entitlement. No package purchase is required for this account.</Notice>}
-        {!s.is_running && !isOwner && !vpsLoading && vpsReady === false && <Notice title="MOPSENTRY VPS required">Your robot needs an active MOPSENTRY VPS subscription before it can be started from this workspace. Choose a VPS package to continue.</Notice>}
-        {!s.is_running && vpsStatusError && <Notice title="VPS status unavailable">We could not verify your VPS subscription. Refresh this page before trying to start.</Notice>}
-        {!s.is_running && hasAppAccess !== true && !accessLoading && (
-          <Notice title="App Access required">Your account does not currently have App Access enabled. Contact the MOPSENTRY administrator to have access granted.</Notice>
-        )}
-        {!s.is_running && hasAppAccess === true && !connectionReady && (
-          <Notice title="MT5/EA connection required">Connect MT5 and wait for a fresh EA check-in before starting. This confirms the EA connection, not the VPS host itself.</Notice>
-        )}
+        {!s.is_running&&isOwner&&<Notice title="MOPSENTRY VPS access active">This account has an approved MOPSENTRY VPS entitlement. No package purchase is required.</Notice>}
+        {!s.is_running&&!isOwner&&!vpsLoading&&vpsReady===false&&<Notice title="MOPSENTRY VPS required">Choose a VPS package before starting the robot.</Notice>}
+        {!s.is_running&&vpsStatusError&&<Notice title="VPS status unavailable">Refresh this page before trying to start.</Notice>}
+        {!s.is_running&&hasAppAccess!==true&&!accessLoading&&<Notice title="App Access required">Contact the MOPSENTRY administrator to enable access.</Notice>}
+        {!s.is_running&&hasAppAccess===true&&!connectionReady&&<Notice title="MT5 / EA connection required">Connect MT5 and wait for a fresh EA check-in.</Notice>}
       </section>
 
-      <div ref={robotTabsRef} id="robot-control-tabs" className="scroll-mt-24 flex gap-2 overflow-x-auto rounded-2xl border border-white/10 bg-black/20 p-1.5 sm:grid sm:grid-cols-5">
-        {([["setup", "Setup"], ["risk", "Risk"], ["protection", "Protection"], ["instruments", "Pairs"], ["activity", "Activity"]] as const).map(([key, label]) => (
-          <button key={key} type="button" onClick={() => setActivePanel(key)} aria-pressed={activePanel === key}
-            className={cn("min-h-10 flex-1 whitespace-nowrap rounded-xl px-3 text-[11px] font-bold transition-colors", activePanel === key ? "bg-sky-400/15 text-sky-200 shadow-[0_0_18px_-10px_rgba(34,211,238,.8)]" : "text-muted-foreground hover:bg-white/5 hover:text-foreground")}>{label}</button>
-        ))}
+      <div ref={robotTabsRef} id="robot-control-tabs" className="flex gap-2 rounded-xl border border-white/10 bg-black/20 p-1.5">
+        {([["setup","EA Setup"],["activity","Activity"]] as const).map(([key,label])=><button key={key} type="button" onClick={()=>setActivePanel(key)} aria-pressed={activePanel===key} className={cn("min-h-10 flex-1 rounded-lg px-3 text-[11px] font-bold transition-colors",activePanel===key?"bg-sky-400/15 text-sky-200 shadow-[0_0_18px_-10px_rgba(34,211,238,.8)]":"text-muted-foreground hover:bg-white/5 hover:text-foreground")}>{label}</button>)}
       </div>
 
       {activePanel === "setup" && <Section title="Guided EA setup" value={s.pairs.length ? `${s.pairs.length} symbols selected` : "No symbols selected"} icon={Layers3} accent="cyan">
@@ -257,77 +202,6 @@ function Control() {
         </div>
       </Section>}
 
-      {activePanel === "risk" && <Section title="Risk & execution" value={`${Number(s.risk_percent).toFixed(2)}% setup risk` } icon={Gauge} accent="blue">
-        <div className="mb-3 max-w-sm rounded-xl border border-sky-300/15 bg-sky-400/[0.04] p-3">
-          <label className="text-xs font-semibold">Setup Risk (%)
-            <input type="number" min={0.01} max={100} step={0.01} value={s.risk_percent} onChange={(e) => setS({ ...s, risk_percent: Number(e.target.value) })} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2 text-sm" />
-          </label>
-          <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">Maximum combined stop-loss risk for this symbol setup. MOPSENTRY sizes each order from its own entry-to-stop distance and checks existing plus proposed orders before placing any.</p>
-        </div>
-        <div className="mb-3 max-w-sm rounded-xl border border-sky-300/15 bg-sky-400/[0.04] p-3">
-          <label className="text-xs font-semibold">Fixed lot size per entry
-            <input type="number" min={0.01} max={100} step={0.01} value={s.lot_size} onChange={(e) => setS({ ...s, lot_size: Number(e.target.value) })} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2 text-sm" />
-          </label>
-          <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">This is the requested volume per entry. The EA may reduce it to stay within your combined Setup Risk budget and applies the broker's lot step.</p>
-        </div>
-        <div className="mb-3 max-w-sm rounded-xl border border-sky-300/15 bg-sky-400/[0.04] p-3">
-          <label className="text-xs font-semibold">Maximum positions per symbol
-            <input type="number" min={1} max={10} step={1} value={s.max_trades} onChange={(e) => setS({ ...s, max_trades: Math.max(1, Math.min(10, Math.round(Number(e.target.value) || 1))) })} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2 text-sm" />
-          </label>
-          <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">Choose 1–10 entries per symbol. This is not an account-wide trade cap.</p>
-        </div>
-        <div className="grid gap-3 md:grid-cols-2">
-        </div>
-        <div className="mt-4 max-w-xs">
-          <label className="text-xs font-semibold">EA check-in interval · seconds
-            <input type="number" min={5} max={30} value={s.coordinator_poll_seconds} onChange={(e) => setS({...s,coordinator_poll_seconds:Number(e.target.value)})} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2 text-sm"/>
-          </label>
-        </div>
-        <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">This limit is applied separately to each selected symbol across all charts on the same MT5 account. For example, a limit of 2 allows up to 2 MOPSENTRY positions or pending orders on Gold and 2 on NAS100. Save your settings; connected EA charts apply the updated limit on their next coordinator sync. Setup Risk (%) is the combined loss budget for the setup.</p>
-      </Section>}
-
-      {activePanel === "protection" && <>
-      <Section title="Automated stop loss" value={s.automated_stop_loss ? `ON · 1:3 RISK/REWARD` : "OFF · MANUAL SL / TP"} icon={ShieldCheck} accent="cyan">
-        <div className="flex items-center justify-between gap-3 rounded-xl border border-cyan-300/15 bg-cyan-400/[0.045] p-3">
-          <div><p className="text-xs font-bold">Automated Stop Loss</p><p className="mt-0.5 text-[10px] text-muted-foreground">When enabled, MOPSENTRY applies automated stop-loss and take-profit management using your selected risk settings.</p></div>
-          <Switch checked={s.automated_stop_loss} onCheckedChange={(enabled) => setS({ ...s, automated_stop_loss: enabled })} />
-        </div>
-        {s.automated_stop_loss ? <div className="mt-4"><SliderPanel title="Stop-loss distance" value={String(s.stop_loss_points)} suffix="MT5 POINTS · AUTOMATED TARGET" min={10} max={10000} step={10} current={Number(s.stop_loss_points)} onChange={(v) => setS({...s,stop_loss_points:v})}/><p className="mt-2 text-[10px] text-muted-foreground">This stop distance applies to your selected Trend mode.</p></div> : <p className="mt-3 text-[10px] leading-relaxed text-amber-200">Manual mode: the EA will submit new trades without an SL or TP and will not move existing stops. You must manage both manually in MT5.</p>}
-      </Section>
-            <Section title="Break-even protection" value={s.break_even_enabled ? `ON · ${Number(s.breakeven_trigger_points).toFixed(0)} points` : "OFF"} icon={ShieldCheck} accent="emerald">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300/15 bg-emerald-400/[0.045] p-3">
-          <div className="flex items-center gap-3">
-            <div className="grid h-9 w-9 place-items-center rounded-xl bg-emerald-400/10 text-emerald-300"><ShieldCheck className="h-5 w-5" /></div>
-            <div><p className="text-xs font-bold">Enable break-even</p><p className="mt-0.5 text-[10px] text-muted-foreground">Move the stop after the position reaches the point trigger.</p></div>
-          </div>
-          <Switch checked={s.break_even_enabled} onCheckedChange={(enabled) => setS({ ...s, break_even_enabled: enabled })} />
-        </div>
-        {s.break_even_enabled && <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          <SliderPanel title="Trigger distance" value={String(s.breakeven_trigger_points)} suffix="POINTS IN PROFIT" min={0} max={3000} step={10} current={Number(s.breakeven_trigger_points)} onChange={(v) => setS({...s,breakeven_trigger_points:v})}/>
-          <SliderPanel title="Lock-in distance" value={String(s.breakeven_lock_in_points)} suffix="POINTS BEYOND ENTRY" min={0} max={500} step={5} current={Number(s.breakeven_lock_in_points)} onChange={(v) => setS({...s,breakeven_lock_in_points:v})}/>
-        </div>}
-      </Section></>}
-
-      {activePanel === "instruments" && <div className="grid items-stretch gap-3 lg:grid-cols-[1.25fr_.75fr]">
-        <Section title="Trading instruments" value={`${s.pairs.length} selected`} icon={Target} accent="cyan">
-          <div className="flex flex-wrap gap-2">
-            {ALL_PAIRS.map((p) => (
-              <button key={p} type="button" onClick={() => togglePair(p)} aria-pressed={s.pairs.includes(p)}
-                className={cn("num rounded-lg border px-3 py-2 text-[11px] font-semibold transition-all",
-                  s.pairs.includes(p) ? "border-cyan-300/40 bg-cyan-300/10 text-cyan-200 shadow-[0_0_18px_-12px_rgba(34,211,238,.8)]" : "border-white/10 bg-black/10 text-muted-foreground hover:border-cyan-300/25")}>
-                {s.pairs.includes(p) && <Check className="mr-1 inline h-3 w-3" />}{p}
-              </button>
-            ))}
-          </div>
-        </Section>
-        <Section title="Signal alerts" value={s.alerts_enabled ? "ENABLED" : "MUTED"} icon={Bell} accent="violet">
-          <div className="flex items-center justify-between gap-3 rounded-xl border border-violet-300/15 bg-violet-400/[0.05] p-3">
-            <div><p className="text-xs font-bold">Trading notifications</p><p className="mt-0.5 text-[10px] text-muted-foreground">Get signal notifications.</p></div>
-            <Switch checked={s.alerts_enabled} onCheckedChange={(v) => setS({ ...s, alerts_enabled: v })} />
-          </div>
-        </Section>
-      </div>}
-
       {activePanel === "activity" && <Section title="Activity log" value={`${activityRows.length} recent events`} icon={Activity} accent="cyan">
         <div className="space-y-2">
           {activityRows.length ? activityRows.map((item) => (
@@ -343,8 +217,8 @@ function Control() {
         const options = timeframeModal === "higher" ? HIGHER_TIMEFRAMES : TIMEFRAMES;
         const selected = timeframeModal === "higher" ? s.higher_timeframe : s.timeframe;
         const radius = 112;
-        return createPortal(<div className="fixed inset-0 z-[300] flex items-center justify-center bg-slate-950/85 p-4 backdrop-blur-sm" onMouseDown={(event) => { if (event.target === event.currentTarget) setTimeframeModal(null); }}>
-          <div role="dialog" aria-modal="true" aria-label={timeframeModal === "higher" ? "Choose higher timeframe" : "Choose entry timeframe"} className="w-full max-w-[360px] rounded-3xl border border-cyan-300/25 bg-[#071426] p-5 shadow-[0_0_70px_-20px_rgba(34,211,238,.5)]">
+        return createPortal(<div className="fixed inset-0 z-[300] flex items-center justify-center overflow-hidden overscroll-none bg-slate-950/90 p-2 backdrop-blur-md sm:p-4">
+          <div role="dialog" aria-modal="true" aria-label={timeframeModal === "higher" ? "Choose higher timeframe" : "Choose entry timeframe"} className="w-full max-w-[360px] max-h-[calc(100dvh-16px)] overflow-hidden rounded-3xl border border-cyan-300/25 bg-[#071426] p-3 shadow-[0_0_70px_-20px_rgba(34,211,238,.5)] sm:p-5">
             <div className="flex items-center justify-between">
               <div><p className="text-[10px] font-black uppercase tracking-[.2em] text-cyan-300">Timeframe cycle · NEW</p><h3 className="mt-1 text-lg font-black text-white">{timeframeModal === "higher" ? "Higher timeframe" : "Entry timeframe"}</h3></div>
               <button type="button" onClick={() => setTimeframeModal(null)} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold text-slate-300">CLOSE</button>
@@ -368,29 +242,17 @@ function Control() {
           </div>
         </div>, document.body);
       })()}
-      <div className="sticky bottom-3 z-20 rounded-2xl border border-sky-300/30 bg-slate-950/95 p-3 shadow-[0_0_30px_-8px_rgba(34,211,238,.55)] backdrop-blur-xl sm:p-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2">
-            <div className={cn("grid h-9 w-9 place-items-center rounded-xl", settingsDirty ? "bg-amber-400/10 text-amber-300" : "bg-emerald-400/10 text-emerald-300")}>
-              {settingsDirty ? <SlidersHorizontal className="h-4 w-4" /> : <Check className="h-4 w-4" />}
-            </div>
-            <div><p className="text-xs font-bold">{settingsDirty ? "Unsaved changes" : "All settings saved"}</p><p className="text-[10px] text-muted-foreground">{settingsDirty ? "Save before starting the robot" : "Ready when your MT5 connection is online"}</p></div>
-          </div>
-          <Button onClick={saveAll} disabled={save.isPending || !settingsDirty} className="h-10 rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 px-5 font-bold text-white shadow-lg shadow-cyan-500/15 hover:brightness-110">
-            {save.isPending ? <><Activity className="mr-2 h-4 w-4 animate-pulse" /> Saving…</> : <><Save className="mr-2 h-4 w-4" /> Save settings</>}
-          </Button>
-        </div>
-      </div>
+
     </div>
       {wizardOpen && createPortal(
-        <div className="fixed inset-0 z-[200] flex items-center justify-center overflow-y-auto bg-slate-950/90 p-3 backdrop-blur-md sm:p-6" role="dialog" aria-modal="true" aria-labelledby="ea-wizard-title" onMouseDown={(event) => { if (event.target === event.currentTarget) setWizardOpen(false); }}>
-          <div className="my-auto flex max-h-[94dvh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-cyan-300/25 bg-[#071426] shadow-[0_25px_100px_-25px_rgba(34,211,238,.45)]">
-            <div className="shrink-0 border-b border-white/10 p-4 sm:p-5">
+        <div className="fixed inset-0 z-[200] flex h-[100dvh] w-screen items-center justify-center overflow-hidden overscroll-none bg-slate-950/95 p-2 backdrop-blur-md sm:p-5" role="dialog" aria-modal="true" aria-labelledby="ea-wizard-title">
+          <div className="flex max-h-[calc(100dvh-16px)] min-h-0 w-full max-w-xl flex-col overflow-hidden rounded-2xl border border-cyan-300/25 bg-[#071426] shadow-[0_25px_100px_-25px_rgba(34,211,238,.45)] sm:max-h-[calc(100dvh-40px)] sm:rounded-3xl">
+            <div className="shrink-0 border-b border-white/10 px-3 py-3 sm:p-5">
               <div className="flex items-center justify-between gap-3"><div><p className="text-[9px] font-black uppercase tracking-[.22em] text-cyan-300">MOPSENTRY / GUIDED CONFIGURATION</p><h2 id="ea-wizard-title" className="mt-1 text-xl font-black text-white">Set up my EA</h2></div><button type="button" onClick={() => setWizardOpen(false)} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold text-slate-300">CLOSE</button></div>
               <div className="mt-4 flex gap-1.5">{["Symbols","Strategy","Timeframes","Risk","Protection","Review"].map((label,index)=><div key={label} className="h-1.5 flex-1 rounded-full" style={{background:index<=wizardStep?"#22d3ee":"rgba(255,255,255,.12)"}} />)}</div>
               <div className="mt-2 flex items-center justify-between text-[9px] font-bold uppercase tracking-wider text-slate-400"><span>Step {wizardStep+1} of 6 · {["Symbols","Strategy","Timeframes","Risk","Protection","Review"][wizardStep]}</span><span>{Math.round(((wizardStep+1)/6)*100)}%</span></div>
             </div>
-            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 sm:p-5">
               {wizardStep===0 && <div><h3 className="text-lg font-black text-white">Which markets should MOPSENTRY trade?</h3><p className="mt-1 text-xs text-slate-400">Select as many symbols as you want. You can run several instruments from this one setup.</p><div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">{ALL_PAIRS.map((pair)=><button key={pair} type="button" aria-pressed={s.pairs.includes(pair)} onClick={()=>togglePair(pair)} className={cn("rounded-xl border p-3 text-left text-xs font-bold transition",s.pairs.includes(pair)?"border-cyan-300/50 bg-cyan-300/10 text-cyan-100":"border-white/10 bg-white/[0.03] text-slate-300 hover:border-cyan-300/30")}><span className="flex items-center justify-between">{pair}{s.pairs.includes(pair)&&<Check className="h-4 w-4 text-cyan-300"/>}</span><span className="mt-1 block text-[9px] font-medium text-slate-500">{pairLabels[pair]??"Trading instrument"}</span></button>)}</div><p className="mt-3 text-[10px] font-bold text-cyan-200">{s.pairs.length} SYMBOL{ s.pairs.length===1?"":"S"} SELECTED</p></div>}
               {wizardStep===1 && <div><h3 className="text-lg font-black text-white">Choose your strategy</h3><p className="mt-1 text-xs text-slate-400">Choose the Trend mode that suits your trading style.</p><div className="mt-4 grid gap-3 sm:grid-cols-2"><button type="button" onClick={()=>setS({...s,strategy:"trend",scalper_frequency:"standard"})} className={cn("rounded-2xl border p-4 text-left",s.strategy==="trend"?"border-cyan-300/50 bg-cyan-300/10":"border-white/10 bg-white/[.03]")}><div className="flex items-center justify-between"><Activity className="h-5 w-5 text-cyan-300"/><NewBadge/></div><p className="mt-3 text-base font-black text-white">Standard Trend</p><p className="mt-1 text-[10px] text-slate-400">Use the original Trend engine.</p></button><button type="button" onClick={()=>setS({...s,strategy:"scalper",scalper_frequency:"aggressive"})} className={cn("rounded-2xl border p-4 text-left",s.strategy==="scalper"?"border-violet-300/50 bg-violet-300/10":"border-white/10 bg-white/[.03]")}><div className="flex items-center justify-between"><Gauge className="h-5 w-5 text-violet-300"/><NewBadge/></div><p className="mt-3 text-base font-black text-white">Aggressive Trend</p><p className="mt-1 text-[10px] text-slate-400">Use the existing faster Trend engine.</p></button></div><div className="mt-3 rounded-xl border border-amber-300/20 bg-amber-300/[.05] p-3"><span className="text-[9px] font-black text-amber-200">NEW · COMING SOON</span><p className="mt-1 text-sm font-black text-white">Rapid</p><p className="mt-1 text-[10px] text-slate-400">A separate strategy is being developed and cannot be selected yet.</p></div></div>}
               {wizardStep===2 && <div><h3 className="text-lg font-black text-white">Set your timeframes</h3><p className="mt-1 text-xs text-slate-400">Choose the higher timeframe for direction and the entry timeframe for setup detection.</p><div className="mt-4 grid gap-3 sm:grid-cols-2"><button type="button" onClick={()=>setTimeframeModal("higher")} className="rounded-2xl border border-cyan-300/25 bg-cyan-300/[.06] p-4 text-left"><span className="text-[9px] font-black uppercase tracking-wider text-cyan-200">Higher timeframe · NEW</span><span className="mt-3 block text-2xl font-black text-white">{s.higher_timeframe}</span><span className="mt-1 block text-[10px] text-slate-400">Open circular selector</span></button><button type="button" onClick={()=>setTimeframeModal("entry")} className="rounded-2xl border border-blue-300/25 bg-blue-300/[.05] p-4 text-left"><span className="text-[9px] font-black uppercase tracking-wider text-blue-200">Entry timeframe · NEW</span><span className="mt-3 block text-2xl font-black text-white">{s.timeframe}</span><span className="mt-1 block text-[10px] text-slate-400">Open circular selector</span></button></div></div>}
