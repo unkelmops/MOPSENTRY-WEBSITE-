@@ -100,7 +100,7 @@ function settingsPayload(row) {
   return {
     is_running: Number(s.is_running) === 1,
     maintenance_mode: Number(s.maintenance_mode) === 1,
-    strategy: s.strategy || "trend",
+    strategy: s.strategy === "scalper" ? "scalper" : "trend",
     timeframe: s.timeframe || "M5",
     higher_timeframe: s.higher_timeframe || "H4",
     scalper_frequency: s.scalper_frequency === "aggressive" ? "aggressive" : "standard",
@@ -123,16 +123,7 @@ function settingsPayload(row) {
     breakeven_lock_in_points: lockInPoints,
     breakeven_buffer: lockInPoints,
     breakeven_profit_target: triggerPoints,
-    ny_open_entry_method: s.ny_open_entry_method || "breakout",
-    ny_open_entry_offset_minutes: Number(s.ny_open_entry_offset_minutes) || 0,
-    ny_open_direction_filter: s.ny_open_direction_filter || "htf",
-    ny_open_range_minutes: Number(s.ny_open_range_minutes) || 5,
-    ny_open_max_entries: Number(s.ny_open_max_entries) || 1,
-    ny_open_stop_loss_points: finite(s.ny_open_stop_loss_points) ?? 0,
-    ny_open_take_profit_points: finite(s.ny_open_take_profit_points) ?? 0,
-    ny_open_basket_target: finite(s.ny_open_basket_target) ?? 0,
-    ny_open_daily_loss_limit: finite(s.ny_open_daily_loss_limit) ?? 0,
-    ny_open_entry_window_minutes: Number(s.ny_open_entry_window_minutes) || 15,
+
   };
 }
 
@@ -159,16 +150,6 @@ const ROBOT_SETTING_COLUMNS = {
   break_even_trigger: "break_even_trigger",
   breakeven_trigger_points: "breakeven_trigger_points",
   breakeven_lock_in_points: "breakeven_lock_in_points",
-  ny_open_entry_method: "ny_open_entry_method",
-  ny_open_entry_offset_minutes: "ny_open_entry_offset_minutes",
-  ny_open_direction_filter: "ny_open_direction_filter",
-  ny_open_range_minutes: "ny_open_range_minutes",
-  ny_open_max_entries: "ny_open_max_entries",
-  ny_open_stop_loss_points: "ny_open_stop_loss_points",
-  ny_open_take_profit_points: "ny_open_take_profit_points",
-  ny_open_basket_target: "ny_open_basket_target",
-  ny_open_daily_loss_limit: "ny_open_daily_loss_limit",
-  ny_open_entry_window_minutes: "ny_open_entry_window_minutes",
 };
 
 async function persistRobotSettings(db, userId, patch, allowRun = true, allowAdminFilters = false) {
@@ -179,8 +160,8 @@ async function persistRobotSettings(db, userId, patch, allowRun = true, allowAdm
   if (!entries.length) return { error: "empty_settings", status: 400 };
   const frames = ["M1", "M5", "M15", "M30", "H1", "H4", "D1"];
   const bools = ["is_running", "maintenance_mode", "alerts_enabled", "break_even_enabled", "scalper_strict_bias", "automated_stop_loss"];
-  const numbers = ["lot_size", "risk_percent", "break_even_trigger", "breakeven_trigger_points", "breakeven_lock_in_points", "stop_loss_points", "ny_open_stop_loss_points", "ny_open_take_profit_points", "ny_open_basket_target", "ny_open_daily_loss_limit"];
-  const integers = ["max_trades", "max_daily_entries_account", "coordinator_poll_seconds", "ny_open_entry_offset_minutes", "ny_open_range_minutes", "ny_open_max_entries", "ny_open_entry_window_minutes"];
+  const numbers = ["lot_size", "risk_percent", "break_even_trigger", "breakeven_trigger_points", "breakeven_lock_in_points", "stop_loss_points"];
+  const integers = ["max_trades", "max_daily_entries_account", "coordinator_poll_seconds"];
   for (const [key] of entries) {
     const value = patch[key];
     if (bools.includes(key) && typeof value !== "boolean") return { error: "invalid_" + key, status: 400 };
@@ -193,15 +174,12 @@ async function persistRobotSettings(db, userId, patch, allowRun = true, allowAdm
   if (patch.risk_percent !== undefined && (Number(patch.risk_percent) < 0.01 || Number(patch.risk_percent) > 100)) return { error: "invalid_risk_percent", status: 400 };
   if (patch.stop_loss_points !== undefined && (Number(patch.stop_loss_points) < 1 || Number(patch.stop_loss_points) > 10000000)) return { error: "invalid_stop_loss_points", status: 400 };
   if (patch.coordinator_poll_seconds !== undefined && (Number(patch.coordinator_poll_seconds) < 5 || Number(patch.coordinator_poll_seconds) > 30)) return { error: "invalid_coordinator_poll_seconds", status: 400 };
-  if (patch.strategy !== undefined && !["trend", "scalper", "grid", "ny_open"].includes(patch.strategy)) return { error: "invalid_strategy", status: 400 };
+  if (patch.strategy !== undefined && !["trend", "scalper"].includes(patch.strategy)) return { error: "invalid_strategy", status: 400 };
   if (patch.timeframe !== undefined && !frames.includes(patch.timeframe)) return { error: "invalid_timeframe", status: 400 };
   if (patch.higher_timeframe !== undefined && !frames.includes(patch.higher_timeframe)) return { error: "invalid_higher_timeframe", status: 400 };
   if (patch.scalper_frequency !== undefined && !["standard", "aggressive"].includes(patch.scalper_frequency)) return { error: "invalid_scalper_frequency", status: 400 };
   if (patch.trade_direction !== undefined && !["auto", "buy_only", "sell_only"].includes(patch.trade_direction)) return { error: "invalid_trade_direction", status: 400 };
   if (patch.bias_ma_type !== undefined && !["ema", "sma"].includes(patch.bias_ma_type)) return { error: "invalid_bias_ma_type", status: 400 };
-  if (patch.ny_open_entry_method !== undefined && !["breakout", "immediate"].includes(patch.ny_open_entry_method)) return { error: "invalid_ny_open_entry_method", status: 400 };
-  if (patch.ny_open_entry_offset_minutes !== undefined && ![0, 1, 2].includes(Number(patch.ny_open_entry_offset_minutes))) return { error: "invalid_ny_open_entry_offset_minutes", status: 400 };
-  if (patch.ny_open_direction_filter !== undefined && !["htf", "buy_only", "sell_only"].includes(patch.ny_open_direction_filter)) return { error: "invalid_ny_open_direction_filter", status: 400 };
   if (patch.pairs !== undefined && (!Array.isArray(patch.pairs) || patch.pairs.length < 1 || patch.pairs.length > 5 || patch.pairs.some(p => typeof p !== "string" || p.length > 20))) return { error: "invalid_pairs", status: 400 };
   const values = entries.map(([key]) => key === "pairs" ? JSON.stringify(patch[key]) : (bools.includes(key) ? (patch[key] ? 1 : 0) : patch[key]));
   const setSql = entries.map(([key]) => ROBOT_SETTING_COLUMNS[key] + "=?").join(",");
@@ -672,16 +650,6 @@ async function handleCheckin(request, env) {
     breakeven_lock_in_points: s.breakeven_lock_in_points,
     breakeven_buffer: s.breakeven_buffer,
     breakeven_profit_target: s.breakeven_profit_target,
-    ny_open_entry_method: s.ny_open_entry_method,
-    ny_open_entry_offset_minutes: s.ny_open_entry_offset_minutes,
-    ny_open_direction_filter: s.ny_open_direction_filter,
-    ny_open_range_minutes: s.ny_open_range_minutes,
-    ny_open_max_entries: s.ny_open_max_entries,
-    ny_open_stop_loss_points: s.ny_open_stop_loss_points,
-    ny_open_take_profit_points: s.ny_open_take_profit_points,
-    ny_open_basket_target: s.ny_open_basket_target,
-    ny_open_daily_loss_limit: s.ny_open_daily_loss_limit,
-    ny_open_entry_window_minutes: s.ny_open_entry_window_minutes,
     settings: s,
     event_trading: eventTrading,
     event_trading_enabled: eventTrading.enabled,
