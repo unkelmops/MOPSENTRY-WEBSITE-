@@ -403,24 +403,7 @@ function Control() {
           </div>
         </div>, document.body
       )}
-      {strategyModal && (
-        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="strategy-modal-title" onMouseDown={(event) => { if (event.target === event.currentTarget) setStrategyModal(null); }}>
-          <div className="w-full max-w-md rounded-2xl border border-cyan-300/25 bg-slate-950 p-5 shadow-[0_20px_80px_-25px_rgba(34,211,238,.35)]">
-            <div className="flex items-start justify-between gap-3">
-              <div><p className="text-[9px] font-black uppercase tracking-[.2em] text-cyan-300">MOPSENTRY / STRATEGY SETUP</p><h2 id="strategy-modal-title" className="mt-2 text-xl font-black">{strategyModal === "trend" ? "Choose Trend mode" : "Rapid is coming soon"}</h2></div>
-              <button type="button" onClick={() => setStrategyModal(null)} className="rounded-lg border border-white/10 px-2 py-1 text-xs text-muted-foreground">Close</button>
-            </div>
-            {strategyModal === "trend" ? <div className="mt-4 grid gap-2">
-              <button type="button" onClick={() => { setS({ ...s, strategy: "trend", scalper_frequency: "standard" }); setStrategyModal(null); }} className={cn("rounded-xl border p-3 text-left", s.strategy === "trend" ? "border-cyan-300/50 bg-cyan-300/10" : "border-white/10 bg-white/[0.03]")}>
-                <span className="flex items-center justify-between text-sm font-bold">Standard Trend <NewBadge /></span><span className="mt-1 block text-[10px] text-muted-foreground">Use the original Trend experience.</span>
-              </button>
-              <button type="button" onClick={() => { setS({ ...s, strategy: "scalper", scalper_frequency: "aggressive" }); setStrategyModal(null); }} className={cn("rounded-xl border p-3 text-left", s.strategy === "scalper" ? "border-violet-300/50 bg-violet-300/10" : "border-white/10 bg-white/[0.03]")}>
-                <span className="flex items-center justify-between text-sm font-bold">Aggressive Trend <NewBadge /></span><span className="mt-1 block text-[10px] text-muted-foreground">Use the existing faster Trend engine.</span>
-              </button>
-            </div> : <div className="mt-4 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-4"><span className="inline-flex rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-1 text-[9px] font-black text-amber-200">NEW · COMING SOON</span><p className="mt-3 text-xs leading-relaxed text-muted-foreground">Rapid is being developed as a separate strategy. It is not selectable yet, so it cannot accidentally send an unsupported setting to your EA.</p></div>}
-          </div>
-        </div>
-      )}
+
     </>
   );
 }
