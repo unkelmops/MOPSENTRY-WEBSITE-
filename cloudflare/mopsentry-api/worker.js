@@ -171,9 +171,10 @@ const ROBOT_SETTING_COLUMNS = {
   ny_open_entry_window_minutes: "ny_open_entry_window_minutes",
 };
 
-async function persistRobotSettings(db, userId, patch, allowRun = true) {
+async function persistRobotSettings(db, userId, patch, allowRun = true, allowAdminFilters = false) {
   if (!patch || typeof patch !== "object" || Array.isArray(patch)) return { error: "bad_input", status: 400 };
   if (!allowRun && Object.hasOwn(patch, "is_running")) return { error: "student_run_state_locked", status: 400 };
+  if (!allowAdminFilters && (Object.hasOwn(patch, "trade_direction") || Object.hasOwn(patch, "bias_ma_type"))) return { error: "admin_only_execution_filters", status: 403 };
   const entries = Object.entries(ROBOT_SETTING_COLUMNS).filter(([key]) => Object.hasOwn(patch, key));
   if (!entries.length) return { error: "empty_settings", status: 400 };
   const frames = ["M1", "M5", "M15", "M30", "H1", "H4", "D1"];
@@ -357,11 +358,44 @@ async function handleEADiagnostic(request, env) {
     return json({ ok: false, error: "invalid_diagnostic" }, 400);
   const account = await env.DB.prepare("SELECT user_id FROM trading_accounts WHERE connection_key=? LIMIT 1").bind(key).first();
   if (!account) return json({ ok: false, error: "unknown_key" }, 401);
+
+  // Suppress routine INFO chatter that repeats continuously while the EA is
+  // waiting for a valid setup. Keep actionable trade and error events.
+  const routineInfoCodes = new Set([
+    "SYMBOL_TRADE_LIMIT",
+    "OTE_MARKET_ENTRY_ZONE",
+    "FIB_LEVEL_ALREADY_IN_USE",
+    "FIB_LEVEL_NOT_PENDING_ELIGIBLE",
+  ]);
+  if (severity === "INFO" && routineInfoCodes.has(code))
+    return json({ ok: true, stored: false, reason: "routine_diagnostic" });
+
+  // Repeated broker/setup warnings are useful, but only store one per
+  // user + code + symbol + strategy per minute.
+  const throttledCodes = new Set([
+    "BROKER_PRICE_DISTANCE",
+    "SETUP_RISK_PREFLIGHT_FAILED",
+    "FIB_PROTECTION_INVALID",
+  ]);
+  const now = new Date().toISOString();
+  if (throttledCodes.has(code)) {
+    const cutoff = new Date(Date.now() - 60_000).toISOString();
+    const admitted = await env.DB.prepare(`
+      INSERT INTO ea_diagnostic_throttle (user_id, code, symbol, strategy, last_logged_at)
+      VALUES (?, ?, ?, ?, ?)
+      ON CONFLICT(user_id, code, symbol, strategy) DO UPDATE
+        SET last_logged_at = excluded.last_logged_at
+      WHERE ea_diagnostic_throttle.last_logged_at <= ?
+      RETURNING code
+    `).bind(account.user_id, code, symbol, strategy, now, cutoff).first();
+    if (!admitted) return json({ ok: true, stored: false, reason: "diagnostic_rate_limited" });
+  }
+
   const result = await env.DB.prepare(`
     INSERT OR IGNORE INTO ea_diagnostic_logs
       (id, user_id, event_id, severity, code, symbol, strategy, message, created_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-  `).bind(crypto.randomUUID(), account.user_id, eventId, severity, code, symbol, strategy, message, new Date().toISOString()).run();
+  `).bind(crypto.randomUUID(), account.user_id, eventId, severity, code, symbol, strategy, message, now).run();
   if (!result.success) return json({ ok: false, error: "diagnostic_store_unavailable" }, 500);
   return json({ ok: true });
 }
@@ -1079,7 +1113,7 @@ async function handleApi(request, env, url) {
     }
     const body = await readBody(request);
     const patch = body?.settings && typeof body.settings === "object" ? body.settings : body;
-    const result = await persistRobotSettings(env.DB, targetId, patch, false);
+    const result = await persistRobotSettings(env.DB, targetId, patch, false, true);
     if (result.error) return json({ error: result.error }, result.status);
     return json({ ok: true, settings: result.settings });
   }
