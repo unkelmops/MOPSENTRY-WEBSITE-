@@ -404,7 +404,7 @@ function Control() {
             </div>
             {strategyModal === "trend" ? <div className="mt-4 grid gap-2">
               <button type="button" onClick={() => { setS({ ...s, strategy: "trend", scalper_frequency: "standard" }); setStrategyModal(null); }} className={cn("rounded-xl border p-3 text-left", s.strategy === "trend" ? "border-cyan-300/50 bg-cyan-300/10" : "border-white/10 bg-white/[0.03]")}>
-                <span className="flex items-center justify-between text-sm font-bold">Standard Trend {s.strategy === "trend" && <NewBadge />}</span><span className="mt-1 block text-[10px] text-muted-foreground">Use the original Trend experience.</span>
+                <span className="flex items-center justify-between text-sm font-bold">Standard Trend <NewBadge /></span><span className="mt-1 block text-[10px] text-muted-foreground">Use the original Trend experience.</span>
               </button>
               <button type="button" onClick={() => { setS({ ...s, strategy: "scalper", scalper_frequency: "aggressive" }); setStrategyModal(null); }} className={cn("rounded-xl border p-3 text-left", s.strategy === "scalper" ? "border-violet-300/50 bg-violet-300/10" : "border-white/10 bg-white/[0.03]")}>
                 <span className="flex items-center justify-between text-sm font-bold">Aggressive Trend <NewBadge /></span><span className="mt-1 block text-[10px] text-muted-foreground">Use the existing faster Trend engine.</span>
