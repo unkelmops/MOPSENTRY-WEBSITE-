@@ -7,7 +7,7 @@ The web and native apps send settings to the MT5 EA. The EA is the only componen
 - **Trend → Standard Trend** sends `strategy: "trend"` and `scalper_frequency: "standard"`. This retains the original Trend engine.
 - **Trend → Aggressive Trend** sends `strategy: "scalper"` and `scalper_frequency: "aggressive"`. This retains the existing faster Scalper engine under the customer-facing Trend family.
 - **Rapid** is displayed as **NEW · COMING SOON**. It is disabled and is not persisted or sent to the EA until its independent entry and risk logic has been designed, implemented, compiled and tested.
-- Legacy stored values `grid` and `ny_open` are normalised to `trend` when settings are read. The API accepts only `trend` and `scalper` for active customer settings.
+- Retired legacy strategy values are normalised to `trend` when settings are read. The API accepts only `trend` and `scalper` for active customer settings.
 
 ## Cloudflare integration
 
@@ -35,7 +35,7 @@ The web and native apps send settings to the MT5 EA. The EA is the only componen
 
 ## Rapid
 
-- Rapid is not an alias for NY Open, Grid or Scalper.
+- Rapid is a separate strategy and is not an alias for any previous strategy.
 - No Rapid trading function is active in the EA yet.
 - Do not allow the API, app or EA to treat `rapid` as a valid live strategy until the independent strategy is implemented and verified.
 
@@ -51,6 +51,6 @@ The web and native apps send settings to the MT5 EA. The EA is the only componen
 1. Compile the EA production and Strategy Tester sources in MetaEditor.
 2. Verify Standard Trend keeps its candle-close confirmation and original entry behaviour.
 3. Verify Aggressive Trend uses the existing Scalper engine and aggressive evaluation cadence.
-4. Confirm legacy `grid` and `ny_open` settings load as Trend and are not returned to the app as selectable strategies.
+4. Confirm retired legacy strategy values load as Trend and are not returned to the app as selectable strategies.
 5. Confirm Rapid is not saved or transmitted as an active EA strategy.
 6. Confirm Cloudflare check-in, strategy selection, timeframe, pair selection, break-even settings and START/STOP still work without extra polling.
