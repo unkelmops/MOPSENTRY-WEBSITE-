@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   Activity, Bell, Check, ChevronRight, Cpu, Gauge, Layers3, Power,
-  Radio, Save, ShieldCheck, SlidersHorizontal, Sparkles, Target, Waves,
+  Radio, Save, ShieldCheck, SlidersHorizontal, Sparkles, Target,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -33,11 +33,6 @@ const pairLabels: Record<string, string> = {
   BTCUSD: "BTCUSD · Bitcoin",
   GER30: "GER30 · German 30",
 };
-
-const strategyCards = [
-  { id: "trend", label: "Trend", description: "Choose the Trend experience and set its pace." },
-  { id: "rapid", label: "Rapid", description: "A new strategy is being prepared." },
-] as const;
 
 function NewBadge() {
   return <span className="inline-flex items-center rounded-full border border-cyan-300/30 bg-cyan-300/10 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-cyan-200">NEW</span>;
