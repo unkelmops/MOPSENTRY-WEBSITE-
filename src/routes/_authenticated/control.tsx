@@ -48,7 +48,6 @@ function Control() {
   const { data: vpsReady, isLoading: vpsLoading, isError: vpsStatusError } = useQuery({ queryKey: ["mopsentry-vps-access"], queryFn: async () => (await apiRequest<{active:boolean}>("/api/vps/status")).active, enabled: !ownerLoading && !isOwner, refetchInterval: 15000 });
   const [s, setS] = useState<RobotSettings>(data);
   const [savedSettings, setSavedSettings] = useState<RobotSettings>(data);
-  const [strategyModal, setStrategyModal] = useState<"trend" | "rapid" | null>(null);
   const [timeframeModal, setTimeframeModal] = useState<"higher" | "entry" | null>(null);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardStep, setWizardStep] = useState(0);
