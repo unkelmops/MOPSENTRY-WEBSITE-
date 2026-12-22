@@ -50,15 +50,28 @@ function Control() {
   const [timeframeModal, setTimeframeModal] = useState<"higher" | "entry" | null>(null);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardStep, setWizardStep] = useState(0);
+  const modalOpen = wizardOpen || Boolean(timeframeModal);
   useEffect(() => {
-    if (!wizardOpen && !timeframeModal) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = previous; };
-  }, [wizardOpen, timeframeModal]);
+    if (!modalOpen) return;
+    const scrollY = window.scrollY;
+    const body = document.body;
+    const root = document.documentElement;
+    const previous = { position: body.style.position, top: body.style.top, width: body.style.width, overflow: body.style.overflow, rootOverflow: root.style.overflow };
+    body.style.position = "fixed";
+    body.style.top = `-${scrollY}px`;
+    body.style.width = "100%";
+    body.style.overflow = "hidden";
+    root.style.overflow = "hidden";
+    return () => {
+      body.style.position = previous.position;
+      body.style.top = previous.top;
+      body.style.width = previous.width;
+      body.style.overflow = previous.overflow;
+      root.style.overflow = previous.rootOverflow;
+      window.scrollTo(0, scrollY);
+    };
+  }, [modalOpen]);
   const [activePanel, setActivePanel] = useState<"setup" | "activity">("setup");
-  const robotTabsRef = useRef<HTMLDivElement>(null);
-  const scrollToRobotTabs = () => robotTabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
   const { data: activityRows = [] } = useQuery({
     queryKey: ["mopsentry-activity-log"],
     queryFn: async () => {
