@@ -123,7 +123,6 @@ function Control() {
     s.trade_direction !== savedSettings.trade_direction ||
     s.bias_ma_type !== savedSettings.bias_ma_type ||
     s.scalper_strict_bias !== savedSettings.scalper_strict_bias ||
-    s.maintenance_mode !== savedSettings.maintenance_mode ||
     s.automated_stop_loss !== savedSettings.automated_stop_loss ||
     Number(s.stop_loss_points) !== Number(savedSettings.stop_loss_points) ||
     s.coordinator_poll_seconds !== savedSettings.coordinator_poll_seconds ||
@@ -175,7 +174,6 @@ function Control() {
         trade_direction: s.trade_direction,
         bias_ma_type: s.bias_ma_type,
         scalper_strict_bias: s.scalper_strict_bias,
-        maintenance_mode: s.maintenance_mode,
         automated_stop_loss: s.automated_stop_loss,
         stop_loss_points: s.stop_loss_points,
         coordinator_poll_seconds: s.coordinator_poll_seconds,
@@ -388,33 +386,48 @@ function Control() {
         </Section>
       </div>
 
-      <Section title="EA execution filters" value={s.trade_direction.replace("_", " ").toUpperCase()} icon={ShieldCheck} accent="cyan">
+      <Section title="EA execution filters" value="2 filters" icon={ShieldCheck} accent="cyan">
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="text-xs font-semibold">Trade direction
-            <select className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2.5 text-sm" value={s.trade_direction} onChange={(e) => setS({...s,trade_direction:e.target.value as RobotSettings["trade_direction"]})}>
-              <option value="auto">Auto · follow HTF bias</option><option value="buy_only">Buy only</option><option value="sell_only">Sell only</option>
-            </select>
-          </label>
-          <label className="text-xs font-semibold">Bias moving average
-            <select className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2.5 text-sm" value={s.bias_ma_type} onChange={(e) => setS({...s,bias_ma_type:e.target.value as "ema"|"sma"})}>
-              <option value="ema">EMA 21 / 50</option><option value="sma">SMA 21 / 50</option>
-            </select>
-          </label>
-          <label className="text-xs font-semibold">Scalper cadence
-            <select className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2.5 text-sm" value={s.scalper_frequency} onChange={(e) => setS({...s,scalper_frequency:e.target.value as "standard"|"aggressive"})}>
-              <option value="standard">Standard · evaluate on new bar</option><option value="aggressive">Aggressive · recheck every tick</option>
-            </select>
-          </label>
-          <div className="flex items-center justify-between rounded-xl border border-white/10 bg-black/10 p-3">
-            <div><p className="text-xs font-semibold">Scalper strict bias</p><p className="text-[10px] text-muted-foreground">EMA direction, slope and candle agreement</p></div>
-            <Switch checked={s.scalper_strict_bias} onCheckedChange={(v) => setS({...s,scalper_strict_bias:v})}/>
+          <div className="rounded-xl border border-white/10 bg-black/10 p-3">
+            <p className="text-xs font-semibold">Trade direction</p>
+            <p className="mt-1 text-[10px] text-muted-foreground">Choose which side the EA is allowed to trade.</p>
+            <div className="mt-3 grid grid-cols-1 gap-2">
+              {([{value:"auto",label:"Follow HTF bias"},{value:"buy_only",label:"Buy only"},{value:"sell_only",label:"Sell only"}] as const).map((option) => (
+                <button key={option.value} type="button" aria-pressed={s.trade_direction === option.value} onClick={() => setS({...s,trade_direction:option.value})}
+                  className={cn("rounded-lg border px-3 py-2 text-left text-xs font-semibold transition-colors",s.trade_direction === option.value ? "border-cyan-300/50 bg-cyan-400/10 text-cyan-200" : "border-white/10 text-muted-foreground hover:border-cyan-300/30")}>{option.label}</button>
+              ))}
+            </div>
           </div>
-          <div className="flex items-center justify-between rounded-xl border border-amber-300/15 bg-amber-400/[0.04] p-3 sm:col-span-2">
-            <div><p className="text-xs font-semibold text-amber-100">Maintenance mode</p><p className="text-[10px] text-muted-foreground">Blocks new entries and cancels pending EA orders.</p></div>
-            <Switch checked={s.maintenance_mode} onCheckedChange={(v) => setS({...s,maintenance_mode:v})}/>
+          <div className="rounded-xl border border-white/10 bg-black/10 p-3">
+            <p className="text-xs font-semibold">Trend filter</p>
+            <p className="mt-1 text-[10px] text-muted-foreground">Select the moving-average method used for the bias check.</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {([{value:"ema",label:"EMA 21 / 50"},{value:"sma",label:"SMA 21 / 50"}] as const).map((option) => (
+                <button key={option.value} type="button" aria-pressed={s.bias_ma_type === option.value} onClick={() => setS({...s,bias_ma_type:option.value})}
+                  className={cn("rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",s.bias_ma_type === option.value ? "border-cyan-300/50 bg-cyan-400/10 text-cyan-200" : "border-white/10 text-muted-foreground hover:border-cyan-300/30")}>{option.label}</button>
+              ))}
+            </div>
           </div>
         </div>
       </Section>
+
+      {s.strategy === "scalper" && (
+        <Section title="Scalper settings" value={s.scalper_frequency === "aggressive" ? "Aggressive" : "Standard"} icon={Waves} accent="violet">
+          <p className="mb-3 text-[10px] text-muted-foreground">These settings apply only while the Scalper strategy is selected.</p>
+          <div className="grid grid-cols-2 gap-2">
+            {([{value:"standard",label:"Standard",description:"Evaluate on a new bar"},{value:"aggressive",label:"Aggressive",description:"Recheck every tick"}] as const).map((option) => (
+              <button key={option.value} type="button" aria-pressed={s.scalper_frequency === option.value} onClick={() => setS({...s,scalper_frequency:option.value})}
+                className={cn("rounded-xl border p-3 text-left transition-colors",s.scalper_frequency === option.value ? "border-violet-300/50 bg-violet-400/10 text-violet-200" : "border-white/10 text-muted-foreground hover:border-violet-300/30")}>
+                <span className="block text-xs font-bold">{option.label}</span><span className="mt-1 block text-[10px]">{option.description}</span>
+              </button>
+            ))}
+          </div>
+          <div className="mt-3 flex items-center justify-between rounded-xl border border-white/10 bg-black/10 p-3">
+            <div><p className="text-xs font-semibold">Strict bias</p><p className="text-[10px] text-muted-foreground">Requires EMA direction, slope and candle agreement.</p></div>
+            <Switch checked={s.scalper_strict_bias} onCheckedChange={(v) => setS({...s,scalper_strict_bias:v})}/>
+          </div>
+        </Section>
+      )}
 
       </>}
 
