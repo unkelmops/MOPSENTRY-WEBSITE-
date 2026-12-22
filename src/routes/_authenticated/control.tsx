@@ -1,7 +1,8 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { igniteApp } from "@/lib/ignite";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   Activity, Bell, Check, ChevronRight, Cpu, Gauge, Layers3, Power,
   Radio, Save, ShieldCheck, SlidersHorizontal, Sparkles, Target, Waves,
@@ -54,6 +55,14 @@ function Control() {
   const [savedSettings, setSavedSettings] = useState<RobotSettings>(data);
   const [strategyModal, setStrategyModal] = useState<"trend" | "rapid" | null>(null);
   const [timeframeModal, setTimeframeModal] = useState<"higher" | "entry" | null>(null);
+  const [wizardOpen, setWizardOpen] = useState(false);
+  const [wizardStep, setWizardStep] = useState(0);
+  useEffect(() => {
+    if (!wizardOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, [wizardOpen]);
   const [activePanel, setActivePanel] = useState<"setup" | "risk" | "protection" | "instruments" | "activity">("setup");
   const robotTabsRef = useRef<HTMLDivElement>(null);
   const scrollToRobotTabs = () => robotTabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -237,55 +246,22 @@ function Control() {
         ))}
       </div>
 
-      {activePanel === "setup" && <>
-      <div className="grid items-stretch gap-3 lg:grid-cols-2">
-        <Section title="Choose your strategy" value={selectedStrategy.label} icon={Layers3} accent="violet">
-          <div className="grid grid-cols-2 gap-3">
-            {strategyCards.map((card) => {
-              return <button key={card.id} type="button" onClick={() => setStrategyModal(card.id)}
-                className={cn("relative min-h-[124px] rounded-xl border p-3 text-left transition-all", card.id === "trend" ? "border-cyan-300/35 bg-cyan-300/[0.07] hover:border-cyan-200/60" : "border-violet-300/25 bg-violet-300/[0.06] hover:border-violet-200/50")}>
-                <span className="absolute right-2 top-2">{card.id === "rapid" ? <span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-1.5 py-0.5 text-[8px] font-black text-amber-200">NEW · COMING SOON</span> : <NewBadge />}</span>
-                {card.id === "trend" ? <Activity className="mb-3 h-5 w-5 text-cyan-300" /> : <Waves className="mb-3 h-5 w-5 text-violet-300" />}
-                <span className="block text-sm font-black">{card.label}</span>
-                <span className="mt-1 block text-[10px] text-muted-foreground">{card.description}</span>
-                <span className="mt-3 block text-[9px] font-bold uppercase tracking-wider text-cyan-200">{card.id === "trend" ? (s.strategy === "scalper" ? "Aggressive selected" : "Standard selected") : "Preview"}</span>
-              </button>;
-            })}
+      {activePanel === "setup" && <Section title="Guided EA setup" value={s.pairs.length ? `${s.pairs.length} symbols selected` : "No symbols selected"} icon={Layers3} accent="cyan">
+        <div className="rounded-2xl border border-cyan-300/20 bg-gradient-to-br from-cyan-400/[0.09] via-slate-950/30 to-violet-400/[0.07] p-5">
+          <div className="flex items-start gap-3">
+            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-cyan-300/25 bg-cyan-300/10 text-cyan-200"><Sparkles className="h-5 w-5" /></div>
+            <div><p className="text-sm font-black">Set up your EA, one step at a time.</p><p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">Choose all your trading symbols first, then configure your strategy, timeframes, risk and protection.</p></div>
           </div>
-          <div className="mt-3 rounded-xl border border-violet-300/15 bg-gradient-to-r from-violet-400/[0.08] to-cyan-400/[0.04] p-3">
-            <p className="text-xs font-semibold">{selectedStrategy.description}</p>
-            <p className="mt-1 text-[11px] text-muted-foreground">{selectedStrategy.detail}</p>
+          <button type="button" onClick={() => { setWizardStep(0); setWizardOpen(true); }} className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 px-4 text-xs font-black tracking-[.12em] text-white shadow-[0_0_28px_-8px_rgba(34,211,238,.65)] transition hover:brightness-110">
+            <SlidersHorizontal className="h-4 w-4" /> SET UP MY EA <ChevronRight className="h-4 w-4" />
+          </button>
+          <div className="mt-4 flex flex-wrap gap-2 text-[9px] font-semibold text-muted-foreground">
+            <span className="rounded-full border border-white/10 px-2.5 py-1">{s.pairs.length} symbols</span>
+            <span className="rounded-full border border-white/10 px-2.5 py-1">{s.strategy === "scalper" ? "Aggressive Trend" : "Standard Trend"}</span>
+            <span className="rounded-full border border-white/10 px-2.5 py-1">{s.timeframe} entry</span>
           </div>
-        </Section>
-
-        <Section title="Timeframe cycle" value={`${s.timeframe} / ${s.higher_timeframe}`} icon={Activity} accent="cyan">
-          <div className="grid grid-cols-2 gap-3">
-            <button type="button" onClick={() => setTimeframeModal("higher")} className="group rounded-2xl border border-cyan-300/25 bg-cyan-400/[0.06] p-4 text-left transition hover:border-cyan-200/60">
-              <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-cyan-200">Higher timeframe <NewBadge /></span>
-              <span className="mt-3 block text-2xl font-black text-white">{s.higher_timeframe}</span>
-              <span className="mt-1 block text-[10px] text-muted-foreground">Tap to open circular dial</span>
-            </button>
-            <button type="button" onClick={() => setTimeframeModal("entry")} className="group rounded-2xl border border-blue-300/25 bg-blue-400/[0.05] p-4 text-left transition hover:border-blue-200/60">
-              <span className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-wider text-blue-200">Entry timeframe <NewBadge /></span>
-              <span className="mt-3 block text-2xl font-black text-white">{s.timeframe}</span>
-              <span className="mt-1 block text-[10px] text-muted-foreground">Tap to open circular dial</span>
-            </button>
-          </div>
-          <p className="mt-3 text-[10px] leading-relaxed text-muted-foreground">Choose a timeframe from the circular selector. Saved to the EA on its next check-in.</p>
-        </Section>
-      </div>
-
-      <Section title="Maintenance mode" value={s.maintenance_mode ? "On" : "Off"} icon={ShieldCheck} accent="amber">
-        <div className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-black/10 p-3">
-          <div>
-            <p className="text-xs font-semibold">Pause new robot entries</p>
-            <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">When enabled, the EA stops opening new trades and cancels pending orders. Existing open positions remain managed.</p>
-          </div>
-          <Switch checked={s.maintenance_mode} onCheckedChange={(value) => setS({ ...s, maintenance_mode: value })} />
         </div>
-      </Section>
-
-      </>}
+      </Section>}
 
       {activePanel === "risk" && <Section title="Risk & execution" value={`${Number(s.risk_percent).toFixed(2)}% setup risk` } icon={Gauge} accent="blue">
         <div className="mb-3 max-w-sm rounded-xl border border-sky-300/15 bg-sky-400/[0.04] p-3">
@@ -412,6 +388,26 @@ function Control() {
         </div>
       </div>
     </div>
+      {wizardOpen && createPortal(
+        <div className="fixed inset-0 z-[200] flex items-center justify-center overflow-y-auto bg-slate-950/90 p-3 backdrop-blur-md sm:p-6" role="dialog" aria-modal="true" aria-labelledby="ea-wizard-title" onMouseDown={(event) => { if (event.target === event.currentTarget) setWizardOpen(false); }}>
+          <div className="my-auto flex max-h-[94dvh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-cyan-300/25 bg-[#071426] shadow-[0_25px_100px_-25px_rgba(34,211,238,.45)]">
+            <div className="shrink-0 border-b border-white/10 p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-3"><div><p className="text-[9px] font-black uppercase tracking-[.22em] text-cyan-300">MOPSENTRY / GUIDED CONFIGURATION</p><h2 id="ea-wizard-title" className="mt-1 text-xl font-black text-white">Set up my EA</h2></div><button type="button" onClick={() => setWizardOpen(false)} className="rounded-lg border border-white/10 px-3 py-2 text-[10px] font-bold text-slate-300">CLOSE</button></div>
+              <div className="mt-4 flex gap-1.5">{["Symbols","Strategy","Timeframes","Risk","Protection","Review"].map((label,index)=><div key={label} className="h-1.5 flex-1 rounded-full" style={{background:index<=wizardStep?"#22d3ee":"rgba(255,255,255,.12)"}} />)}</div>
+              <div className="mt-2 flex items-center justify-between text-[9px] font-bold uppercase tracking-wider text-slate-400"><span>Step {wizardStep+1} of 6 · {["Symbols","Strategy","Timeframes","Risk","Protection","Review"][wizardStep]}</span><span>{Math.round(((wizardStep+1)/6)*100)}%</span></div>
+            </div>
+            <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-4 sm:p-5">
+              {wizardStep===0 && <div><h3 className="text-lg font-black text-white">Which markets should MOPSENTRY trade?</h3><p className="mt-1 text-xs text-slate-400">Select as many symbols as you want. You can run several instruments from this one setup.</p><div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">{ALL_PAIRS.map((pair)=><button key={pair} type="button" aria-pressed={s.pairs.includes(pair)} onClick={()=>togglePair(pair)} className={cn("rounded-xl border p-3 text-left text-xs font-bold transition",s.pairs.includes(pair)?"border-cyan-300/50 bg-cyan-300/10 text-cyan-100":"border-white/10 bg-white/[0.03] text-slate-300 hover:border-cyan-300/30")}><span className="flex items-center justify-between">{pair}{s.pairs.includes(pair)&&<Check className="h-4 w-4 text-cyan-300"/>}</span><span className="mt-1 block text-[9px] font-medium text-slate-500">{pairLabels[pair]??"Trading instrument"}</span></button>)}</div><p className="mt-3 text-[10px] font-bold text-cyan-200">{s.pairs.length} SYMBOL{ s.pairs.length===1?"":"S"} SELECTED</p></div>}
+              {wizardStep===1 && <div><h3 className="text-lg font-black text-white">Choose your strategy</h3><p className="mt-1 text-xs text-slate-400">Choose how MOPSENTRY should approach your selected markets.</p><div className="mt-4 grid gap-3 sm:grid-cols-2"><button type="button" onClick={()=>setStrategyModal("trend")} className="rounded-2xl border border-cyan-300/35 bg-cyan-300/[.07] p-4 text-left"><div className="flex items-center justify-between"><Activity className="h-5 w-5 text-cyan-300"/><NewBadge/></div><p className="mt-3 text-base font-black text-white">Trend</p><p className="mt-1 text-[10px] text-slate-400">Choose Standard Trend or Aggressive Trend.</p><p className="mt-3 text-[9px] font-black uppercase tracking-wider text-cyan-200">{s.strategy==="scalper"?"Aggressive Trend selected":"Standard Trend selected"}</p></button><div className="rounded-2xl border border-violet-300/25 bg-violet-300/[.05] p-4"><span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-1 text-[8px] font-black text-amber-200">NEW · COMING SOON</span><p className="mt-3 text-base font-black text-white">Rapid</p><p className="mt-1 text-[10px] text-slate-400">A separate strategy is being developed. It cannot be enabled yet.</p></div></div><p className="mt-3 text-[10px] text-slate-400">Current mode: <span className="font-bold text-cyan-200">{s.strategy==="scalper"?"Aggressive Trend":"Standard Trend"}</span>. Tap Trend to change it.</p></div>}
+              {wizardStep===2 && <div><h3 className="text-lg font-black text-white">Set your timeframes</h3><p className="mt-1 text-xs text-slate-400">The higher timeframe guides direction. The entry timeframe controls setup detection.</p><div className="mt-4 grid gap-4 sm:grid-cols-2"><div className="rounded-xl border border-cyan-300/20 bg-cyan-300/[.05] p-3"><p className="text-[10px] font-black uppercase tracking-wider text-cyan-200">Higher timeframe <NewBadge/></p><div className="mt-3 flex flex-wrap gap-2">{HIGHER_TIMEFRAMES.map(tf=><button key={tf} type="button" onClick={()=>setS({...s,higher_timeframe:tf})} className={cn("rounded-lg border px-3 py-2 text-xs font-black",s.higher_timeframe===tf?"border-cyan-200 bg-cyan-300 text-slate-950":"border-white/10 bg-slate-900 text-slate-300")}>{tf}</button>)}</div></div><div className="rounded-xl border border-blue-300/20 bg-blue-300/[.05] p-3"><p className="text-[10px] font-black uppercase tracking-wider text-blue-200">Entry timeframe <NewBadge/></p><div className="mt-3 flex flex-wrap gap-2">{TIMEFRAMES.map(tf=><button key={tf} type="button" onClick={()=>setS({...s,timeframe:tf})} className={cn("rounded-lg border px-3 py-2 text-xs font-black",s.timeframe===tf?"border-blue-200 bg-blue-300 text-slate-950":"border-white/10 bg-slate-900 text-slate-300")}>{tf}</button>)}</div></div></div></div>}
+              {wizardStep===3 && <div><h3 className="text-lg font-black text-white">Set your trading risk</h3><p className="mt-1 text-xs text-slate-400">These limits apply to each selected symbol.</p><div className="mt-4 grid gap-3 sm:grid-cols-2"><label className="rounded-xl border border-white/10 bg-white/[.03] p-3 text-xs font-bold text-slate-200">Setup risk (%)<input type="number" min={0.01} max={100} step={0.01} value={s.risk_percent} onChange={e=>setS({...s,risk_percent:Number(e.target.value)})} className="mt-2 w-full rounded-lg border border-white/10 bg-slate-950 p-3 text-sm text-white"/></label><label className="rounded-xl border border-white/10 bg-white/[.03] p-3 text-xs font-bold text-slate-200">Lot size per entry<input type="number" min={0.01} max={100} step={0.01} value={s.lot_size} onChange={e=>setS({...s,lot_size:Number(e.target.value)})} className="mt-2 w-full rounded-lg border border-white/10 bg-slate-950 p-3 text-sm text-white"/></label><label className="rounded-xl border border-white/10 bg-white/[.03] p-3 text-xs font-bold text-slate-200">Maximum positions per symbol<input type="number" min={1} max={10} step={1} value={s.max_trades} onChange={e=>setS({...s,max_trades:Math.max(1,Math.min(10,Math.round(Number(e.target.value)||1)))})} className="mt-2 w-full rounded-lg border border-white/10 bg-slate-950 p-3 text-sm text-white"/></label></div></div>}
+              {wizardStep===4 && <div><h3 className="text-lg font-black text-white">Protect your trades</h3><p className="mt-1 text-xs text-slate-400">Choose how stop-loss and break-even protection should work.</p><div className="mt-4 space-y-3"><div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[.03] p-3"><div><p className="text-xs font-bold text-white">Automated stop loss</p><p className="mt-1 text-[10px] text-slate-400">Apply the configured stop-loss and target distance.</p></div><Switch checked={s.automated_stop_loss} onCheckedChange={v=>setS({...s,automated_stop_loss:v})}/></div>{s.automated_stop_loss&&<label className="block rounded-xl border border-white/10 bg-white/[.03] p-3 text-xs font-bold text-slate-200">Stop-loss distance · MT5 points<input type="number" min={10} max={10000} step={10} value={s.stop_loss_points} onChange={e=>setS({...s,stop_loss_points:Number(e.target.value)})} className="mt-2 w-full rounded-lg border border-white/10 bg-slate-950 p-3 text-sm text-white"/></label>}<div className="flex items-center justify-between gap-3 rounded-xl border border-white/10 bg-white/[.03] p-3"><div><p className="text-xs font-bold text-white">Break-even protection</p><p className="mt-1 text-[10px] text-slate-400">Move the stop when a trade reaches your trigger.</p></div><Switch checked={s.break_even_enabled} onCheckedChange={v=>setS({...s,break_even_enabled:v})}/></div>{s.break_even_enabled&&<div className="grid grid-cols-2 gap-2"><label className="text-[10px] font-bold text-slate-300">Trigger · points<input type="number" value={s.breakeven_trigger_points} onChange={e=>setS({...s,breakeven_trigger_points:Number(e.target.value)})} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 p-2 text-sm text-white"/></label><label className="text-[10px] font-bold text-slate-300">Lock-in · points<input type="number" value={s.breakeven_lock_in_points} onChange={e=>setS({...s,breakeven_lock_in_points:Number(e.target.value)})} className="mt-1 w-full rounded-lg border border-white/10 bg-slate-950 p-2 text-sm text-white"/></label></div>}</div></div>}
+              {wizardStep===5 && <div><h3 className="text-lg font-black text-white">Review your EA setup</h3><p className="mt-1 text-xs text-slate-400">Check the configuration before saving it to your connected EA.</p><div className="mt-4 space-y-2">{[["Symbols",s.pairs.join(", ")||"None selected"],["Strategy",s.strategy==="scalper"?"Aggressive Trend":"Standard Trend"],["Higher timeframe",s.higher_timeframe],["Entry timeframe",s.timeframe],["Setup risk",`${s.risk_percent}%`],["Lot size",String(s.lot_size)],["Max positions / symbol",String(s.max_trades)],["Automated stop loss",s.automated_stop_loss?"On":"Off"],["Break-even",s.break_even_enabled?"On":"Off"]].map(([label,value])=><div key={label} className="flex items-start justify-between gap-4 rounded-lg border border-white/10 bg-white/[.03] px-3 py-2.5"><span className="text-[10px] font-semibold text-slate-400">{label}</span><span className="max-w-[65%] text-right text-[10px] font-bold text-white">{value}</span></div>)}</div></div>}
+            </div>
+            <div className="flex shrink-0 items-center justify-between gap-3 border-t border-white/10 bg-[#071426] p-3 sm:p-4"><button type="button" onClick={()=>wizardStep===0?setWizardOpen(false):setWizardStep(v=>v-1)} className="rounded-xl border border-white/10 px-4 py-3 text-[10px] font-bold text-slate-300">{wizardStep===0?"CANCEL":"BACK"}</button><button type="button" disabled={save.isPending || (wizardStep===0&&!s.pairs.length) || (wizardStep===3&&(s.risk_percent<0.01||s.risk_percent>100||s.lot_size<=0))} onClick={()=>{if(wizardStep<5){setWizardStep(v=>v+1);return;}saveAll();setWizardOpen(false);}} className="rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 px-5 py-3 text-[10px] font-black tracking-wider text-white disabled:opacity-40">{wizardStep===5?(save.isPending?"SAVING…":"SAVE MY EA SETUP"):"CONTINUE"}</button></div>
+          </div>
+        </div>, document.body
+      )}
       {strategyModal && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="strategy-modal-title" onMouseDown={(event) => { if (event.target === event.currentTarget) setStrategyModal(null); }}>
           <div className="w-full max-w-md rounded-2xl border border-cyan-300/25 bg-slate-950 p-5 shadow-[0_20px_80px_-25px_rgba(34,211,238,.35)]">
