@@ -37,7 +37,7 @@ CREATE TABLE IF NOT EXISTS robot_settings (
   is_running INTEGER NOT NULL DEFAULT 0 CHECK(is_running IN (0,1)),
   lot_size REAL NOT NULL DEFAULT 0.10, risk_percent REAL NOT NULL DEFAULT 1.0,
   max_trades INTEGER NOT NULL DEFAULT 5,
-  strategy TEXT NOT NULL DEFAULT 'trend' CHECK(strategy IN ('trend','scalper','grid','ny_open')),
+  strategy TEXT NOT NULL DEFAULT 'trend' CHECK(strategy IN ('trend','scalper')),
   pairs TEXT NOT NULL DEFAULT '["EURUSD","GBPUSD","XAUUSD"]',
   alerts_enabled INTEGER NOT NULL DEFAULT 1 CHECK(alerts_enabled IN (0,1)),
   timeframe TEXT NOT NULL DEFAULT 'M5' CHECK(timeframe IN ('M1','M5','M15','M30','H1','H4','D1')),
@@ -45,16 +45,6 @@ CREATE TABLE IF NOT EXISTS robot_settings (
   scalper_frequency TEXT NOT NULL DEFAULT 'standard' CHECK(scalper_frequency IN ('standard','aggressive')),
   break_even_enabled INTEGER NOT NULL DEFAULT 0 CHECK(break_even_enabled IN (0,1)),
   break_even_trigger REAL NOT NULL DEFAULT 10.0,
-  ny_open_entry_method TEXT NOT NULL DEFAULT 'breakout',
-  ny_open_entry_offset_minutes INTEGER NOT NULL DEFAULT 0,
-  ny_open_direction_filter TEXT NOT NULL DEFAULT 'htf',
-  ny_open_range_minutes INTEGER NOT NULL DEFAULT 5,
-  ny_open_max_entries INTEGER NOT NULL DEFAULT 1,
-  ny_open_stop_loss_points REAL NOT NULL DEFAULT 0,
-  ny_open_take_profit_points REAL NOT NULL DEFAULT 0,
-  ny_open_basket_target REAL NOT NULL DEFAULT 0,
-  ny_open_daily_loss_limit REAL NOT NULL DEFAULT 0,
-  ny_open_entry_window_minutes INTEGER NOT NULL DEFAULT 15,
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
 );
 CREATE TABLE IF NOT EXISTS trading_accounts (
