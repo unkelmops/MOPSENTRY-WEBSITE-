@@ -51,8 +51,8 @@ const strategies: Array<{ id: RobotSettings["strategy"]; label: string; descript
   {
     id: "trend",
     label: "Trend",
-    description: "Immediate Fibonacci OTE entries with trend filtering. Entries are only executed inside the 61.8%–79% OTE zone.",
-    detail: "Immediate execution when a valid direction and OTE entry are present; no candle-close wait.",
+    description: "A structured mode designed to participate in established market conditions.",
+    detail: "Automatically evaluates market conditions and manages entries according to the active settings.",
     orderComment: "MOPSENTRY - TREND",
     icon: Activity,
     tone: "cyan",
@@ -60,8 +60,8 @@ const strategies: Array<{ id: RobotSettings["strategy"]; label: string; descript
   {
     id: "scalper",
     label: "Scalper",
-    description: "More responsive Fibonacci OTE entries, evaluated continuously for valid opportunities.",
-    detail: "Evaluates on every tick; entries remain strictly inside the 61.8%–79% OTE zone and respect trade limits.",
+    description: "A faster-paced mode designed to respond to shorter-term market opportunities.",
+    detail: "Continuously monitors the market and applies the configured trade and risk limits.",
     orderComment: "MOPSENTRY - SCALPER",
     icon: Waves,
     tone: "violet",
@@ -69,8 +69,8 @@ const strategies: Array<{ id: RobotSettings["strategy"]; label: string; descript
   {
     id: "ny_open",
     label: "NY Open",
-    description: "New York cash-open volatility strategy with opening-range breakout confirmation.",
-    detail: "Waits for the configured New York opening window and confirms a range break before entry.",
+    description: "A session-focused mode designed around New York market activity.",
+    detail: "Operates within the selected New York session settings and risk limits.",
     orderComment: "MOPSENTRY - NY OPEN",
     icon: Layers3,
     tone: "blue",
@@ -316,7 +316,6 @@ function Control() {
           <div className="mt-3 rounded-xl border border-violet-300/15 bg-gradient-to-r from-violet-400/[0.08] to-cyan-400/[0.04] p-3">
             <p className="text-xs font-semibold">{selectedStrategy.description}</p>
             <p className="mt-1 text-[11px] text-muted-foreground">{selectedStrategy.detail}</p>
-            <p className="mt-2 font-mono text-[10px] text-cyan-300">{selectedStrategy.orderComment}</p>
           </div>
         </Section>
 
@@ -431,7 +430,7 @@ function Control() {
           <label className="text-xs font-semibold">Maximum positions per symbol
             <input type="number" min={1} max={10} step={1} value={s.max_trades} onChange={(e) => setS({ ...s, max_trades: Math.max(1, Math.min(10, Math.round(Number(e.target.value) || 1))) })} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2 text-sm" />
           </label>
-          <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">Choose 1–10 entries per symbol. The EA spaces Fibonacci entries evenly inside the 61.8%–79% OTE zone. This is not an account-wide trade cap.</p>
+          <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">Choose 1–10 entries per symbol. This is not an account-wide trade cap.</p>
         </div>
         <div className="grid gap-3 md:grid-cols-2">
         </div>
@@ -446,10 +445,10 @@ function Control() {
       {activePanel === "protection" && <>
       <Section title="Automated stop loss" value={s.automated_stop_loss ? `ON · 1:3 RISK/REWARD` : "OFF · MANUAL SL / TP"} icon={ShieldCheck} accent="cyan">
         <div className="flex items-center justify-between gap-3 rounded-xl border border-cyan-300/15 bg-cyan-400/[0.045] p-3">
-          <div><p className="text-xs font-bold">Automated Stop Loss</p><p className="mt-0.5 text-[10px] text-muted-foreground">When enabled, MOPSENTRY places the stop loss at your selected MT5-point distance and targets the most recent confirmed swing high or swing low for Trend and Scalper.</p></div>
+          <div><p className="text-xs font-bold">Automated Stop Loss</p><p className="mt-0.5 text-[10px] text-muted-foreground">When enabled, MOPSENTRY applies automated stop-loss and take-profit management using your selected risk settings.</p></div>
           <Switch checked={s.automated_stop_loss} onCheckedChange={(enabled) => setS({ ...s, automated_stop_loss: enabled })} />
         </div>
-        {s.automated_stop_loss ? <div className="mt-4"><SliderPanel title="Stop-loss distance" value={String(s.stop_loss_points)} suffix="MT5 POINTS · TP = SWING HIGH / LOW" min={10} max={10000} step={10} current={Number(s.stop_loss_points)} onChange={(v) => setS({...s,stop_loss_points:v})}/><p className="mt-2 text-[10px] text-muted-foreground">This stop distance applies to Trend and Scalper entries. NY Open keeps its separate NY strategy stop-loss and take-profit settings.</p></div> : <p className="mt-3 text-[10px] leading-relaxed text-amber-200">Manual mode: the EA will submit new trades without an SL or TP and will not move existing stops. You must manage both manually in MT5.</p>}
+        {s.automated_stop_loss ? <div className="mt-4"><SliderPanel title="Stop-loss distance" value={String(s.stop_loss_points)} suffix="MT5 POINTS · AUTOMATED TARGET" min={10} max={10000} step={10} current={Number(s.stop_loss_points)} onChange={(v) => setS({...s,stop_loss_points:v})}/><p className="mt-2 text-[10px] text-muted-foreground">This stop distance applies to Trend and Scalper entries. NY Open keeps its separate NY strategy stop-loss and take-profit settings.</p></div> : <p className="mt-3 text-[10px] leading-relaxed text-amber-200">Manual mode: the EA will submit new trades without an SL or TP and will not move existing stops. You must manage both manually in MT5.</p>}
       </Section>
             <Section title="Break-even protection" value={s.break_even_enabled ? `ON · ${Number(s.breakeven_trigger_points).toFixed(0)} points` : "OFF"} icon={ShieldCheck} accent="emerald">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300/15 bg-emerald-400/[0.045] p-3">
