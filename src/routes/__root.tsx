@@ -127,6 +127,28 @@ function RootComponent() {
       <ThemeProvider>
         <div className="relative isolate min-h-screen">
           <SignalsBackdrop />
+          <div
+            role="status"
+            aria-label="Website maintenance notice"
+            className="relative z-20 overflow-hidden border-b border-cyan-300/15 bg-[#071526] py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-cyan-100/90 sm:text-[11px]"
+          >
+            <div className="mopsentry-maintenance-marquee flex w-max whitespace-nowrap">
+              <span className="px-8">MOPSENTRY NOTICE: Our website is undergoing scheduled maintenance today. Some features may be temporarily unavailable. Thank you for your patience.</span>
+              <span aria-hidden="true" className="px-8">MOPSENTRY NOTICE: Our website is undergoing scheduled maintenance today. Some features may be temporarily unavailable. Thank you for your patience.</span>
+            </div>
+          </div>
+          <style>{`
+            @keyframes mopsentry-maintenance-scroll {
+              from { transform: translateX(0); }
+              to { transform: translateX(-50%); }
+            }
+            .mopsentry-maintenance-marquee {
+              animation: mopsentry-maintenance-scroll 28s linear infinite;
+            }
+            @media (prefers-reduced-motion: reduce) {
+              .mopsentry-maintenance-marquee { animation: none; }
+            }
+          `}</style>
           <div className="relative z-10 min-h-screen"><Outlet /></div>
           <Toaster />
         </div>
