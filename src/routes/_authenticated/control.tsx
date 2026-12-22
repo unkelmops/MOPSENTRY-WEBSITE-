@@ -25,20 +25,6 @@ export const Route = createFileRoute("/_authenticated/control")({
   component: Control,
 });
 
-function nyOpenSastLabel(minutesBeforeOpen: number) {
-  const now = new Date();
-  const ny = new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(now);
-  const hour = Number(ny.find((part) => part.type === "hour")?.value ?? 0);
-  const minute = Number(ny.find((part) => part.type === "minute")?.value ?? 0);
-  const utcMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
-  let nyOffsetMinutes = hour * 60 + minute - utcMinutes;
-  if (nyOffsetMinutes > 720) nyOffsetMinutes -= 1440;
-  if (nyOffsetMinutes < -720) nyOffsetMinutes += 1440;
-  let sastMinutes = 9 * 60 + 30 + 120 - nyOffsetMinutes - minutesBeforeOpen;
-  sastMinutes = ((sastMinutes % 1440) + 1440) % 1440;
-  return `${String(Math.floor(sastMinutes / 60)).padStart(2, "0")}:${String(sastMinutes % 60).padStart(2, "0")} SAST`;
-}
-
 const pairLabels: Record<string, string> = {
   XAUUSD: "XAUUSD · Gold",
   US30: "US30 · Dow Jones",
@@ -47,35 +33,14 @@ const pairLabels: Record<string, string> = {
   GER30: "GER30 · German 30",
 };
 
-const strategies: Array<{ id: RobotSettings["strategy"]; label: string; description: string; detail: string; orderComment: string; icon: typeof Activity; tone: "cyan" | "violet" | "blue" }> = [
-  {
-    id: "trend",
-    label: "Trend",
-    description: "A structured mode designed to participate in established market conditions.",
-    detail: "Automatically evaluates market conditions and manages entries according to the active settings.",
-    orderComment: "MOPSENTRY - TREND",
-    icon: Activity,
-    tone: "cyan",
-  },
-  {
-    id: "scalper",
-    label: "Scalper",
-    description: "A faster-paced mode designed to respond to shorter-term market opportunities.",
-    detail: "Continuously monitors the market and applies the configured trade and risk limits.",
-    orderComment: "MOPSENTRY - SCALPER",
-    icon: Waves,
-    tone: "violet",
-  },
-  {
-    id: "ny_open",
-    label: "NY Open",
-    description: "A session-focused mode designed around New York market activity.",
-    detail: "Operates within the selected New York session settings and risk limits.",
-    orderComment: "MOPSENTRY - NY OPEN",
-    icon: Layers3,
-    tone: "blue",
-  },
+const strategyCards = [
+  { id: "trend", label: "Trend", description: "Choose the Trend experience and set its pace." },
+  { id: "rapid", label: "Rapid", description: "A new strategy is being prepared." },
 ] as const;
+
+function NewBadge() {
+  return <span className="inline-flex items-center rounded-full border border-cyan-300/30 bg-cyan-300/10 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-cyan-200">NEW</span>;
+}
 
 function Control() {
   const qc = useQueryClient();
@@ -87,6 +52,7 @@ function Control() {
   const { data: vpsReady, isLoading: vpsLoading, isError: vpsStatusError } = useQuery({ queryKey: ["mopsentry-vps-access"], queryFn: async () => (await apiRequest<{active:boolean}>("/api/vps/status")).active, enabled: !ownerLoading && !isOwner, refetchInterval: 15000 });
   const [s, setS] = useState<RobotSettings>(data);
   const [savedSettings, setSavedSettings] = useState<RobotSettings>(data);
+  const [strategyModal, setStrategyModal] = useState<"trend" | "rapid" | null>(null);
   const [activePanel, setActivePanel] = useState<"setup" | "risk" | "protection" | "instruments" | "activity">("setup");
   const robotTabsRef = useRef<HTMLDivElement>(null);
   const scrollToRobotTabs = () => robotTabsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -132,23 +98,13 @@ function Control() {
     Number(s.lot_size) !== Number(savedSettings.lot_size) ||
     Number(s.risk_percent) !== Number(savedSettings.risk_percent) ||
     Number(s.max_trades) !== Number(savedSettings.max_trades) ||
-    s.ny_open_entry_method !== savedSettings.ny_open_entry_method ||
-    s.ny_open_entry_offset_minutes !== savedSettings.ny_open_entry_offset_minutes ||
-    s.ny_open_direction_filter !== savedSettings.ny_open_direction_filter ||
-    s.ny_open_range_minutes !== savedSettings.ny_open_range_minutes ||
-    s.ny_open_max_entries !== savedSettings.ny_open_max_entries ||
-    Number(s.ny_open_stop_loss_points) !== Number(savedSettings.ny_open_stop_loss_points) ||
-    Number(s.ny_open_take_profit_points) !== Number(savedSettings.ny_open_take_profit_points) ||
-    Number(s.ny_open_basket_target) !== Number(savedSettings.ny_open_basket_target) ||
-    Number(s.ny_open_daily_loss_limit) !== Number(savedSettings.ny_open_daily_loss_limit) ||
-    s.ny_open_entry_window_minutes !== savedSettings.ny_open_entry_window_minutes ||
     s.alerts_enabled !== savedSettings.alerts_enabled ||
     JSON.stringify(s.pairs) !== JSON.stringify(savedSettings.pairs);
 
   const heartbeatAt = account?.last_heartbeat ? new Date(account.last_heartbeat).getTime() : 0;
   const connectionReady = account?.status === "connected" && Number.isFinite(heartbeatAt) && Date.now() - heartbeatAt >= 0 && Date.now() - heartbeatAt < 30_000;
   // Fall back to the Trend card if a saved strategy value is unknown.
-  const selectedStrategy = strategies.find((st) => st.id === s.strategy) ?? strategies[0]!;
+  const selectedStrategy = { label: s.strategy === "scalper" ? "Trend · Aggressive" : "Trend · Standard", description: s.strategy === "scalper" ? "Aggressive Trend mode selected." : "Standard Trend mode selected.", detail: "Rapid is coming soon." };
 
   const toggleRun = () => {
     const next = !s.is_running;
@@ -169,7 +125,7 @@ function Control() {
         strategy: s.strategy,
         timeframe: s.timeframe,
         higher_timeframe: s.higher_timeframe,
-        scalper_frequency: s.scalper_frequency,
+        scalper_frequency: s.strategy === "scalper" ? "aggressive" : "standard",
         maintenance_mode: s.maintenance_mode,
         scalper_strict_bias: s.scalper_strict_bias,
         automated_stop_loss: s.automated_stop_loss,
@@ -184,16 +140,6 @@ function Control() {
         alerts_enabled: s.alerts_enabled,
         break_even_enabled: s.break_even_enabled,
         break_even_trigger: s.break_even_trigger,
-        ny_open_entry_method: s.ny_open_entry_method,
-        ny_open_entry_offset_minutes: s.ny_open_entry_offset_minutes,
-        ny_open_direction_filter: s.ny_open_direction_filter,
-        ny_open_range_minutes: s.ny_open_range_minutes,
-        ny_open_max_entries: s.ny_open_max_entries,
-        ny_open_stop_loss_points: s.ny_open_stop_loss_points,
-        ny_open_take_profit_points: s.ny_open_take_profit_points,
-        ny_open_basket_target: s.ny_open_basket_target,
-        ny_open_daily_loss_limit: s.ny_open_daily_loss_limit,
-        ny_open_entry_window_minutes: s.ny_open_entry_window_minutes,
       },
       { onSuccess: () => toast.success("Settings saved. You can now press Start.") },
     );
@@ -291,26 +237,18 @@ function Control() {
 
       {activePanel === "setup" && <>
       <div className="grid items-stretch gap-3 lg:grid-cols-2">
-        <Section title="Strategy engine" value={selectedStrategy.label} icon={Layers3} accent="violet">
-          <div className="grid grid-cols-3 gap-2">
-            {strategies.map((st) => {
-              const Icon = st.icon;
-              const active = s.strategy === st.id;
-              return (
-                <button key={st.id} type="button" onClick={() => setS({ ...s, strategy: st.id })} aria-pressed={active}
-                  className={cn(
-                    "group relative min-h-[112px] overflow-hidden rounded-xl border p-3 text-left transition-all",
-                    active
-                      ? st.tone === "cyan" ? "border-cyan-300/50 bg-cyan-400/[0.12] shadow-[0_0_25px_-15px_rgba(34,211,238,.8)]"
-                        : st.tone === "violet" ? "border-violet-300/50 bg-violet-400/[0.12] shadow-[0_0_25px_-15px_rgba(167,139,250,.8)]"
-                        : "border-amber-300/50 bg-amber-400/[0.12] shadow-[0_0_25px_-15px_rgba(251,191,36,.7)]"
-                      : "border-white/10 bg-black/10 hover:border-sky-300/30 hover:bg-sky-300/[0.04]",
-                  )}>
-                  <Icon className={cn("mb-3 h-5 w-5", st.tone === "cyan" ? "text-cyan-300" : st.tone === "violet" ? "text-violet-300" : "text-amber-300")} />
-                  <span className="block text-xs font-bold">{st.label}</span>
-                  <span className={cn("mt-1 block text-[9px] uppercase tracking-wider", active ? "text-sky-200" : "text-muted-foreground")}>{active ? "Selected" : "Select mode"}</span>
-                </button>
-              );
+        <Section title="Choose your strategy" value={selectedStrategy.label} icon={Layers3} accent="violet">
+          <div className="grid grid-cols-2 gap-3">
+            {strategyCards.map((card) => {
+              const active = card.id === "trend";
+              return <button key={card.id} type="button" onClick={() => setStrategyModal(card.id)}
+                className={cn("relative min-h-[124px] rounded-xl border p-3 text-left transition-all", card.id === "trend" ? "border-cyan-300/35 bg-cyan-300/[0.07] hover:border-cyan-200/60" : "border-violet-300/25 bg-violet-300/[0.06] hover:border-violet-200/50")}>
+                <span className="absolute right-2 top-2">{card.id === "rapid" ? <span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-1.5 py-0.5 text-[8px] font-black text-amber-200">NEW · COMING SOON</span> : <NewBadge />}</span>
+                {card.id === "trend" ? <Activity className="mb-3 h-5 w-5 text-cyan-300" /> : <Waves className="mb-3 h-5 w-5 text-violet-300" />}
+                <span className="block text-sm font-black">{card.label}</span>
+                <span className="mt-1 block text-[10px] text-muted-foreground">{card.description}</span>
+                <span className="mt-3 block text-[9px] font-bold uppercase tracking-wider text-cyan-200">{card.id === "trend" ? (s.strategy === "scalper" ? "Aggressive selected" : "Standard selected") : "Preview"}</span>
+              </button>;
             })}
           </div>
           <div className="mt-3 rounded-xl border border-violet-300/15 bg-gradient-to-r from-violet-400/[0.08] to-cyan-400/[0.04] p-3">
@@ -319,63 +257,29 @@ function Control() {
           </div>
         </Section>
 
-        {s.strategy === "ny_open" && (
-          <Section title="NY Open Volatility" value={s.ny_open_entry_method === "breakout" ? "Breakout" : "Immediate"} icon={Waves} accent="blue">
-            <p className="mb-3 text-[11px] text-muted-foreground">New York Stock Exchange opening bell · automatically follows America/New_York daylight-saving time.</p>
-            <div className="grid grid-cols-3 gap-2">
-              {([{value:2,label:nyOpenSastLabel(2)},{value:1,label:nyOpenSastLabel(1)},{value:0,label:nyOpenSastLabel(0)}] as const).map((o) => (
-                <TimeButton key={o.value} active={s.ny_open_entry_offset_minutes === o.value} onClick={() => setS({...s,ny_open_entry_offset_minutes:o.value})}>{o.label}</TimeButton>
-              ))}
-            </div>
-            <p className="mt-2 text-[10px] text-muted-foreground">The displayed South African times automatically follow New York daylight-saving changes.</p>
-            <label className="mt-3 block text-xs font-semibold">Entry method</label>
-            <select className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2 text-sm" value={s.ny_open_entry_method} onChange={(e) => setS({...s,ny_open_entry_method:e.target.value as "breakout"|"immediate"})}>
-              <option value="breakout">Opening-range breakout confirmation</option><option value="immediate">Immediate entry at selected time</option>
-            </select>
-            <label className="mt-3 block text-xs font-semibold">Direction</label>
-            <select className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2 text-sm" value={s.ny_open_direction_filter} onChange={(e) => setS({...s,ny_open_direction_filter:e.target.value as "htf"|"buy_only"|"sell_only"})}>
-              <option value="htf">Follow higher-timeframe bias</option><option value="buy_only">Buy only</option><option value="sell_only">Sell only</option>
-            </select>
-            <div className="mt-3 grid grid-cols-2 gap-3">
-              {([
-                ["Opening range (minutes)","ny_open_range_minutes",s.ny_open_range_minutes,1,30],
-                ["Maximum entries","ny_open_max_entries",s.ny_open_max_entries,1,10],
-                ["Stop loss (points)","ny_open_stop_loss_points",s.ny_open_stop_loss_points,0,100000],
-                ["Take profit (points)","ny_open_take_profit_points",s.ny_open_take_profit_points,0,100000],
-                ["Basket target (account currency)","ny_open_basket_target",s.ny_open_basket_target,0,1000000],
-                ["Daily loss limit (account currency)","ny_open_daily_loss_limit",s.ny_open_daily_loss_limit,0,1000000],
-                ["Entry window (minutes)","ny_open_entry_window_minutes",s.ny_open_entry_window_minutes,1,60],
-              ] as const).map(([label,key,value,min,max]) => (
-                <label key={key} className="block text-xs font-semibold">{label}
-                  <input type="number" min={min} max={max} value={value} onChange={(e) => setS({...s,[key]:Number(e.target.value)} as RobotSettings)} className="mt-1 w-full rounded-lg border border-white/10 bg-black/20 p-2 text-sm" />
-                </label>
-              ))}
-            </div>
-            <p className="mt-3 text-[10px] text-amber-200">The EA blocks NY Open entries unless stop loss, take profit and a daily loss limit are all set above zero.</p>
-          </Section>
-        )}
-
         <Section title="Timeframe matrix" value={`${s.timeframe} / ${s.higher_timeframe}`} icon={Activity} accent="cyan">
           <div className="rounded-xl border border-cyan-300/20 bg-cyan-400/[0.045] p-3">
             <div className="mb-3 flex items-center justify-between gap-2">
               <div>
-                <p className="text-xs font-bold text-cyan-200">Higher timeframe · HTF bias</p>
+                <p className="flex items-center gap-2 text-xs font-bold text-cyan-200">Higher timeframe · HTF bias <NewBadge /></p>
                 <p className="mt-0.5 text-[10px] text-muted-foreground">Trend filter</p>
               </div>
               <span className="rounded-md border border-cyan-300/20 bg-cyan-300/10 px-2 py-1 text-[9px] font-bold tracking-wider text-cyan-200">HTF FILTER</span>
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-2 [scrollbar-width:thin]">
               {HIGHER_TIMEFRAMES.map((timeframe) => (
-                <TimeButton key={timeframe} active={s.higher_timeframe === timeframe} onClick={() => setS({ ...s, higher_timeframe: timeframe })} tone="cyan">{timeframe}</TimeButton>
+                <button key={timeframe} type="button" aria-pressed={s.higher_timeframe === timeframe} onClick={() => setS({ ...s, higher_timeframe: timeframe })}
+                  className={cn("min-w-[76px] snap-center rounded-xl border px-4 py-3 text-sm font-black transition-all", s.higher_timeframe === timeframe ? "scale-105 border-cyan-300/60 bg-cyan-300/15 text-cyan-100 shadow-[0_0_20px_-10px_rgba(34,211,238,.8)]" : "border-white/10 bg-black/10 text-muted-foreground")}>{timeframe}</button>
               ))}
             </div>
           </div>
           <div className="mt-3 rounded-xl border border-blue-300/15 bg-blue-400/[0.035] p-3">
             <p className="text-xs font-bold text-blue-200">Requested timeframe</p>
             <p className="mb-3 mt-0.5 text-[10px] text-muted-foreground">Entry timeframe</p>
-            <div className="grid grid-cols-4 gap-2">
+            <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-2 [scrollbar-width:thin]">
               {TIMEFRAMES.map((timeframe) => (
-                <TimeButton key={timeframe} active={s.timeframe === timeframe} onClick={() => setS({ ...s, timeframe })}>{timeframe}</TimeButton>
+                <button key={timeframe} type="button" aria-pressed={s.timeframe === timeframe} onClick={() => setS({ ...s, timeframe })}
+                  className={cn("min-w-[76px] snap-center rounded-xl border px-4 py-3 text-sm font-black transition-all", s.timeframe === timeframe ? "scale-105 border-blue-300/60 bg-blue-300/15 text-blue-100 shadow-[0_0_20px_-10px_rgba(59,130,246,.8)]" : "border-white/10 bg-black/10 text-muted-foreground")}>{timeframe}</button>
               ))}
             </div>
           </div>
@@ -392,24 +296,6 @@ function Control() {
           <Switch checked={s.maintenance_mode} onCheckedChange={(value) => setS({ ...s, maintenance_mode: value })} />
         </div>
       </Section>
-
-      {s.strategy === "scalper" && (
-        <Section title="Scalper settings" value={s.scalper_frequency === "aggressive" ? "Aggressive" : "Standard"} icon={Waves} accent="violet">
-          <p className="mb-3 text-[10px] text-muted-foreground">These settings apply only while the Scalper strategy is selected.</p>
-          <div className="grid grid-cols-2 gap-2">
-            {([{value:"standard",label:"Standard",description:"Evaluate on a new bar"},{value:"aggressive",label:"Aggressive",description:"Recheck every tick"}] as const).map((option) => (
-              <button key={option.value} type="button" aria-pressed={s.scalper_frequency === option.value} onClick={() => setS({...s,scalper_frequency:option.value})}
-                className={cn("rounded-xl border p-3 text-left transition-colors",s.scalper_frequency === option.value ? "border-violet-300/50 bg-violet-400/10 text-violet-200" : "border-white/10 text-muted-foreground hover:border-violet-300/30")}>
-                <span className="block text-xs font-bold">{option.label}</span><span className="mt-1 block text-[10px]">{option.description}</span>
-              </button>
-            ))}
-          </div>
-          <div className="mt-3 flex items-center justify-between rounded-xl border border-white/10 bg-black/10 p-3">
-            <div><p className="text-xs font-semibold">Strict bias</p><p className="text-[10px] text-muted-foreground">Requires EMA direction, slope and candle agreement.</p></div>
-            <Switch checked={s.scalper_strict_bias} onCheckedChange={(v) => setS({...s,scalper_strict_bias:v})}/>
-          </div>
-        </Section>
-      )}
 
       </>}
 
@@ -448,7 +334,7 @@ function Control() {
           <div><p className="text-xs font-bold">Automated Stop Loss</p><p className="mt-0.5 text-[10px] text-muted-foreground">When enabled, MOPSENTRY applies automated stop-loss and take-profit management using your selected risk settings.</p></div>
           <Switch checked={s.automated_stop_loss} onCheckedChange={(enabled) => setS({ ...s, automated_stop_loss: enabled })} />
         </div>
-        {s.automated_stop_loss ? <div className="mt-4"><SliderPanel title="Stop-loss distance" value={String(s.stop_loss_points)} suffix="MT5 POINTS · AUTOMATED TARGET" min={10} max={10000} step={10} current={Number(s.stop_loss_points)} onChange={(v) => setS({...s,stop_loss_points:v})}/><p className="mt-2 text-[10px] text-muted-foreground">This stop distance applies to Trend and Scalper entries. NY Open keeps its separate NY strategy stop-loss and take-profit settings.</p></div> : <p className="mt-3 text-[10px] leading-relaxed text-amber-200">Manual mode: the EA will submit new trades without an SL or TP and will not move existing stops. You must manage both manually in MT5.</p>}
+        {s.automated_stop_loss ? <div className="mt-4"><SliderPanel title="Stop-loss distance" value={String(s.stop_loss_points)} suffix="MT5 POINTS · AUTOMATED TARGET" min={10} max={10000} step={10} current={Number(s.stop_loss_points)} onChange={(v) => setS({...s,stop_loss_points:v})}/><p className="mt-2 text-[10px] text-muted-foreground">This stop distance applies to your selected Trend mode.</p></div> : <p className="mt-3 text-[10px] leading-relaxed text-amber-200">Manual mode: the EA will submit new trades without an SL or TP and will not move existing stops. You must manage both manually in MT5.</p>}
       </Section>
             <Section title="Break-even protection" value={s.break_even_enabled ? `ON · ${Number(s.breakeven_trigger_points).toFixed(0)} points` : "OFF"} icon={ShieldCheck} accent="emerald">
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-300/15 bg-emerald-400/[0.045] p-3">
@@ -509,6 +395,24 @@ function Control() {
         </div>
       </div>
     </div>
+      {strategyModal && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="strategy-modal-title" onMouseDown={(event) => { if (event.target === event.currentTarget) setStrategyModal(null); }}>
+          <div className="w-full max-w-md rounded-2xl border border-cyan-300/25 bg-slate-950 p-5 shadow-[0_20px_80px_-25px_rgba(34,211,238,.35)]">
+            <div className="flex items-start justify-between gap-3">
+              <div><p className="text-[9px] font-black uppercase tracking-[.2em] text-cyan-300">MOPSENTRY / STRATEGY SETUP</p><h2 id="strategy-modal-title" className="mt-2 text-xl font-black">{strategyModal === "trend" ? "Choose Trend mode" : "Rapid is coming soon"}</h2></div>
+              <button type="button" onClick={() => setStrategyModal(null)} className="rounded-lg border border-white/10 px-2 py-1 text-xs text-muted-foreground">Close</button>
+            </div>
+            {strategyModal === "trend" ? <div className="mt-4 grid gap-2">
+              <button type="button" onClick={() => { setS({ ...s, strategy: "trend", scalper_frequency: "standard" }); setStrategyModal(null); }} className={cn("rounded-xl border p-3 text-left", s.strategy === "trend" ? "border-cyan-300/50 bg-cyan-300/10" : "border-white/10 bg-white/[0.03]")}>
+                <span className="flex items-center justify-between text-sm font-bold">Standard Trend {s.strategy === "trend" && <NewBadge />}</span><span className="mt-1 block text-[10px] text-muted-foreground">Use the original Trend experience.</span>
+              </button>
+              <button type="button" onClick={() => { setS({ ...s, strategy: "scalper", scalper_frequency: "aggressive" }); setStrategyModal(null); }} className={cn("rounded-xl border p-3 text-left", s.strategy === "scalper" ? "border-violet-300/50 bg-violet-300/10" : "border-white/10 bg-white/[0.03]")}>
+                <span className="flex items-center justify-between text-sm font-bold">Aggressive Trend <NewBadge /></span><span className="mt-1 block text-[10px] text-muted-foreground">Use the existing faster Trend engine.</span>
+              </button>
+            </div> : <div className="mt-4 rounded-xl border border-amber-300/20 bg-amber-300/[0.06] p-4"><span className="inline-flex rounded-full border border-amber-300/30 bg-amber-300/10 px-2 py-1 text-[9px] font-black text-amber-200">NEW · COMING SOON</span><p className="mt-3 text-xs leading-relaxed text-muted-foreground">Rapid is being developed as a separate strategy. It is not selectable yet, so it cannot accidentally send an unsupported setting to your EA.</p></div>}
+          </div>
+        </div>
+      )}
   );
 }
 
