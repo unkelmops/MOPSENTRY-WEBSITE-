@@ -1,15 +1,14 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { igniteApp } from "@/lib/ignite";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
-  Activity, Bell, Check, ChevronRight, Cpu, Gauge, Layers3, Power,
-  Radio, Save, ShieldCheck, SlidersHorizontal, Sparkles, Target,
+  Activity, Check, ChevronRight, Cpu, Gauge, Layers3, Power,
+  Radio, SlidersHorizontal, Sparkles, Target,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Slider } from "@/components/ui/slider";
 import { Switch } from "@/components/ui/switch";
 import { ALL_PAIRS } from "@/lib/demo-data";
 import { robotSettingsQuery, saveRobotSettings, type RobotSettings } from "@/lib/robot-settings";
@@ -181,7 +180,7 @@ function Control() {
         {!s.is_running&&hasAppAccess===true&&!connectionReady&&<Notice title="MT5 / EA connection required">Connect MT5 and wait for a fresh EA check-in.</Notice>}
       </section>
 
-      <div ref={robotTabsRef} id="robot-control-tabs" className="flex gap-2 rounded-xl border border-white/10 bg-black/20 p-1.5">
+      <div id="robot-control-tabs" className="flex gap-2 rounded-xl border border-white/10 bg-black/20 p-1.5">
         {([["setup","EA Setup"],["activity","Activity"]] as const).map(([key,label])=><button key={key} type="button" onClick={()=>setActivePanel(key)} aria-pressed={activePanel===key} className={cn("min-h-10 flex-1 rounded-lg px-3 text-[11px] font-bold transition-colors",activePanel===key?"bg-sky-400/15 text-sky-200 shadow-[0_0_18px_-10px_rgba(34,211,238,.8)]":"text-muted-foreground hover:bg-white/5 hover:text-foreground")}>{label}</button>)}
       </div>
 
@@ -280,32 +279,6 @@ function Metric({ icon: Icon, label, value }: { icon: React.ElementType; label: 
 
 function Notice({ title, children }: { title: string; children: React.ReactNode }) {
   return <div className="mt-3 rounded-xl border border-amber-400/20 bg-amber-400/[0.06] p-3 text-[11px] leading-relaxed text-muted-foreground"><p className="mb-1 font-bold text-amber-200">{title}</p>{children}</div>;
-}
-
-function TimeButton({ active, onClick, children, tone = "blue" }: { active: boolean; onClick: () => void; children: React.ReactNode; tone?: "blue" | "cyan" }) {
-  return (
-    <button type="button" aria-pressed={active} onClick={onClick}
-      className={cn("rounded-lg border px-2 py-2 text-xs font-bold transition-all",
-        active
-          ? tone === "cyan" ? "border-cyan-300/50 bg-cyan-300/15 text-cyan-100 shadow-[0_0_18px_-10px_rgba(34,211,238,.9)]" : "border-blue-300/40 bg-blue-300/10 text-blue-100"
-          : "border-white/10 bg-black/10 text-muted-foreground hover:border-sky-300/30 hover:text-foreground")}>
-      {children}
-    </button>
-  );
-}
-
-function SliderPanel({ title, value, suffix, min, max, step, current, onChange }: {
-  title: string; value: string; suffix: string; min: number; max: number; step: number; current: number; onChange: (value: number) => void;
-}) {
-  return (
-    <div className="rounded-xl border border-sky-300/15 bg-gradient-to-br from-sky-400/[0.06] to-violet-400/[0.035] p-3">
-      <div className="mb-4 flex items-start justify-between gap-2">
-        <div><p className="text-xs font-bold">{title}</p><p className="mt-0.5 text-[9px] font-semibold uppercase tracking-wider text-muted-foreground">{suffix}</p></div>
-        <span className="num rounded-lg border border-sky-300/20 bg-sky-300/10 px-2 py-1 text-sm font-black text-sky-100">{value}</span>
-      </div>
-      <Slider min={min} max={max} step={step} value={[current]} onValueChange={([v]) => onChange(v ?? min)} />
-    </div>
-  );
 }
 
 function Section({ title, value, children, icon: Icon, accent = "cyan" }: {
