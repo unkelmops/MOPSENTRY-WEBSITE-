@@ -145,6 +145,7 @@ function Control() {
     );
 
   return (
+    <>
     <div className="relative mx-auto max-w-6xl space-y-5 pb-6">
       <div className="pointer-events-none absolute -top-20 left-1/3 h-64 w-64 rounded-full bg-cyan-500/10 blur-[100px]" />
       <div className="pointer-events-none absolute right-0 top-72 h-72 w-72 rounded-full bg-violet-500/[0.07] blur-[110px]" />
@@ -240,7 +241,6 @@ function Control() {
         <Section title="Choose your strategy" value={selectedStrategy.label} icon={Layers3} accent="violet">
           <div className="grid grid-cols-2 gap-3">
             {strategyCards.map((card) => {
-              const active = card.id === "trend";
               return <button key={card.id} type="button" onClick={() => setStrategyModal(card.id)}
                 className={cn("relative min-h-[124px] rounded-xl border p-3 text-left transition-all", card.id === "trend" ? "border-cyan-300/35 bg-cyan-300/[0.07] hover:border-cyan-200/60" : "border-violet-300/25 bg-violet-300/[0.06] hover:border-violet-200/50")}>
                 <span className="absolute right-2 top-2">{card.id === "rapid" ? <span className="rounded-full border border-amber-300/30 bg-amber-300/10 px-1.5 py-0.5 text-[8px] font-black text-amber-200">NEW · COMING SOON</span> : <NewBadge />}</span>
@@ -257,7 +257,7 @@ function Control() {
           </div>
         </Section>
 
-        <Section title="Timeframe matrix" value={`${s.timeframe} / ${s.higher_timeframe}`} icon={Activity} accent="cyan">
+        <Section title="Timeframe cycle" value={`${s.timeframe} / ${s.higher_timeframe}`} icon={Activity} accent="cyan">
           <div className="rounded-xl border border-cyan-300/20 bg-cyan-400/[0.045] p-3">
             <div className="mb-3 flex items-center justify-between gap-2">
               <div>
@@ -274,7 +274,7 @@ function Control() {
             </div>
           </div>
           <div className="mt-3 rounded-xl border border-blue-300/15 bg-blue-400/[0.035] p-3">
-            <p className="text-xs font-bold text-blue-200">Requested timeframe</p>
+            <p className="flex items-center gap-2 text-xs font-bold text-blue-200">Requested timeframe <NewBadge /></p>
             <p className="mb-3 mt-0.5 text-[10px] text-muted-foreground">Entry timeframe</p>
             <div className="flex snap-x snap-mandatory gap-2 overflow-x-auto pb-2 [scrollbar-width:thin]">
               {TIMEFRAMES.map((timeframe) => (
@@ -413,6 +413,7 @@ function Control() {
           </div>
         </div>
       )}
+    </>
   );
 }
 
