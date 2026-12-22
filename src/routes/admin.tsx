@@ -258,10 +258,8 @@ function AdminPage() {
             {loadingSettings || !studentSettings ? <p className="text-sm text-slate-400">Loading student settings…</p> : <>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 <label className={labelClass}>Strategy<select className={fieldClass} value={studentSettings.strategy} onChange={e=>setStudent({strategy:e.target.value as RobotSettings["strategy"]})}><option value="trend">Trend</option><option value="scalper">Scalper</option><option value="ny_open">NY Open</option></select></label>
-                <label className={labelClass}>Trade direction<select className={fieldClass} value={studentSettings.trade_direction} onChange={e=>setStudent({trade_direction:e.target.value as RobotSettings["trade_direction"]})}><option value="auto">Auto · HTF bias</option><option value="buy_only">Buy only</option><option value="sell_only">Sell only</option></select></label>
                 <label className={labelClass}>Entry timeframe<select className={fieldClass} value={studentSettings.timeframe} onChange={e=>setStudent({timeframe:e.target.value})}>{TIMEFRAMES.map(t=><option key={t}>{t}</option>)}</select></label>
                 <label className={labelClass}>Higher timeframe<select className={fieldClass} value={studentSettings.higher_timeframe} onChange={e=>setStudent({higher_timeframe:e.target.value})}>{TIMEFRAMES.map(t=><option key={t}>{t}</option>)}</select></label>
-                <label className={labelClass}>Bias MA<select className={fieldClass} value={studentSettings.bias_ma_type} onChange={e=>setStudent({bias_ma_type:e.target.value as "ema"|"sma"})}><option value="ema">EMA 21/50</option><option value="sma">SMA 21/50</option></select></label>
                 <label className={labelClass}>Scalper cadence<select className={fieldClass} value={studentSettings.scalper_frequency} onChange={e=>setStudent({scalper_frequency:e.target.value as "standard"|"aggressive"})}><option value="standard">Standard</option><option value="aggressive">Aggressive</option></select></label>
                 {([
                   ["Lot size","lot_size",0.01,10,0.01],["Maximum active trades","max_trades",0,500,1],
@@ -274,6 +272,15 @@ function AdminPage() {
                   ["NY entry window minutes","ny_open_entry_window_minutes",1,60,1],
                 ] as const).map(([label,key,min,max,step])=><label key={key} className={labelClass}>{label}<input className={fieldClass} type="number" min={min} max={max} step={step} value={Number(studentSettings[key])} onChange={e=>setStudent({[key]:Number(e.target.value)} as Partial<RobotSettings>)}/></label>)}
               </div>
+
+              <section className="mb-4 rounded-xl border border-cyan-300/20 bg-cyan-400/[0.04] p-3">
+                <p className="text-[10px] font-black tracking-[.18em] text-cyan-300">ADMIN-ONLY EXECUTION FILTERS</p>
+                <p className="mt-1 text-xs text-slate-400">These rules are controlled by the administrator for this student's EA. The student cannot override them from Robot Controls.</p>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  <label className={labelClass}>Allowed trade direction<select className={fieldClass} value={studentSettings.trade_direction} onChange={e=>setStudent({trade_direction:e.target.value as RobotSettings["trade_direction"]})}><option value="auto">Follow HTF bias</option><option value="buy_only">Buy only</option><option value="sell_only">Sell only</option></select></label>
+                  <label className={labelClass}>Bias moving average<select className={fieldClass} value={studentSettings.bias_ma_type} onChange={e=>setStudent({bias_ma_type:e.target.value as "ema"|"sma"})}><option value="ema">EMA 21/50</option><option value="sma">SMA 21/50</option></select></label>
+                </div>
+              </section>
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className={labelClass}>NY entry method<select className={fieldClass} value={studentSettings.ny_open_entry_method} onChange={e=>setStudent({ny_open_entry_method:e.target.value as "breakout"|"immediate"})}><option value="breakout">Opening-range breakout</option><option value="immediate">Immediate</option></select></label>
