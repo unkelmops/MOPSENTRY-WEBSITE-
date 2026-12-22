@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Alert, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { supabase } from "../src/lib/supabase";
@@ -29,6 +29,7 @@ export default function ControlsScreen() {
  const [s,setS]=useState<Settings>(defaults),[saved,setSaved]=useState<Settings>(defaults);
  const [account,setAccount]=useState<Account|null>(null),[access,setAccess]=useState(false),[owner,setOwner]=useState(false),[vpsReady,setVpsReady]=useState(false);
  const [command,setCommand]=useState<Command|null>(null),[activity,setActivity]=useState<ActivityRow[]>([]);
+ const [strategyModal,setStrategyModal]=useState<"trend"|"rapid"|null>(null);
  const [panel,setPanel]=useState<Panel>("SETUP"),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[saving,setSaving]=useState(false),[error,setError]=useState(""),[updated,setUpdated]=useState<Date|null>(null);
  const dirty=useMemo(()=>JSON.stringify(s)!==JSON.stringify(saved),[s,saved]);
  const connected=fresh(account),waiting=!!command&&["pending","delivered"].includes(command.status);
@@ -50,7 +51,7 @@ export default function ControlsScreen() {
   for(const x of [ar,tr,sr,cr,vr,lr]) if(x.error) throw x.error;
   let row=sr.data;
   if(!row){const created=await db.from("robot_settings").insert({user_id:auth.user.id}).select("*").single();if(created.error)throw created.error;row=created.data;}
-  const normalized:Settings={...defaults,...row,strategy:row.strategy==="grid"?"ny_open":row.strategy==="scalp"?"scalper":row.strategy,pairs:Array.isArray(row.pairs)?row.pairs:defaults.pairs};
+  const normalized:Settings={...defaults,...row,strategy:row.strategy==="scalper"||row.strategy==="scalp"?"scalper":"trend",pairs:Array.isArray(row.pairs)?row.pairs:defaults.pairs};
   setS(normalized);setSaved(normalized);setAccess(ar.data?.enabled===true);setAccount(tr.data);setCommand(cr.data);setActivity(lr.data??[]);
   if(vr.data){const ir=await db.from("vps_instances").select("id").eq("order_id",vr.data.id).eq("status","active").maybeSingle();if(ir.error)throw ir.error;setVpsReady(!!ir.data);}else setVpsReady(false);
   setUpdated(new Date());setError("");
@@ -65,7 +66,7 @@ export default function ControlsScreen() {
   if(!Number.isFinite(Number(s.break_even_trigger))||s.break_even_trigger<=0){setError("Break-even trigger must be greater than zero.");return;}
   setSaving(true);setError("");
   try{const {data:auth,error:ae}=await supabase.auth.getUser();if(ae||!auth.user)throw new Error("Please sign in again.");
-   const patch={strategy:s.strategy,timeframe:s.timeframe,higher_timeframe:s.higher_timeframe,scalper_frequency:"standard",lot_size:Number(s.lot_size),risk_percent:Number(s.risk_percent),max_trades:Number(s.max_trades),pairs:s.pairs,alerts_enabled:s.alerts_enabled,break_even_enabled:s.break_even_enabled,break_even_trigger:Number(s.break_even_trigger),automated_stop_loss:s.automated_stop_loss,stop_loss_points:Number(s.stop_loss_points),updated_at:new Date().toISOString()};
+   const patch={strategy:s.strategy,timeframe:s.timeframe,higher_timeframe:s.higher_timeframe,scalper_frequency:s.strategy==="scalper"?"aggressive":"standard",lot_size:Number(s.lot_size),risk_percent:Number(s.risk_percent),max_trades:Number(s.max_trades),pairs:s.pairs,alerts_enabled:s.alerts_enabled,break_even_enabled:s.break_even_enabled,break_even_trigger:Number(s.break_even_trigger),automated_stop_loss:s.automated_stop_loss,stop_loss_points:Number(s.stop_loss_points),updated_at:new Date().toISOString()};
    const {error:e}=await (supabase as any).from("robot_settings").update(patch).eq("user_id",auth.user.id);if(e)throw e;
    await recordActivity("settings_saved","saved","Robot settings saved",patch);
    const next={...s};setSaved(next);Alert.alert("Settings saved","MOPSENTRY EA will receive the saved settings on its next check-in.");
@@ -106,10 +107,17 @@ export default function ControlsScreen() {
   </View>
   <View style={styles.panelTabs}>{PANELS.map(p=>chip(p,panel===p,()=>setPanel(p)))}</View>
   {panel==="SETUP"?<>
-   <View style={styles.card}><Text style={styles.sectionTitle}>STRATEGY ENGINE</Text><View style={styles.wrap}>{chip("TREND",s.strategy==="trend",()=>set({strategy:"trend"}))}{chip("SCALPER",s.strategy==="scalp"||s.strategy==="scalper",()=>set({strategy:"scalper"}))}{chip("NY OPEN",s.strategy==="ny_open"||s.strategy==="grid",()=>set({strategy:"ny_open"}))}</View>
-    <Text style={styles.body}>{s.strategy==="trend"?"Immediate Fibonacci OTE entries with trend filtering, restricted to the 61.8%-79% zone.":s.strategy==="scalp"||s.strategy==="scalper"?"Immediate Fibonacci OTE entries, evaluated continuously while remaining inside the 61.8%-79% zone.":"New York cash-open volatility strategy with opening-range breakout confirmation."}</Text>
+   <View style={styles.card}><View style={styles.sectionHeader}><Text style={styles.sectionTitle}>CHOOSE YOUR STRATEGY</Text><Text style={styles.newBadge}>NEW</Text></View>
+    <View style={styles.strategyRow}>
+     <Pressable style={[styles.strategyCard,styles.strategyTrend]} onPress={()=>setStrategyModal("trend")}><Text style={styles.newBadge}>NEW</Text><Text style={styles.strategyTitle}>TREND</Text><Text style={styles.body}>{s.strategy==="scalper"?"Aggressive mode selected":"Standard mode selected"}</Text></Pressable>
+     <Pressable style={[styles.strategyCard,styles.strategyRapid]} onPress={()=>setStrategyModal("rapid")}><Text style={styles.comingSoon}>NEW · COMING SOON</Text><Text style={styles.strategyTitle}>RAPID</Text><Text style={styles.body}>A separate strategy is being developed.</Text></Pressable>
+    </View>
    </View>
-   <View style={styles.card}><Text style={styles.sectionTitle}>TIMEFRAME MATRIX</Text><Text style={styles.label}>HIGHER TIMEFRAME · TREND FILTER</Text><View style={styles.wrap}>{HIGHER_TIMEFRAMES.map(t=>chip(t,s.higher_timeframe===t,()=>set({higher_timeframe:t})))}</View><Text style={styles.label}>REQUESTED / ENTRY TIMEFRAME</Text><View style={styles.wrap}>{TIMEFRAMES.map(t=>chip(t,s.timeframe===t,()=>set({timeframe:t})))}</View></View>
+   <View style={styles.card}><View style={styles.sectionHeader}><Text style={styles.sectionTitle}>TIMEFRAME CYCLE</Text><Text style={styles.newBadge}>NEW</Text></View><Text style={styles.label}>HIGHER TIMEFRAME · TREND FILTER</Text>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={84} decelerationRate="fast" contentContainerStyle={styles.wheelRow}>{HIGHER_TIMEFRAMES.map(t=><Pressable key={t} onPress={()=>set({higher_timeframe:t})} style={[styles.wheelItem,s.higher_timeframe===t&&styles.wheelSelected]}><Text style={[styles.wheelText,s.higher_timeframe===t&&styles.wheelTextSelected]}>{t}</Text></Pressable>)}</ScrollView>
+    <Text style={[styles.label,{marginTop:14}]}>ENTRY TIMEFRAME</Text>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={84} decelerationRate="fast" contentContainerStyle={styles.wheelRow}>{TIMEFRAMES.map(t=><Pressable key={t} onPress={()=>set({timeframe:t})} style={[styles.wheelItem,s.timeframe===t&&styles.wheelSelected]}><Text style={[styles.wheelText,s.timeframe===t&&styles.wheelTextSelected]}>{t}</Text></Pressable>)}</ScrollView>
+   </View>
    
   </>:null}
   {panel==="RISK"?<View style={styles.card}><Text style={styles.sectionTitle}>RISK & EXECUTION</Text>{([["Lot size","lot_size","0.01"],["Risk percent","risk_percent","1"],["Maximum trades","max_trades","3"]] as const).map(([label,key,placeholder])=><View key={key} style={styles.field}><Text style={styles.label}>{label.toUpperCase()}</Text><TextInput value={String(s[key])} onChangeText={v=>set({[key]:Number(v)||0} as Partial<Settings>)} keyboardType="decimal-pad" placeholder={placeholder} placeholderTextColor={palette.subtle} style={styles.input}/></View>)}<Text style={styles.body}>Maximum trades is the total EA trade cap, including positions and pending orders.</Text></View>:null}
@@ -119,7 +127,9 @@ export default function ControlsScreen() {
   <View style={styles.saveCard}><View style={{flex:1}}><Text style={styles.itemTitle}>{dirty?"UNSAVED CHANGES":"ALL SETTINGS SAVED"}</Text><Text style={styles.body}>EA applies saved settings on its next check-in.</Text></View><Pressable disabled={!dirty||saving} onPress={()=>void saveAll()} style={[styles.saveButton,(!dirty||saving)&&styles.disabled]}>{saving?<ActivityIndicator color="#fff"/>:<Text style={styles.saveText}>SAVE</Text>}</Pressable></View>
   <View style={styles.card}><Text style={styles.sectionTitle}>POSITION MANAGEMENT</Text><Text style={styles.body}>Close All sends a command to the connected EA. It does not cancel pending orders.</Text><Pressable disabled={busy||!connected||waiting} onPress={closeAllConfirm} style={[styles.closeButton,(!connected||waiting||busy)&&styles.disabled]}><Text style={styles.closeText}>{waiting?"WAITING FOR EA ACKNOWLEDGEMENT":"CLOSE ALL POSITIONS"}</Text></Pressable>{command?<Text style={styles.body}>Latest command: {command.status.toUpperCase()} · {new Date(command.created_at).toLocaleString()}</Text>:null}</View>
   {error?<Text style={styles.error}>{error}</Text>:null}<Text style={styles.footer}>Refreshes every 5 seconds · {updated?.toLocaleTimeString()??"—"}</Text>
- </ScrollView></SafeAreaView>;
+ </ScrollView>
+  <Modal visible={strategyModal!==null} transparent animationType="fade" onRequestClose={()=>setStrategyModal(null)}><View style={styles.modalBackdrop}><View style={styles.modalCard}><View style={styles.sectionHeader}><Text style={styles.modalTitle}>{strategyModal==="trend"?"CHOOSE TREND MODE":"RAPID IS COMING SOON"}</Text><Pressable onPress={()=>setStrategyModal(null)}><Text style={styles.modalClose}>CLOSE</Text></Pressable></View>{strategyModal==="trend"?<><Pressable style={[styles.modeOption,s.strategy==="trend"&&styles.modeSelected]} onPress={()=>{set({strategy:"trend",scalper_frequency:"standard"});setStrategyModal(null);}}><Text style={styles.strategyTitle}>STANDARD TREND</Text><Text style={styles.body}>Use the original Trend experience.</Text></Pressable><Pressable style={[styles.modeOption,s.strategy==="scalper"&&styles.modeSelected]} onPress={()=>{set({strategy:"scalper",scalper_frequency:"aggressive"});setStrategyModal(null);}}><Text style={styles.strategyTitle}>AGGRESSIVE TREND</Text><Text style={styles.body}>Use the existing faster Trend engine.</Text></Pressable></>:<View style={styles.modeOption}><Text style={styles.comingSoon}>NEW · COMING SOON</Text><Text style={styles.body}>Rapid is being developed as an independent strategy and cannot be selected yet.</Text></View>}</View></View></Modal>
+ </SafeAreaView>;
 }
 
 const styles=StyleSheet.create({
