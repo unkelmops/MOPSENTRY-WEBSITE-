@@ -120,8 +120,7 @@ function Control() {
     s.timeframe !== savedSettings.timeframe ||
     s.higher_timeframe !== savedSettings.higher_timeframe ||
     s.scalper_frequency !== savedSettings.scalper_frequency ||
-    s.trade_direction !== savedSettings.trade_direction ||
-    s.bias_ma_type !== savedSettings.bias_ma_type ||
+    s.maintenance_mode !== savedSettings.maintenance_mode ||
     s.scalper_strict_bias !== savedSettings.scalper_strict_bias ||
     s.automated_stop_loss !== savedSettings.automated_stop_loss ||
     Number(s.stop_loss_points) !== Number(savedSettings.stop_loss_points) ||
@@ -171,8 +170,7 @@ function Control() {
         timeframe: s.timeframe,
         higher_timeframe: s.higher_timeframe,
         scalper_frequency: s.scalper_frequency,
-        trade_direction: s.trade_direction,
-        bias_ma_type: s.bias_ma_type,
+        maintenance_mode: s.maintenance_mode,
         scalper_strict_bias: s.scalper_strict_bias,
         automated_stop_loss: s.automated_stop_loss,
         stop_loss_points: s.stop_loss_points,
@@ -386,28 +384,13 @@ function Control() {
         </Section>
       </div>
 
-      <Section title="EA execution filters" value="2 filters" icon={ShieldCheck} accent="cyan">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div className="rounded-xl border border-white/10 bg-black/10 p-3">
-            <p className="text-xs font-semibold">Trade direction</p>
-            <p className="mt-1 text-[10px] text-muted-foreground">Choose which side the EA is allowed to trade.</p>
-            <div className="mt-3 grid grid-cols-1 gap-2">
-              {([{value:"auto",label:"Follow HTF bias"},{value:"buy_only",label:"Buy only"},{value:"sell_only",label:"Sell only"}] as const).map((option) => (
-                <button key={option.value} type="button" aria-pressed={s.trade_direction === option.value} onClick={() => setS({...s,trade_direction:option.value})}
-                  className={cn("rounded-lg border px-3 py-2 text-left text-xs font-semibold transition-colors",s.trade_direction === option.value ? "border-cyan-300/50 bg-cyan-400/10 text-cyan-200" : "border-white/10 text-muted-foreground hover:border-cyan-300/30")}>{option.label}</button>
-              ))}
-            </div>
+      <Section title="Maintenance mode" value={s.maintenance_mode ? "On" : "Off"} icon={ShieldCheck} accent="amber">
+        <div className="flex items-center justify-between gap-4 rounded-xl border border-white/10 bg-black/10 p-3">
+          <div>
+            <p className="text-xs font-semibold">Pause new robot entries</p>
+            <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">When enabled, the EA stops opening new trades and cancels pending orders. Existing open positions remain managed.</p>
           </div>
-          <div className="rounded-xl border border-white/10 bg-black/10 p-3">
-            <p className="text-xs font-semibold">Trend filter</p>
-            <p className="mt-1 text-[10px] text-muted-foreground">Select the moving-average method used for the bias check.</p>
-            <div className="mt-3 grid grid-cols-2 gap-2">
-              {([{value:"ema",label:"EMA 21 / 50"},{value:"sma",label:"SMA 21 / 50"}] as const).map((option) => (
-                <button key={option.value} type="button" aria-pressed={s.bias_ma_type === option.value} onClick={() => setS({...s,bias_ma_type:option.value})}
-                  className={cn("rounded-lg border px-3 py-2 text-xs font-semibold transition-colors",s.bias_ma_type === option.value ? "border-cyan-300/50 bg-cyan-400/10 text-cyan-200" : "border-white/10 text-muted-foreground hover:border-cyan-300/30")}>{option.label}</button>
-              ))}
-            </div>
-          </div>
+          <Switch checked={s.maintenance_mode} onCheckedChange={(value) => setS({ ...s, maintenance_mode: value })} />
         </div>
       </Section>
 
