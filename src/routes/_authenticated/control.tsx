@@ -52,6 +52,12 @@ export function Control() {
   const [wizardStep, setWizardStep] = useState(0);
   const modalOpen = wizardOpen || Boolean(timeframeModal);
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("configure") === "1") {
+      setWizardOpen(true);
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+  }, []);
+  useEffect(() => {
     if (!modalOpen) return;
     const scrollY = window.scrollY;
     const body = document.body;
@@ -172,11 +178,6 @@ export function Control() {
           <div className="min-w-0"><p className="text-[10px] font-semibold text-slate-400">Your robot is ready when MT5 is connected.</p></div>
           <div className="inline-flex shrink-0 items-center gap-2 rounded-full border border-sky-300/25 bg-sky-300/[.08] px-3 py-2 text-[9px] font-black uppercase tracking-wider text-sky-100"><span className={cn("h-2 w-2 rounded-full",s.is_running?"animate-pulse bg-emerald-400":"bg-slate-500")}/>{s.is_running?"ONLINE":"STANDBY"}</div>
         </div>
-        <div className="relative mt-4 grid grid-cols-3 gap-2">
-          <Metric icon={Target} label="Strategy" value={s.strategy==="scalper"?"Aggressive":"Standard"}/>
-          <Metric icon={Gauge} label="Entry" value={s.timeframe}/>
-          <Metric icon={Radio} label="Bias TF" value={s.higher_timeframe}/>
-        </div>
       </header>
 
       <section className={cn("relative isolate overflow-hidden rounded-[28px] border px-4 py-5 sm:px-6 sm:py-7",s.is_running?"border-emerald-300/35 bg-[radial-gradient(ellipse_at_top,rgba(52,211,153,.18),transparent_55%),linear-gradient(160deg,#062522,#071426)] shadow-[0_0_48px_-24px_rgba(52,211,153,.6)]":"border-blue-400/35 bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,.24),transparent_55%),radial-gradient(ellipse_at_bottom,rgba(8,145,178,.12),transparent_55%),linear-gradient(160deg,#071426,#030712)] shadow-[0_0_55px_-24px_rgba(37,99,235,.75)]")}>
@@ -202,7 +203,6 @@ export function Control() {
             <Button onClick={toggleRun} disabled={save.isPending||(!s.is_running&&(ownerLoading||(!isOwner&&(vpsLoading||vpsStatusError||vpsReady!==true))||settingsDirty||accessLoading||hasAppAccess!==true||!connectionReady))} title={s.is_running?"Stop MOPSENTRY":!isOwner&&vpsReady===false?"Choose a MOPSENTRY VPS subscription first.":hasAppAccess!==true?"App Access is required to start.":!connectionReady?"A fresh MT5/EA connection is required to start.":"Start MOPSENTRY"} className={cn("h-[68px] rounded-xl text-[11px] font-black tracking-[.12em] text-white",s.is_running?"bg-gradient-to-r from-rose-500 to-red-600 shadow-[0_0_25px_-8px_rgba(244,63,94,.7)]":"bg-gradient-to-r from-cyan-400 to-blue-600 shadow-[0_0_28px_-8px_rgba(37,99,235,.85)]")}>
               <span className="flex flex-col items-center gap-1"><Power className="h-5 w-5"/>{s.is_running?"STOP ROBOT":"START ROBOT"}</span>
             </Button>
-            <button type="button" onClick={()=>{setWizardStep(0);setWizardOpen(true);}} className="mx-auto inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[10px] font-semibold text-slate-400 transition hover:bg-white/[.04] hover:text-cyan-200"><SlidersHorizontal className="h-3.5 w-3.5"/>Customize setup</button>
           </div>
           <p className="mt-2 text-center text-[9px] text-slate-500">{settingsDirty?"Save your setup changes before starting.":s.is_running?"MOPSENTRY is running.":"Press Start when your MT5 account is connected."}</p>
         </div>
