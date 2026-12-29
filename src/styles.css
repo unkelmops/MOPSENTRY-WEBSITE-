@@ -662,3 +662,35 @@ body.app-ignite { animation: app-ignite-body 1.6s ease-out; }
   from { transform: translateY(calc(var(--candle-offset, 0px) + 5px)) rotateY(-12deg) scaleY(.9); }
   to { transform: translateY(calc(var(--candle-offset, 0px) - 5px)) rotateY(12deg) scaleY(1.08); }
 }
+
+/* Final clarity pass: show the emblem and every candle without fade, mask or motion effects. */
+.mops-robot-watermark {
+  z-index: 0 !important;
+  opacity: .48 !important;
+  filter: none !important;
+  mix-blend-mode: screen !important;
+  mask: none !important;
+  -webkit-mask: none !important;
+}
+.mops-robot-panel-live .mops-robot-watermark { opacity: .56 !important; }
+.mops-candle-scene {
+  z-index: 4 !important;
+  opacity: 1 !important;
+  filter: none !important;
+  mask: none !important;
+  -webkit-mask: none !important;
+  transform: none !important;
+  overflow: visible !important;
+}
+.mops-candle {
+  z-index: 5 !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  filter: none !important;
+  animation: none !important;
+  transform: translateY(var(--candle-offset, 0px)) !important;
+  box-shadow: inset 1px 0 1px rgba(255,255,255,.45), inset -1px 0 2px rgba(0,0,0,.25) !important;
+}
+.mops-candle::before { opacity: 1 !important; filter: none !important; }
+.mops-orb { z-index: 1 !important; }
+.mops-orb-ring, .mops-orb-spark { z-index: 1 !important; }
