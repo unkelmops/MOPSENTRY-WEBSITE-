@@ -210,18 +210,18 @@ export function Control() {
           </div>
           
           
-          <div className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-[10px] text-slate-300">
+          <div className="mt-4 flex w-full flex-col gap-2 rounded-2xl border border-primary/25 bg-background/60 p-3 sm:p-4">
+            {s.is_running ? <Button onClick={toggleRun} disabled={save.isPending} className="mops-start-button mops-stop-button h-[68px] w-full rounded-xl text-[11px] font-black tracking-[.12em] text-white"><Power className="mr-2 h-4 w-4"/> STOP ROBOT</Button> : <div className={cn("mops-slide-start relative h-[68px] w-full overflow-hidden rounded-xl",save.isPending&&"opacity-60")}>
+              <div className="mops-slide-label pointer-events-none absolute inset-0 flex items-center justify-center text-[11px] font-black tracking-[.14em] text-white"><span>SLIDE TO START</span><ChevronRight className="ml-2 h-4 w-4"/></div>
+              <input aria-label="Slide to start MOPSENTRY robot" type="range" min="0" max="100" value={startSlide} disabled={save.isPending} onTouchStart={()=>{if(!accessLoading&&hasAppAccess!==true)vibrateDenied();}} onChange={e=>{if(accessLoading||hasAppAccess!==true){setStartSlide(0);if(!accessLoading){vibrateDenied();toast.error("MOPSENTRY access is not enabled for your account.");}return;}const v=Number(e.target.value);setStartSlide(v);if(v>=96){toggleRun();setStartSlide(0);}}} className="mops-slide-input absolute inset-0 h-full w-full cursor-grab"/>
+            </div>}
+            <p className="text-center text-[9px] text-slate-500">{settingsDirty?"Save your setup changes before starting.":s.is_running?"MOPSENTRY is running.":"Slide to start when your MT5 account is connected."}</p>
+          </div>
+          <div className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-[10px] text-slate-300">
             <span className={cn("h-2 w-2 shrink-0 rounded-full",connectionReady?"animate-pulse bg-emerald-400":"bg-amber-300")}/>
             <span>{connectionReady?"MT5 connected · Monitoring robot status and market conditions...":"Waiting for a fresh MT5 / EA connection..."}</span>
           </div>
-          <div className="mt-4 flex w-full flex-col gap-2 rounded-2xl border border-primary/25 bg-background/60 p-3 sm:p-4">
-            {s.is_running ? <Button onClick={toggleRun} disabled={save.isPending} className="mops-start-button mops-stop-button h-[68px] w-full rounded-xl text-[11px] font-black tracking-[.12em] text-white"><Power className="mr-2 h-4 w-4"/> STOP ROBOT</Button> : <div className={cn("mops-slide-start relative h-[68px] w-full overflow-hidden rounded-xl",save.isPending&&"opacity-60")}><div className="mops-slide-label pointer-events-none absolute inset-0 flex items-center justify-center text-[11px] font-black tracking-[.14em] text-white">SLIDE TO START <ChevronRight className="ml-2 h-4 w-4"/></div><input aria-label="Slide to start MOPSENTRY robot" type="range" min="0" max="100" value={startSlide} disabled={save.isPending} onChange={e=>{const v=Number(e.target.value);setStartSlide(v);if(v>=96){toggleRun();setStartSlide(0);}}} className="mops-slide-input absolute inset-0 h-full w-full cursor-grab opacity-100"/></div>}
-              <span className="flex flex-col items-center gap-1"><Power className="h-5 w-5"/>{s.is_running?"STOP ROBOT":"START ROBOT"}</span>
-            </Button>
-          </div>
-          <p className="mt-2 text-center text-[9px] text-slate-500">{settingsDirty?"Save your setup changes before starting.":s.is_running?"MOPSENTRY is running.":"Press Start when your MT5 account is connected."}</p>
         </div>
-        {!s.is_running&&isOwner&&<Notice title="MOPSENTRY VPS access active">This account has an approved MOPSENTRY VPS entitlement. No package purchase is required.</Notice>}
         {!s.is_running&&!isOwner&&!vpsLoading&&vpsReady===false&&<Notice title="MOPSENTRY VPS required">Choose a VPS package before starting the robot.</Notice>}
         {!s.is_running&&vpsStatusError&&<Notice title="VPS status unavailable">Refresh this page before trying to start.</Notice>}
         {!s.is_running&&hasAppAccess!==true&&!accessLoading&&<Notice title="App Access required">Contact the MOPSENTRY administrator to enable access.</Notice>}
