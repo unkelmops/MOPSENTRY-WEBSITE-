@@ -465,7 +465,6 @@ body.app-ignite { animation: app-ignite-body 1.6s ease-out; }
 .mops-orb-core { display:grid; place-items:center; }
 @media (max-width: 420px) {
   .mops-orb-wrap { transform: scale(.92); margin-top: .1rem; margin-bottom: -.4rem; }
-  .mops-robot-panel { border-radius: 22px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mops-candle { animation: none !important; }
@@ -539,6 +538,7 @@ body.app-ignite { animation: app-ignite-body 1.6s ease-out; }
   color: var(--primary-foreground);
   background: var(--primary);
   border: 1px solid color-mix(in oklab, var(--primary) 75%, white 25%);
+  border-radius: 999px;
   box-shadow: 0 2px 7px rgba(0,0,0,.28);
   transition: transform 80ms linear;
 }
