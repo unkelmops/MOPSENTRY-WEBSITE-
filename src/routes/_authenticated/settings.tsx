@@ -52,19 +52,19 @@ function Settings() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-5 pb-24">
       <header className="rounded-3xl border border-sky-400/20 bg-[radial-gradient(ellipse_at_top_left,rgba(34,211,238,.14),transparent_55%),linear-gradient(135deg,hsl(var(--card)),rgba(7,16,33,.92))] p-5 shadow-[0_18px_65px_-35px_rgba(34,211,238,.35)] sm:p-6">
-        <p className="text-[10px] font-bold uppercase tracking-[.24em] text-cyan-300">MOPSENTRY / PREFERENCES</p>
+        <p className="text-[10px] font-bold uppercase tracking-[.24em] text-primary">MOPSENTRY / PREFERENCES</p>
         <h1 className="mt-2 text-2xl font-black tracking-tight">Settings</h1>
         <p className="mt-1 text-sm text-muted-foreground">Manage appearance, currency, account access and preferences.</p>
       </header>
 
-      <section className="rounded-2xl border border-cyan-300/20 bg-card p-4 sm:p-5">
+      <section className="rounded-2xl border border-primary/20 bg-card p-4 sm:p-5">
         <div className="mb-3 flex items-center gap-2"><Bot className="h-4 w-4 text-primary" /><h2 className="text-sm font-semibold">Robot configuration</h2></div>
         <p className="mb-3 text-xs text-muted-foreground">Manage your markets, strategy, timeframes and trade protection here. The Robot screen stays simple for everyday use.</p>
         <div className="mb-4 grid grid-cols-2 gap-2 text-xs">
           <div className="rounded-lg border border-white/10 bg-background/50 p-3"><span className="block text-muted-foreground">Strategy</span><strong className="mt-1 block text-foreground">{robotSettings?.strategy === "scalper" ? "Aggressive Trend" : "Standard Trend"}</strong></div>
           <div className="rounded-lg border border-white/10 bg-background/50 p-3"><span className="block text-muted-foreground">Markets</span><strong className="mt-1 block text-foreground">{robotSettings?.pairs?.length ?? 0} selected</strong></div>
         </div>
-        <a href="/dashboard?configure=1" className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 px-4 text-xs font-black text-white"><SlidersHorizontal className="h-4 w-4" /> Edit EA configuration</a>
+        <a href="/dashboard?configure=1" className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-primary to-primary/80 px-4 text-xs font-black text-white"><SlidersHorizontal className="h-4 w-4" /> Edit EA configuration</a>
       </section>
 
       <section className="rounded-2xl border bg-card p-4 sm:p-5">
