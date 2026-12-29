@@ -306,7 +306,7 @@ function Metric({ icon: Icon, label, value }: { icon: React.ElementType; label: 
 }
 
 function Notice({ title, children }: { title: string; children: React.ReactNode }) {
-  return <div className="mt-3 rounded-xl border border-amber-400/20 bg-amber-400/[0.06] p-3 text-[11px] leading-relaxed text-muted-foreground"><p className="mb-1 font-bold text-amber-200">{title}</p>{children}</div>;
+  return <div className="mt-2 flex items-start gap-2 rounded-lg border border-amber-400/15 bg-amber-400/[0.045] px-2.5 py-2 text-[9px] leading-snug text-muted-foreground"><span className="mt-0.5 h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300/80"/><p className="min-w-0"><span className="mr-1 font-bold text-amber-200">{title}</span><span>{children}</span></p></div>;
 }
 
 function Section({ title, value, children, icon: Icon, accent = "cyan" }: {
