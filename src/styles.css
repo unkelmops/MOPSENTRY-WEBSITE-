@@ -367,17 +367,17 @@ body.app-ignite { animation: app-ignite-body 1.6s ease-out; }
 }
 .mops-robot-watermark {
   z-index: 0;
-  opacity: .14;
-  filter: saturate(1.2);
+  opacity: .34;
+  filter: none;
   mix-blend-mode: screen;
   background: transparent;
-  mask-image: none;
-  -webkit-mask-image: none;
+  mask-image: none !important;
+  -webkit-mask-image: none !important;
   transform-origin: center;
 }
 .mops-robot-panel-live .mops-robot-watermark {
-  opacity: .18;
-  filter: saturate(1.35);
+  opacity: .42;
+  filter: none;
 }
 .mops-setup-hint {
   font-weight: 900;
@@ -630,15 +630,18 @@ body.app-ignite { animation: app-ignite-body 1.6s ease-out; }
   gap: 8px;
   align-items: center;
   transform: rotateX(18deg) rotateZ(-10deg);
-  opacity: 1;
+  opacity: 1 !important;
+  filter: none !important;
   mask-image: none !important;
   -webkit-mask-image: none !important;
 }
 .mops-candle {
   height: var(--candle-height);
+  opacity: 1 !important;
+  filter: none !important;
   transform: translateY(var(--candle-offset, 0px));
   border-radius: 1px;
-  box-shadow: inset 1px 0 1px rgba(255,255,255,.28), inset -1px 0 2px rgba(0,0,0,.28), 0 0 9px color-mix(in oklab, currentColor 22%, transparent);
+  box-shadow: inset 1px 0 1px rgba(255,255,255,.42), inset -1px 0 2px rgba(0,0,0,.3), 0 0 12px color-mix(in oklab, currentColor 32%, transparent);
 }
 .mops-candle::before {
   left: 50%;
