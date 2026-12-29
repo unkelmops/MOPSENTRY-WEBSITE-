@@ -166,25 +166,45 @@ function Control() {
       <div className="pointer-events-none absolute -top-20 left-1/3 h-64 w-64 rounded-full bg-cyan-500/10 blur-[100px]" />
       <div className="pointer-events-none absolute right-0 top-72 h-72 w-72 rounded-full bg-violet-500/[0.07] blur-[110px]" />
 
-      <header className="relative overflow-hidden rounded-2xl border border-sky-400/20 bg-[radial-gradient(ellipse_at_top_left,rgba(34,211,238,.12),transparent_55%),linear-gradient(135deg,hsl(var(--card)),rgba(7,16,33,.94))] px-4 py-4 shadow-[0_12px_40px_-30px_rgba(34,211,238,.45)] sm:px-5">
-        <div className="flex items-center justify-between gap-3">
-          <div className="min-w-0"><div className="flex items-center gap-2 text-[9px] font-bold uppercase tracking-[.2em] text-cyan-300"><Cpu className="h-3.5 w-3.5"/> MOPSENTRY</div><h1 className="mt-1 text-lg font-black tracking-tight sm:text-xl">Robot control</h1></div>
-          <div className="inline-flex shrink-0 items-center gap-2 rounded-full border border-sky-300/20 bg-sky-300/[.07] px-3 py-1.5 text-[9px] font-bold uppercase tracking-wider text-sky-200"><span className={cn("h-2 w-2 rounded-full",s.is_running?"animate-pulse bg-emerald-400":"bg-slate-500")}/>{s.is_running?"Active":"Standby"}</div>
+      <header className="relative overflow-hidden rounded-2xl border border-sky-400/20 bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,.18),transparent_52%),linear-gradient(160deg,#071426,#030712)] px-4 py-4 shadow-[0_18px_55px_-28px_rgba(37,99,235,.55)] sm:px-5">
+        <div className="absolute inset-0 opacity-30 [background-image:linear-gradient(rgba(56,189,248,.08)_1px,transparent_1px),linear-gradient(90deg,rgba(56,189,248,.08)_1px,transparent_1px)] [background-size:28px_28px]" />
+        <div className="relative flex items-center justify-between gap-3">
+          <div className="min-w-0"><div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-[.24em] text-cyan-300"><Radio className="h-3.5 w-3.5"/> MOPSENTRY SYSTEM</div><h1 className="mt-1 text-xl font-black tracking-tight text-white sm:text-2xl">Robot command centre</h1></div>
+          <div className="inline-flex shrink-0 items-center gap-2 rounded-full border border-sky-300/25 bg-sky-300/[.08] px-3 py-2 text-[9px] font-black uppercase tracking-wider text-sky-100"><span className={cn("h-2 w-2 rounded-full",s.is_running?"animate-pulse bg-emerald-400":"bg-slate-500")}/>{s.is_running?"ONLINE":"STANDBY"}</div>
         </div>
-        <div className="mt-3 grid grid-cols-3 gap-2">
+        <div className="relative mt-4 grid grid-cols-3 gap-2">
           <Metric icon={Target} label="Strategy" value={s.strategy==="scalper"?"Aggressive":"Standard"}/>
           <Metric icon={Gauge} label="Entry" value={s.timeframe}/>
           <Metric icon={Radio} label="Bias TF" value={s.higher_timeframe}/>
         </div>
       </header>
 
-      <section className={cn("relative isolate overflow-hidden rounded-2xl border p-4 sm:p-5",s.is_running?"border-emerald-300/35 bg-[radial-gradient(ellipse_at_top_right,rgba(52,211,153,.2),transparent_55%),linear-gradient(120deg,rgba(5,35,36,.95),rgba(7,20,38,.96))] shadow-[0_0_40px_-22px_rgba(52,211,153,.65)]":"border-cyan-300/25 bg-[radial-gradient(ellipse_at_top_right,rgba(34,211,238,.2),transparent_52%),radial-gradient(ellipse_at_bottom_left,rgba(59,130,246,.14),transparent_55%),linear-gradient(120deg,rgba(7,25,46,.98),rgba(8,13,31,.98))] shadow-[0_0_42px_-22px_rgba(34,211,238,.55)]")}>
-        <div className="pointer-events-none absolute -right-10 -top-16 h-40 w-40 rounded-full border border-cyan-200/10"/><div className="pointer-events-none absolute -right-5 -top-11 h-28 w-28 rounded-full border border-dashed border-cyan-200/15"/>
-        <div className="relative flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="min-w-0"><p className="text-[9px] font-black uppercase tracking-[.2em] text-cyan-200/80">Execution control</p><h2 className="mt-1 text-lg font-black text-white">{s.is_running?"MOPSENTRY is live":"Ready when you are"}</h2><p className="mt-1 text-[10px] text-slate-400">{settingsDirty?"Save your setup before starting.":connectionReady?"Your MT5 connection is online.":"Waiting for a fresh MT5 / EA connection."}</p></div>
-          <Button onClick={toggleRun} disabled={save.isPending||(!s.is_running&&(ownerLoading||(!isOwner&&(vpsLoading||vpsStatusError||vpsReady!==true))||settingsDirty||accessLoading||hasAppAccess!==true||!connectionReady))} title={s.is_running?"Stop MOPSENTRY":!isOwner&&vpsReady===false?"Choose a MOPSENTRY VPS subscription first.":hasAppAccess!==true?"App Access is required to start.":!connectionReady?"A fresh MT5/EA connection is required to start.":"Start MOPSENTRY"} className={cn("group relative h-14 w-full shrink-0 overflow-hidden rounded-xl px-5 text-xs font-black tracking-[.14em] text-white transition-all sm:w-auto sm:min-w-52",s.is_running?"bg-gradient-to-r from-rose-500 via-red-500 to-orange-500 shadow-[0_0_30px_-8px_rgba(244,63,94,.65)] hover:brightness-110":"bg-gradient-to-r from-cyan-300 via-blue-500 to-indigo-600 shadow-[0_0_34px_-7px_rgba(34,211,238,.75)] hover:brightness-110 hover:shadow-[0_0_42px_-5px_rgba(34,211,238,.8)]")}>
-            <span className="relative z-10 flex items-center justify-center gap-2"><Power className="h-4 w-4 transition-transform group-hover:scale-110"/>{s.is_running?"STOP MOPSENTRY":"ACTIVATE MOPSENTRY"}<ChevronRight className="h-4 w-4"/></span>
-          </Button>
+      <section className={cn("relative isolate overflow-hidden rounded-[28px] border px-4 py-5 sm:px-6 sm:py-7",s.is_running?"border-emerald-300/35 bg-[radial-gradient(ellipse_at_top,rgba(52,211,153,.18),transparent_55%),linear-gradient(160deg,#062522,#071426)] shadow-[0_0_48px_-24px_rgba(52,211,153,.6)]":"border-blue-400/35 bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,.24),transparent_55%),radial-gradient(ellipse_at_bottom,rgba(8,145,178,.12),transparent_55%),linear-gradient(160deg,#071426,#030712)] shadow-[0_0_55px_-24px_rgba(37,99,235,.75)]")}>
+        <div className="pointer-events-none absolute inset-0 opacity-25 [background-image:linear-gradient(rgba(56,189,248,.09)_1px,transparent_1px),linear-gradient(90deg,rgba(56,189,248,.09)_1px,transparent_1px)] [background-size:32px_32px]"/>
+        <div className="relative mx-auto flex max-w-xl flex-col items-center text-center">
+          <p className="text-[9px] font-black uppercase tracking-[.25em] text-cyan-200/80">Autonomous execution interface</p>
+          <div className="relative mt-5 grid h-36 w-36 place-items-center rounded-full border border-blue-300/50 bg-[radial-gradient(circle,rgba(37,99,235,.3),rgba(7,20,38,.96)_68%)] shadow-[0_0_35px_-8px_rgba(37,99,235,.8)] sm:h-40 sm:w-40">
+            <div className="absolute inset-2 rounded-full border border-cyan-300/25"/>
+            <div className="absolute inset-5 rounded-full border border-dashed border-blue-200/30"/>
+            <div className="grid h-20 w-20 place-items-center rounded-full border border-cyan-200/35 bg-slate-950/80 text-cyan-200 shadow-[0_0_28px_-8px_rgba(34,211,238,.75)] sm:h-24 sm:w-24">
+              <Cpu className="h-11 w-11 sm:h-12 sm:w-12"/>
+            </div>
+            <span className={cn("absolute right-2 top-4 h-3 w-3 rounded-full ring-4 ring-[#071426]",s.is_running?"animate-pulse bg-emerald-400":"bg-slate-500")}/>
+          </div>
+          <h2 className="mt-5 text-2xl font-black tracking-[.08em] text-white sm:text-3xl">MOPSENTRY EA</h2>
+          <p className="mt-1 text-xs font-bold tracking-[.22em] text-blue-200">TRADING COMMAND SYSTEM</p>
+          <div className="mt-4 rounded-full border border-blue-300/35 bg-blue-400/[.07] px-4 py-2 text-[10px] font-semibold text-slate-200"><span className="text-blue-300">Powered by</span> MOPSENTRY</div>
+          <div className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-[10px] text-slate-300">
+            <span className={cn("h-2 w-2 shrink-0 rounded-full",connectionReady?"animate-pulse bg-emerald-400":"bg-amber-300")}/>
+            <span>{connectionReady?"MT5 connected · Monitoring robot status and market conditions...":"Waiting for a fresh MT5 / EA connection..."}</span>
+          </div>
+          <div className="mt-4 grid w-full grid-cols-2 gap-3 rounded-2xl border border-blue-300/30 bg-slate-950/55 p-3 sm:p-4">
+            <Button onClick={toggleRun} disabled={save.isPending||(!s.is_running&&(ownerLoading||(!isOwner&&(vpsLoading||vpsStatusError||vpsReady!==true))||settingsDirty||accessLoading||hasAppAccess!==true||!connectionReady))} title={s.is_running?"Stop MOPSENTRY":!isOwner&&vpsReady===false?"Choose a MOPSENTRY VPS subscription first.":hasAppAccess!==true?"App Access is required to start.":!connectionReady?"A fresh MT5/EA connection is required to start.":"Start MOPSENTRY"} className={cn("h-16 rounded-xl text-[10px] font-black tracking-[.12em] text-white",s.is_running?"bg-gradient-to-r from-rose-500 to-red-600 shadow-[0_0_25px_-8px_rgba(244,63,94,.7)]":"bg-gradient-to-r from-cyan-400 to-blue-600 shadow-[0_0_28px_-8px_rgba(37,99,235,.85)]")}>
+              <span className="flex flex-col items-center gap-1"><Power className="h-5 w-5"/>{s.is_running?"STOP ROBOT":"START ROBOT"}</span>
+            </Button>
+            <button type="button" onClick={()=>{setWizardStep(0);setWizardOpen(true);}} className="flex h-16 flex-col items-center justify-center gap-1 rounded-xl border border-blue-300/35 bg-blue-400/[.07] text-[10px] font-black tracking-[.12em] text-blue-100 transition hover:bg-blue-400/[.14]"><SlidersHorizontal className="h-5 w-5"/>SYMBOLS & SETUP</button>
+          </div>
+          <p className="mt-3 text-[9px] text-slate-500">{settingsDirty?"Setup changes need to be saved before activation.":s.is_running?"MOPSENTRY is running.":"Configure your symbols and settings before activation."}</p>
         </div>
         {!s.is_running&&isOwner&&<Notice title="MOPSENTRY VPS access active">This account has an approved MOPSENTRY VPS entitlement. No package purchase is required.</Notice>}
         {!s.is_running&&!isOwner&&!vpsLoading&&vpsReady===false&&<Notice title="MOPSENTRY VPS required">Choose a VPS package before starting the robot.</Notice>}
