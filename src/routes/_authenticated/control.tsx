@@ -71,15 +71,15 @@ export function Control() {
       window.scrollTo(0, scrollY);
     };
   }, [modalOpen]);
-  const [activePanel, setActivePanel] = useState<"setup" | "activity">("activity");
+  const [activityOpen, setActivityOpen] = useState(false);
   const { data: activityRows = [] } = useQuery({
     queryKey: ["mopsentry-activity-log"],
     queryFn: async () => {
       const result = await apiRequest<{events:{id:string;event_type:string;status:string;message:string;created_at:string}[]}>("/api/activity");
       return result.events.slice(0,12);
     },
-    enabled: true,
-    refetchInterval: 10000,
+    enabled: activityOpen,
+    refetchInterval: activityOpen ? 10000 : false,
     staleTime: 5000,
   });
   const save = useMutation({
@@ -213,16 +213,23 @@ export function Control() {
         {!s.is_running&&hasAppAccess===true&&!connectionReady&&<Notice title="MT5 / EA connection required">Connect MT5 and wait for a fresh EA check-in.</Notice>}
       </section>
 
-      {activePanel === "activity" && <Section title="Activity log" value={`${activityRows.length} recent events`} icon={Activity} accent="cyan">
-        <div className="space-y-2">
+      <section className="overflow-hidden rounded-2xl border border-cyan-300/20 bg-gradient-to-br from-card/95 via-card to-slate-950/65 shadow-[0_14px_42px_-30px_rgba(56,189,248,.5)]">
+        <button type="button" aria-expanded={activityOpen} onClick={() => setActivityOpen((open) => !open)} className="flex w-full items-center justify-between gap-3 p-3.5 text-left transition hover:bg-white/[.03]">
+          <span className="flex min-w-0 items-center gap-2.5">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-cyan-300/25 bg-white/[.035] text-cyan-200"><Activity className="h-4 w-4"/></span>
+            <span className="min-w-0"><span className="block text-xs font-bold text-foreground">Activity log</span><span className="mt-0.5 block text-[10px] text-muted-foreground">{activityOpen ? `${activityRows.length} recent events` : "Tap to view recent robot activity"}</span></span>
+          </span>
+          <ChevronRight className={cn("h-4 w-4 shrink-0 text-cyan-200 transition-transform",activityOpen&&"rotate-90")}/>
+        </button>
+        {activityOpen && <div className="space-y-2 border-t border-white/[.07] p-3.5">
           {activityRows.length ? activityRows.map((item) => (
             <div key={item.id} className="flex items-start gap-3 rounded-xl border border-white/10 bg-black/10 p-3">
               <span className={cn("mt-1 h-2 w-2 shrink-0 rounded-full", item.status === "failed" ? "bg-rose-400" : item.status === "queued" ? "bg-amber-300" : item.status === "acknowledged" ? "bg-emerald-300" : "bg-cyan-300")} />
               <div className="min-w-0 flex-1"><p className="text-xs font-semibold">{item.message}</p><p className="mt-1 text-[10px] uppercase tracking-wider text-muted-foreground">{String(item.status).replaceAll("_", " ")} · {new Date(item.created_at).toLocaleString()}</p></div>
             </div>
           )) : <p className="text-xs text-muted-foreground">No activity recorded yet. Saving settings or sending a robot command will appear here.</p>}
-        </div>
-      </Section>}
+        </div>}
+      </section>
 
       {timeframeModal && (() => {
         const options = timeframeModal === "higher" ? HIGHER_TIMEFRAMES : TIMEFRAMES;
