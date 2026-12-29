@@ -193,11 +193,11 @@ export function Control() {
             <div className={cn("mops-orb",s.is_running?"mops-orb-live":"mops-orb-idle")}>
               <span className="mops-orb-ring mops-orb-ring-one"/>
               <span className="mops-orb-ring mops-orb-ring-two"/>
-              <span className="mops-orb-spark mops-orb-spark-one"/>
+
               <span className="mops-orb-spark mops-orb-spark-two"/>
-              <span className="mops-orb-core"><Cpu className="h-14 w-14 sm:h-16 sm:w-16"/></span>
+              <span className="mops-orb-core" aria-hidden="true"/>
             </div>
-            <span className={cn("absolute right-2 top-5 h-3 w-3 rounded-full ring-4 ring-background",s.is_running?"animate-pulse bg-emerald-400":"bg-slate-500")}/>
+
           </div>
           <h2 className="mt-4 text-2xl font-black tracking-[.08em] text-white sm:text-3xl">MOPSENTRY EA</h2>
           <p className="mt-1 text-[10px] font-medium tracking-wide text-slate-400">Your automated trading companion</p>
