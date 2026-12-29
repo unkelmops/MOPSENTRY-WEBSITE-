@@ -184,7 +184,7 @@ export function Control() {
         </div>
       </header>
 
-      <section className={cn("mops-robot-panel relative isolate overflow-hidden rounded-[28px] border px-4 py-5 sm:px-6 sm:py-7",s.is_running&&"mops-robot-panel-live")}>
+      <section className={cn("mops-robot-panel relative isolate overflow-hidden rounded-none border px-4 py-5 sm:px-6 sm:py-7",s.is_running&&"mops-robot-panel-live")}>
         <div aria-hidden="true" className="mops-robot-grid pointer-events-none absolute inset-0"/>
         <img src={MopsentryLogo} alt="" aria-hidden="true" className="mops-robot-watermark pointer-events-none absolute left-1/2 top-[40%] h-auto w-[min(94%,480px)] -translate-x-1/2 -translate-y-1/2 object-contain"/>
         <div className="relative mx-auto flex max-w-xl flex-col items-center text-center">
@@ -210,7 +210,7 @@ export function Control() {
           </div>
           
           
-          <div className="mt-4 flex w-full flex-col gap-2 rounded-2xl border border-primary/25 bg-background/60 p-3 sm:p-4">
+          <div className="mt-4 flex w-full flex-col gap-2 rounded-none border border-primary/25 bg-background/60 p-3 sm:p-4">
             {s.is_running ? <Button onClick={toggleRun} disabled={save.isPending} className="mops-start-button mops-stop-button h-[68px] w-full rounded-xl text-[11px] font-black tracking-[.12em] text-white"><Power className="mr-2 h-4 w-4"/> STOP ROBOT</Button> : <div
               role="slider"
               aria-label="Slide to start MOPSENTRY robot"
