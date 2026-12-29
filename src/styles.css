@@ -484,8 +484,8 @@ body.app-ignite { animation: app-ignite-body 1.6s ease-out; }
   color: var(--foreground);
 }
 .mops-app-header {
-  background: color-mix(in oklab, var(--background) 88%, transparent);
-  border-bottom: 1px solid color-mix(in oklab, var(--border) 65%, transparent);
+  background: transparent;
+  border-bottom: 0;
 }
 .mops-app-nav {
   background: color-mix(in oklab, var(--card) 88%, transparent);
