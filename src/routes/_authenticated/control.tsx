@@ -219,13 +219,13 @@ export function Control() {
               aria-valuenow={startSlide}
               tabIndex={save.isPending ? -1 : 0}
               onPointerDown={(event) => {
-                event.preventDefault();
                 if (save.isPending) return;
                 if (accessLoading || hasAppAccess !== true) {
                   vibrateDenied();
                   if (!accessLoading) toast.error("MOPSENTRY access is not enabled for your account.");
                   return;
                 }
+                event.preventDefault();
                 event.currentTarget.setPointerCapture(event.pointerId);
                 const rect = event.currentTarget.getBoundingClientRect();
                 setStartSlide(Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100)));
