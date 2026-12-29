@@ -425,3 +425,39 @@ body.app-ignite { animation: app-ignite-body 1.6s ease-out; }
 .mops-start-button { background: linear-gradient(110deg, color-mix(in oklab, var(--primary) 82%, white 18%), color-mix(in oklab, var(--primary) 78%, #071426 22%)); box-shadow: 0 0 30px -9px color-mix(in oklab, var(--primary) 85%, transparent); }
 .mops-start-button:hover { filter: brightness(1.08); }
 .mops-stop-button { background: linear-gradient(110deg,#fb7185,#be123c); box-shadow: 0 0 25px -8px rgba(244,63,94,.7); }
+
+
+/* Unified theme surfaces: all authenticated pages share one palette. */
+.mops-app-shell {
+  background:
+    radial-gradient(ellipse at 8% -10%, color-mix(in oklab, var(--primary) 12%, transparent), transparent 42%),
+    radial-gradient(ellipse at 100% 42%, color-mix(in oklab, var(--primary) 6%, transparent), transparent 38%),
+    var(--background);
+  color: var(--foreground);
+}
+.mops-app-header {
+  background: color-mix(in oklab, var(--background) 88%, transparent);
+  border-bottom: 1px solid color-mix(in oklab, var(--border) 65%, transparent);
+}
+.mops-app-nav {
+  background: color-mix(in oklab, var(--card) 88%, transparent);
+  border-top: 1px solid color-mix(in oklab, var(--border) 75%, transparent);
+}
+.mops-app-shell .bg-\[\#050A14\],
+.mops-app-shell .bg-\[\#07101E\] {
+  background-color: var(--background) !important;
+}
+.mops-app-shell .text-white { color: var(--foreground); }
+.mops-app-shell .text-slate-100 { color: var(--foreground); }
+.mops-app-shell .text-slate-200 { color: color-mix(in oklab, var(--foreground) 90%, var(--muted-foreground)); }
+.mops-app-shell .text-slate-300 { color: var(--muted-foreground); }
+.mops-app-shell .text-slate-400,
+.mops-app-shell .text-slate-500 { color: var(--muted-foreground); }
+.mops-app-shell .border-white\/10,
+.mops-app-shell .border-white\/\[\.06\] { border-color: color-mix(in oklab, var(--border) 75%, transparent); }
+.mops-app-shell .bg-black\/20,
+.mops-app-shell .bg-black\/30 { background-color: color-mix(in oklab, var(--card) 75%, transparent); }
+.mops-app-shell .bg-slate-950\/55 { background-color: color-mix(in oklab, var(--card) 85%, transparent); }
+.mops-app-shell .bg-slate-950\/80 { background-color: color-mix(in oklab, var(--card) 92%, transparent); }
+.mops-app-shell .mops-orb-core { color: var(--primary); }
+.mops-app-shell .mops-robot-panel-live { border-color: color-mix(in oklab, var(--primary) 55%, transparent); }
