@@ -210,7 +210,7 @@ export function Control() {
           </div>
           
           
-          <div className="mt-4 flex w-full flex-col gap-2 rounded-none border border-primary/25 bg-background/60 p-3 sm:p-4">
+          <div className="mt-4 flex w-full flex-col gap-2 rounded-2xl border border-primary/25 bg-background/60 p-3 sm:p-4">
             {s.is_running ? <Button onClick={toggleRun} disabled={save.isPending} className="mops-start-button mops-stop-button h-[68px] w-full rounded-xl text-[11px] font-black tracking-[.12em] text-white"><Power className="mr-2 h-4 w-4"/> STOP ROBOT</Button> : <div
               role="slider"
               aria-label="Slide to start MOPSENTRY robot"
@@ -266,7 +266,7 @@ export function Control() {
                 <span>{startSlide > 8 ? "KEEP SLIDING" : "SLIDE TO START"}</span>
                 <ChevronRight className="ml-2 h-4 w-4" />
               </div>
-              <span className="mops-slide-thumb pointer-events-none absolute left-1 top-1 grid h-[58px] w-[58px] place-items-center rounded-xl" style={{ left: `${12 + startSlide * 0.76}%`, transform: "translateX(-50%)" }}>
+              <span className="mops-slide-thumb pointer-events-none absolute left-1 top-1 grid h-[58px] w-[58px] place-items-center rounded-full" style={{ left: `${12 + startSlide * 0.76}%`, transform: "translateX(-50%)" }}>
                 <ChevronRight className="h-5 w-5" />
               </span>
             </div>}
