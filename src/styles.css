@@ -1,3 +1,4 @@
+@import url("https://fonts.googleapis.com/css2?family=Montserrat:wght@800;900&display=swap");
 @import "tailwindcss" source(none);
 @import "tw-animate-css";
 @source "../src";
@@ -378,6 +379,10 @@ body.app-ignite { animation: app-ignite-body 1.6s ease-out; }
   filter: blur(1px) saturate(1.35);
 }
 .mops-setup-hint {
+  font-family: "Montserrat", "Arial", sans-serif;
+  font-weight: 900;
+  letter-spacing: .075em;
+  line-height: 1.35;
   position: relative;
   z-index: 1;
   color: var(--primary);
