@@ -183,7 +183,7 @@ export function Control() {
 
       <section className={cn("mops-robot-panel relative isolate overflow-hidden rounded-[28px] border px-4 py-5 sm:px-6 sm:py-7",s.is_running&&"mops-robot-panel-live")}>
         <div aria-hidden="true" className="mops-robot-grid pointer-events-none absolute inset-0"/>
-        <img src={MopsentryLogo} alt="" aria-hidden="true" className="mops-robot-watermark pointer-events-none absolute left-1/2 top-1/2 h-auto w-[min(88%,440px)] -translate-x-1/2 -translate-y-1/2 object-contain"/>
+        <img src={MopsentryLogo} alt="" aria-hidden="true" className="mops-robot-watermark pointer-events-none absolute left-1/2 top-[40%] h-auto w-[min(94%,480px)] -translate-x-1/2 -translate-y-1/2 object-contain"/>
         <div className="relative mx-auto flex max-w-xl flex-col items-center text-center">
           
           <div className={cn("mops-orb-wrap relative mt-3 grid h-40 w-40 place-items-center sm:h-48 sm:w-48",s.is_running&&"mops-orb-live")}>
