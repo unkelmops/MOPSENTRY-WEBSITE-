@@ -386,15 +386,13 @@ body.app-ignite { animation: app-ignite-body 1.6s ease-out; }
   mask-image: radial-gradient(circle, black 20%, transparent 72%);
 }
 .mops-candle {
-  --candle-height: calc(25px + (var(--candle-index) * 7px));
+  --candle-height: 25px;
   position: relative;
   width: 7px;
   height: var(--candle-height);
   flex: 0 0 7px;
   border-radius: 2px;
-  transform: translateY(calc((var(--candle-index) - 4) * -3px)) translateZ(calc(var(--candle-index) * 2px));
   animation: mops-candle-drift 3.2s ease-in-out infinite alternate;
-  animation-delay: calc(var(--candle-index) * -180ms);
   box-shadow: 0 0 13px color-mix(in oklab, var(--primary) 30%, transparent);
 }
 .mops-candle::before {
@@ -423,3 +421,7 @@ body.app-ignite { animation: app-ignite-body 1.6s ease-out; }
 @media (prefers-reduced-motion: reduce) {
   .mops-candle { animation: none !important; }
 }
+
+.mops-start-button { background: linear-gradient(110deg, color-mix(in oklab, var(--primary) 82%, white 18%), color-mix(in oklab, var(--primary) 78%, #071426 22%)); box-shadow: 0 0 30px -9px color-mix(in oklab, var(--primary) 85%, transparent); }
+.mops-start-button:hover { filter: brightness(1.08); }
+.mops-stop-button { background: linear-gradient(110deg,#fb7185,#be123c); box-shadow: 0 0 25px -8px rgba(244,63,94,.7); }
