@@ -545,3 +545,61 @@ body.app-ignite { animation: app-ignite-body 1.6s ease-out; }
 @media (prefers-reduced-motion: reduce) {
   .mops-slide-track-fill, .mops-slide-thumb { transition: none; }
 }
+
+
+/* Full-width moving announcement with a seamless, theme-matched logo header. */
+.mops-app-topbar {
+  background: var(--background);
+  background: color-mix(in oklab, var(--background) 94%, transparent);
+  backdrop-filter: blur(18px);
+}
+.mops-announcement {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 34px;
+  overflow: hidden;
+  border-bottom: 1px solid color-mix(in oklab, var(--primary) 18%, transparent);
+  background: color-mix(in oklab, var(--primary) 5%, var(--background));
+}
+.mops-announcement-track {
+  display: flex;
+  width: max-content;
+  min-width: max-content;
+  align-items: center;
+  animation: mops-announcement-scroll 25s linear infinite;
+  will-change: transform;
+}
+.mops-announcement-track span {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex: 0 0 auto;
+  padding: 8px 28px;
+  color: color-mix(in oklab, var(--foreground) 82%, var(--primary));
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: .075em;
+  white-space: nowrap;
+}
+.mops-announcement-track i {
+  color: var(--primary);
+  font-style: normal;
+}
+@keyframes mops-announcement-scroll {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mops-announcement-track { animation: none; }
+}
+.mops-app-header {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+.mops-app-header img {
+  background: transparent !important;
+  mix-blend-mode: normal;
+}
