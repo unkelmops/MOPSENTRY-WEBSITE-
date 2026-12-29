@@ -30,14 +30,14 @@ export function FloatingEALogs() {
   });
   const logs = data?.logs ?? [];
   const launch = () => { setOpen(true); setMinimized(false); };
-  const buttonClass = "fixed bottom-24 left-4 z-[60] inline-flex items-center gap-2 rounded-full border border-violet-300/40 bg-slate-950/95 px-3 py-2.5 text-[11px] font-bold text-violet-100 shadow-[0_0_20px_-8px_rgba(167,139,250,.8)] backdrop-blur-xl transition hover:border-violet-200";
+  const buttonClass = "fixed bottom-24 left-4 z-[60] inline-flex items-center gap-2 rounded-full border border-primary/40 bg-background/95 px-3 py-2.5 text-[11px] font-bold text-primary shadow-[0_0_20px_-8px_rgba(167,139,250,.8)] backdrop-blur-xl transition hover:border-violet-200";
   if (!open || minimized) return (
     <button type="button" onClick={launch} className={buttonClass} aria-label="Open EA logs">
       <Activity className="h-3.5 w-3.5" /> EA LOGS {minimized && <ChevronUp className="h-3 w-3" />}
     </button>
   );
   return (
-    <section aria-label="MOPSENTRY EA logs" className="fixed bottom-24 left-4 z-[60] flex max-h-[68dvh] w-[min(92vw,380px)] flex-col overflow-hidden rounded-2xl border border-violet-300/30 bg-slate-950/[.98] text-slate-100 shadow-[0_0_36px_-12px_rgba(167,139,250,.55)] backdrop-blur-2xl">
+    <section aria-label="MOPSENTRY EA logs" className="fixed bottom-24 left-4 z-[60] flex max-h-[68dvh] w-[min(92vw,380px)] flex-col overflow-hidden rounded-2xl border border-primary/30 bg-background/98 text-foreground shadow-[0_0_36px_-12px_rgba(167,139,250,.55)] backdrop-blur-2xl">
       <header className="flex items-center justify-between border-b border-white/10 px-3.5 py-3">
         <div className="flex items-center gap-2"><Bot className="h-4 w-4 text-violet-300" /><div><p className="text-[11px] font-black tracking-wide">EA DIAGNOSTIC LOGS</p><p className="text-[9px] text-slate-400">Actual events from your MT5 EA · refreshes every 15 sec</p></div></div>
         <div className="flex gap-1">
@@ -52,12 +52,12 @@ export function FloatingEALogs() {
           logs.length === 0 ? <div className="rounded-xl border border-white/10 bg-white/[.03] p-4 text-center"><Clock3 className="mx-auto mb-2 h-5 w-5 text-slate-500" /><p className="text-xs font-semibold text-slate-200">No EA events received yet</p><p className="mt-1 text-[10px] leading-5 text-slate-400">Install and connect the EA version with diagnostic reporting enabled. New events will appear here when the EA evaluates setups or blocks/rejects an order.</p></div> :
           logs.map(log => <article key={log.event_id} className="rounded-xl border border-white/[.08] bg-white/[.035] p-3">
             <div className="flex flex-wrap items-center gap-2">
-              {log.severity === "ERROR" ? <AlertCircle className="h-3.5 w-3.5 text-rose-300" /> : log.severity === "WARN" ? <AlertTriangle className="h-3.5 w-3.5 text-amber-300" /> : <Activity className="h-3.5 w-3.5 text-cyan-300" />}
-              <span className={`rounded px-1.5 py-0.5 text-[9px] font-black ${log.severity === "ERROR" ? "bg-rose-400/15 text-rose-200" : log.severity === "WARN" ? "bg-amber-400/15 text-amber-200" : "bg-cyan-400/10 text-cyan-200"}`}>{log.severity}</span>
+              {log.severity === "ERROR" ? <AlertCircle className="h-3.5 w-3.5 text-rose-300" /> : log.severity === "WARN" ? <AlertTriangle className="h-3.5 w-3.5 text-amber-300" /> : <Activity className="h-3.5 w-3.5 text-primary" />}
+              <span className={`rounded px-1.5 py-0.5 text-[9px] font-black ${log.severity === "ERROR" ? "bg-rose-400/15 text-rose-200" : log.severity === "WARN" ? "bg-amber-400/15 text-amber-200" : "bg-primary/10 text-primary"}`}>{log.severity}</span>
               <span className="text-[9px] font-bold tracking-wide text-slate-300">{log.code.replaceAll("_", " ")}</span>
               <span className="ml-auto text-[9px] text-slate-500">{timeLabel(log.created_at)}</span>
             </div>
-            <p className="mt-2 text-xs leading-5 text-slate-100">{log.message}</p>
+            <p className="mt-2 text-xs leading-5 text-foreground">{log.message}</p>
             <p className="mt-1 text-[9px] uppercase tracking-wide text-slate-500">{[log.symbol, log.strategy?.replaceAll("_", " ")].filter(Boolean).join(" · ") || "MT5 EA"}</p>
           </article>)
         }
