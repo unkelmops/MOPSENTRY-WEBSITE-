@@ -51,6 +51,7 @@ export function Control() {
   const [timeframeModal, setTimeframeModal] = useState<"higher" | "entry" | null>(null);
   const [wizardOpen, setWizardOpen] = useState(false);
   const [wizardStep, setWizardStep] = useState(0);
+  const [startSlide, setStartSlide] = useState(0);
   const modalOpen = wizardOpen || Boolean(timeframeModal);
   useEffect(() => {
     if (new URLSearchParams(window.location.search).get("configure") === "1") {
@@ -129,8 +130,10 @@ export function Control() {
   // Fall back to the Trend card if a saved strategy value is unknown.
   const selectedStrategy = { label: s.strategy === "scalper" ? "Trend · Aggressive" : "Trend · Standard", description: s.strategy === "scalper" ? "Aggressive Trend mode selected." : "Standard Trend mode selected.", detail: "Rapid is coming soon." };
 
+  const vibrateDenied = () => { if (typeof navigator !== "undefined" && "vibrate" in navigator) navigator.vibrate([90, 45, 90]); };
   const toggleRun = () => {
     const next = !s.is_running;
+    if (next && !accessLoading && hasAppAccess !== true) { vibrateDenied(); toast.error("MOPSENTRY access is not enabled for your account."); return; }
     if (next && !isOwner && vpsReady === false) { toast.message("An active MOPSENTRY VPS subscription is required before starting."); void navigate({ to: "/vps" }); return; }
     if (next && vpsStatusError) { toast.error("We could not verify your VPS status. Refresh and try again."); return; }
     if (next && !connectionReady) { toast.error("Connect MT5 and wait for a fresh EA check-in before starting."); return; }
@@ -212,7 +215,7 @@ export function Control() {
             <span>{connectionReady?"MT5 connected · Monitoring robot status and market conditions...":"Waiting for a fresh MT5 / EA connection..."}</span>
           </div>
           <div className="mt-4 flex w-full flex-col gap-2 rounded-2xl border border-primary/25 bg-background/60 p-3 sm:p-4">
-            <Button onClick={toggleRun} disabled={save.isPending||(!s.is_running&&(ownerLoading||(!isOwner&&(vpsLoading||vpsStatusError||vpsReady!==true))||settingsDirty||accessLoading||hasAppAccess!==true||!connectionReady))} title={s.is_running?"Stop MOPSENTRY":!isOwner&&vpsReady===false?"Choose a MOPSENTRY VPS subscription first.":hasAppAccess!==true?"App Access is required to start.":!connectionReady?"A fresh MT5/EA connection is required to start.":"Start MOPSENTRY"} className={cn("mops-start-button h-[68px] rounded-xl text-[11px] font-black tracking-[.12em] text-white",s.is_running&&"mops-stop-button")}>
+            {s.is_running ? <Button onClick={toggleRun} disabled={save.isPending} className="mops-start-button mops-stop-button h-[68px] w-full rounded-xl text-[11px] font-black tracking-[.12em] text-white"><Power className="mr-2 h-4 w-4"/> STOP ROBOT</Button> : <div className={cn("mops-slide-start relative h-[68px] w-full overflow-hidden rounded-xl",save.isPending&&"opacity-60")}><div className="mops-slide-label pointer-events-none absolute inset-0 flex items-center justify-center text-[11px] font-black tracking-[.14em] text-white">SLIDE TO START <ChevronRight className="ml-2 h-4 w-4"/></div><input aria-label="Slide to start MOPSENTRY robot" type="range" min="0" max="100" value={startSlide} disabled={save.isPending} onChange={e=>{const v=Number(e.target.value);setStartSlide(v);if(v>=96){toggleRun();setStartSlide(0);}}} className="mops-slide-input absolute inset-0 h-full w-full cursor-grab opacity-100"/></div>}
               <span className="flex flex-col items-center gap-1"><Power className="h-5 w-5"/>{s.is_running?"STOP ROBOT":"START ROBOT"}</span>
             </Button>
           </div>
