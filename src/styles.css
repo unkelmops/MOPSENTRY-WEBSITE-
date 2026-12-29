@@ -349,3 +349,77 @@ body.app-ignite { animation: app-ignite-body 1.6s ease-out; }
 @media (prefers-reduced-motion: reduce) {
   .mops-scene .mops-grid, .mops-scene .mops-cube, .mops-scene .mops-ring3d, .mops-scene .mops-particle { animation: none !important; }
 }
+
+
+/* Living Robot control surface — all accents follow the selected app theme. */
+.mops-robot-panel {
+  border-color: color-mix(in oklab, var(--primary) 42%, transparent);
+  background:
+    radial-gradient(ellipse at 50% 0%, color-mix(in oklab, var(--primary) 19%, transparent), transparent 55%),
+    radial-gradient(ellipse at 50% 100%, color-mix(in oklab, var(--primary) 9%, transparent), transparent 60%),
+    linear-gradient(155deg, color-mix(in oklab, var(--card) 94%, var(--primary) 6%), var(--background));
+  box-shadow: 0 0 55px -28px color-mix(in oklab, var(--primary) 80%, transparent);
+}
+.mops-robot-panel-live {
+  border-color: color-mix(in oklab, #34d399 48%, transparent);
+  box-shadow: 0 0 48px -24px rgba(52,211,153,.55);
+}
+.mops-robot-grid {
+  opacity: .24;
+  background-image:
+    linear-gradient(color-mix(in oklab, var(--primary) 18%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in oklab, var(--primary) 18%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: radial-gradient(ellipse at center, black 5%, transparent 78%);
+}
+.mops-orb-wrap { perspective: 700px; transform-style: preserve-3d; }
+.mops-candle-scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  perspective: 500px;
+  transform: rotateX(14deg) rotateZ(-13deg);
+  opacity: .72;
+  mask-image: radial-gradient(circle, black 20%, transparent 72%);
+}
+.mops-candle {
+  --candle-height: calc(25px + (var(--candle-index) * 7px));
+  position: relative;
+  width: 7px;
+  height: var(--candle-height);
+  flex: 0 0 7px;
+  border-radius: 2px;
+  transform: translateY(calc((var(--candle-index) - 4) * -3px)) translateZ(calc(var(--candle-index) * 2px));
+  animation: mops-candle-drift 3.2s ease-in-out infinite alternate;
+  animation-delay: calc(var(--candle-index) * -180ms);
+  box-shadow: 0 0 13px color-mix(in oklab, var(--primary) 30%, transparent);
+}
+.mops-candle::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: -9px;
+  bottom: -9px;
+  width: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: .8;
+}
+.mops-candle-up { color: #34d399; background: linear-gradient(90deg,#047857,#6ee7b7 48%,#047857); }
+.mops-candle-down { color: #fb7185; background: linear-gradient(90deg,#be123c,#fda4af 48%,#be123c); }
+@keyframes mops-candle-drift {
+  from { transform: translateY(8px) rotateY(-18deg) scaleY(.82); }
+  to { transform: translateY(-9px) rotateY(18deg) scaleY(1.12); }
+}
+.mops-orb { width: 78px; height: 78px; }
+.mops-orb-core { display:grid; place-items:center; }
+@media (max-width: 420px) {
+  .mops-orb-wrap { transform: scale(.92); margin-top: .1rem; margin-bottom: -.4rem; }
+  .mops-robot-panel { border-radius: 22px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mops-candle { animation: none !important; }
+}
