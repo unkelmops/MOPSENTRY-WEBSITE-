@@ -38,8 +38,8 @@ function AppLayout() {
         <nav aria-label="Main navigation" className="ios-safe-bottom fixed inset-x-0 bottom-0 z-30 border-t border-white/10 bg-[#07101E]/95 px-3 pt-2 backdrop-blur-2xl">
           <div className="mx-auto grid max-w-md grid-cols-3 items-end">
             {tabs.map(({ to, label, icon: Icon }) => (
-              <Link key={to} to={to} className="flex min-h-14 flex-col items-center justify-center gap-1 pb-1 text-[10px] font-semibold text-slate-500 transition-colors hover:text-blue-200" activeProps={{ className: "text-blue-200" }}>
-                <span className="grid h-8 w-9 place-items-center rounded-xl"><Icon className="h-[19px] w-[19px]" /></span><span>{label}</span>
+              <Link key={to} to={to} activeOptions={{ exact: true }} className="group flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl pb-1 text-[10px] font-semibold text-slate-500 transition-colors hover:text-primary" activeProps={{ className: "text-primary" }}>
+                <span className="grid h-8 w-10 place-items-center rounded-xl transition-all group-[.text-primary]:bg-primary/10"><Icon className="h-[19px] w-[19px]" /></span><span>{label}</span>
               </Link>
             ))}
           </div>
