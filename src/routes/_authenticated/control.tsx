@@ -266,7 +266,7 @@ export function Control() {
                 <span>{startSlide > 8 ? "KEEP SLIDING" : "SLIDE TO START"}</span>
                 <ChevronRight className="ml-2 h-4 w-4" />
               </div>
-              <span className="mops-slide-thumb pointer-events-none absolute left-1 top-1 grid h-[58px] w-[58px] place-items-center rounded-xl" style={{ transform: `translateX(calc((100% - 66px) * ${startSlide / 100}))` }}>
+              <span className="mops-slide-thumb pointer-events-none absolute left-1 top-1 grid h-[58px] w-[58px] place-items-center rounded-xl" style={{ left: `${12 + startSlide * 0.76}%`, transform: "translateX(-50%)" }}>
                 <ChevronRight className="h-5 w-5" />
               </span>
             </div>}
