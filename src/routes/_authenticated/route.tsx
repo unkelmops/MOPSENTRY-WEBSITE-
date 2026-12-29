@@ -18,27 +18,6 @@ const tabs = [
   { to: "/signals", label: "Signals", icon: Radio },
   { to: "/dashboard", label: "Robot", icon: Bot },
   { to: "/settings", label: "Settings", icon: SettingsIcon },
-] as const;mport { createFileRoute, redirect, Outlet, Link } from "@tanstack/react-router";
-import { Bot, Radio, Settings as SettingsIcon } from "lucide-react";
-import { apiGetUser } from "@/lib/mopsentry-api";
-import logo from "@/assets/logo-mopsentry-a-clean.png";
-import { FloatingEALogs } from "@/components/floating-ea-logs";
-
-export const Route = createFileRoute("/_authenticated")({
-  ssr: false,
-  beforeLoad: async () => {
-    const user = await apiGetUser();
-    if (!user) throw redirect({ to: "/auth" });
-    return { user };
-  },
-  component: AppLayout,
-});
-
-const tabs = [
-  { to: "/dashboard", label: "Overview", icon: LayoutDashboard },
-  { to: "/control", label: "Robot", icon: Bot },
-  { to: "/signals", label: "Signals", icon: Radio },
-  { to: "/settings", label: "Settings", icon: SettingsIcon },
 ] as const;
 
 function AppLayout() {
