@@ -191,7 +191,7 @@ export function Control() {
           
           <div className={cn("mops-orb-wrap relative mt-3 grid h-40 w-40 place-items-center sm:h-48 sm:w-48",s.is_running&&"mops-orb-live")}>
             <div aria-hidden="true" className="mops-candle-scene">
-              {Array.from({length:9},(_,i)=><span key={i} className={cn("mops-candle",i%3===0?"mops-candle-up":"mops-candle-down")} style={{"--candle-height":`${25+i*6}px`,animationDelay:`${i*-180}ms`} as React.CSSProperties}/>)}
+              {Array.from({length:11},(_,i)=><span key={i} className={cn("mops-candle",i%4===0||i%4===1?"mops-candle-up":"mops-candle-down")} style={{"--candle-height":`${22+((i*17)%31)}px`,"--candle-offset":`${((i*7)%13)-6}px`,animationDelay:`${i*-210}ms`} as React.CSSProperties}/>)}
             </div>
             <div className={cn("mops-orb",s.is_running?"mops-orb-live":"mops-orb-idle")}>
               <span className="mops-orb-ring mops-orb-ring-one"/>
