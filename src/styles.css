@@ -515,3 +515,46 @@ body.app-ignite { animation: app-ignite-body 1.6s ease-out; }
   .mops-orb-wrap { width: 180px; height: 180px; flex-basis: 180px; }
   .mops-orb { width: 158px; height: 158px; }
 }
+
+
+/* Robot slide-to-start control */
+.mops-slide-start {
+  border: 1px solid color-mix(in oklab, var(--primary) 65%, transparent);
+  background: linear-gradient(110deg, color-mix(in oklab, var(--primary) 72%, #071426 28%), color-mix(in oklab, var(--primary) 88%, white 12%));
+  box-shadow: 0 0 26px -5px color-mix(in oklab, var(--primary) 90%, transparent), inset 0 0 18px rgba(255,255,255,.08);
+  animation: mops-slide-glow 2.2s ease-in-out infinite;
+}
+.mops-slide-label { text-shadow: 0 1px 8px rgba(0,0,0,.45); }
+.mops-slide-input {
+  appearance: none;
+  -webkit-appearance: none;
+  margin: 0;
+  background: transparent;
+  touch-action: pan-y;
+}
+.mops-slide-input::-webkit-slider-runnable-track { height: 100%; background: transparent; }
+.mops-slide-input::-moz-range-track { height: 100%; background: transparent; }
+.mops-slide-input::-webkit-slider-thumb {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 58px;
+  height: 58px;
+  margin-top: 5px;
+  border: 1px solid rgba(255,255,255,.75);
+  border-radius: 15px;
+  background: linear-gradient(145deg, #ffffff, #b9dcff);
+  box-shadow: 0 0 18px rgba(255,255,255,.55), 0 0 28px color-mix(in oklab, var(--primary) 85%, transparent);
+}
+.mops-slide-input::-moz-range-thumb {
+  width: 58px;
+  height: 58px;
+  border: 1px solid rgba(255,255,255,.75);
+  border-radius: 15px;
+  background: linear-gradient(145deg, #ffffff, #b9dcff);
+  box-shadow: 0 0 18px rgba(255,255,255,.55), 0 0 28px color-mix(in oklab, var(--primary) 85%, transparent);
+}
+@keyframes mops-slide-glow {
+  0%, 100% { box-shadow: 0 0 20px -7px color-mix(in oklab, var(--primary) 85%, transparent), inset 0 0 14px rgba(255,255,255,.06); }
+  50% { box-shadow: 0 0 34px -3px color-mix(in oklab, var(--primary) 95%, transparent), inset 0 0 20px rgba(255,255,255,.12); }
+}
+@media (prefers-reduced-motion: reduce) { .mops-slide-start { animation: none; } }
