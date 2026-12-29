@@ -99,18 +99,18 @@ function PremiumForexSignal({ direction }: { direction: UsdDirection }) {
     );
   }
   return (
-    <div className="mt-3 rounded-xl border border-cyan-400/25 bg-gradient-to-br from-[#0c1723] via-[#080d14] to-[#05070b] p-3">
+    <div className="mt-3 rounded-xl border border-primary/25 bg-gradient-to-br from-[#0c1723] via-[#080d14] to-[#05070b] p-3">
       <div className="flex items-center justify-between gap-2">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-cyan-300">Premium · Pre-event trade signals</p>
+          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-primary">Premium · Pre-event trade signals</p>
           <p className="mt-1 text-[11px] text-slate-400">Based on the forecast compared with the previous figure</p>
         </div>
-        <span className="rounded-md bg-cyan-300/10 px-2 py-1 text-[9px] font-bold text-cyan-200">USD {direction === "bullish" ? "BULLISH" : "BEARISH"}</span>
+        <span className="rounded-md bg-primary/10 px-2 py-1 text-[9px] font-bold text-primary">USD {direction === "bullish" ? "BULLISH" : "BEARISH"}</span>
       </div>
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
         {rows.map((row) => (
           <div key={row.symbol} className="rounded-lg border border-white/10 bg-white/[0.035] p-2.5">
-            <p className="text-xs font-bold text-slate-100">{row.symbol}</p>
+            <p className="text-xs font-bold text-foreground">{row.symbol}</p>
             <p className={`mt-1 text-sm font-black ${row.action === "BUY" ? "text-emerald-400" : "text-rose-400"}`}>{row.action}</p>
             <p className="mt-0.5 text-[9px] leading-relaxed text-slate-500">{row.reason}</p>
           </div>
@@ -299,10 +299,10 @@ function FundamentalEvents() {
                 <p className="mt-1 text-xs text-muted-foreground">{goldMeaning(outlook.direction)}</p>
               </div>
               {access.data?.detailed_access && eventView === "upcoming" ? (
-                <div className="rounded-2xl border border-cyan-400/25 bg-gradient-to-br from-[#0c1723] via-[#080d14] to-[#05070b] p-4">
+                <div className="rounded-2xl border border-primary/25 bg-gradient-to-br from-[#0c1723] via-[#080d14] to-[#05070b] p-4">
                   <div className="flex items-center justify-between gap-3">
                     <div>
-                      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-cyan-300">Premium signal · Gold</p>
+                      <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-primary">Premium signal · Gold</p>
                       <p className="mt-1 text-lg font-black tracking-tight">
                         {outlook.direction === "bearish" ? "GOLD — BUY BIAS" : outlook.direction === "bullish" ? "GOLD — SELL BIAS" : "GOLD — WAIT"}
                       </p>
@@ -341,7 +341,7 @@ function FundamentalEvents() {
                         <div className="text-right"><p className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">Outcome</p><p className={`mt-1 text-sm font-bold ${outcome==="money_made"?"text-emerald-400":outcome==="loss"?"text-rose-400":"text-muted-foreground"}`}>{label}</p></div>
                       </div>
                       <div className="mt-3 flex flex-wrap gap-2">
-                        {(["money_made","loss","missed"] as const).map((value) => <button key={value} type="button" onClick={() => void updateJournalStatus(group,value)} className={`rounded-lg border px-3 py-2 text-[10px] font-semibold ${outcome===value?"border-cyan-400/60 bg-cyan-400/10 text-cyan-200":"border-white/10 text-muted-foreground hover:border-cyan-400/30"}`}>{value==="money_made"?"Money made":value==="loss"?"Loss":"Missed"}</button>)}
+                        {(["money_made","loss","missed"] as const).map((value) => <button key={value} type="button" onClick={() => void updateJournalStatus(group,value)} className={`rounded-lg border px-3 py-2 text-[10px] font-semibold ${outcome===value?"border-primary/60 bg-primary/10 text-primary":"border-white/10 text-muted-foreground hover:border-primary/30"}`}>{value==="money_made"?"Money made":value==="loss"?"Loss":"Missed"}</button>)}
                       </div>
                     </article>;
                   })}
@@ -446,10 +446,10 @@ function FundamentalEvents() {
 function Signals() {
   return (
     <div className="relative mx-auto max-w-6xl space-y-5 pb-6 font-sans" style={{ fontFamily: "Avenir Next, Inter, ui-sans-serif, system-ui, sans-serif" }}>
-      <div className="pointer-events-none absolute -top-20 left-1/3 h-64 w-64 rounded-full bg-cyan-500/10 blur-[100px]" />
+      <div className="pointer-events-none absolute -top-20 left-1/3 h-64 w-64 rounded-full bg-primary/10 blur-[100px]" />
       <div className="pointer-events-none absolute right-0 top-72 h-72 w-72 rounded-full bg-violet-500/[0.07] blur-[110px]" />
       <header className="flex items-end justify-between gap-3">
-        <div><h1 className="text-2xl font-black tracking-tight">Signals<span className="text-cyan-300">.</span></h1><p className="mt-1 text-xs text-muted-foreground">Economic events, context and market reaction.</p></div>
+        <div><h1 className="text-2xl font-black tracking-tight">Signals<span className="text-primary">.</span></h1><p className="mt-1 text-xs text-muted-foreground">Economic events, context and market reaction.</p></div>
         <span className="rounded-lg border px-2.5 py-1.5 text-[10px] font-semibold text-muted-foreground">USD · HIGH IMPACT</span>
       </header>
       <FundamentalEvents />
