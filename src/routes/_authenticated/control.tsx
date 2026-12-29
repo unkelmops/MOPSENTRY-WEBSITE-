@@ -180,19 +180,28 @@ export function Control() {
         </div>
       </header>
 
-      <section className={cn("relative isolate overflow-hidden rounded-[28px] border px-4 py-5 sm:px-6 sm:py-7",s.is_running?"border-emerald-300/35 bg-[radial-gradient(ellipse_at_top,rgba(52,211,153,.18),transparent_55%),linear-gradient(160deg,#062522,#071426)] shadow-[0_0_48px_-24px_rgba(52,211,153,.6)]":"border-blue-400/35 bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,.24),transparent_55%),radial-gradient(ellipse_at_bottom,rgba(8,145,178,.12),transparent_55%),linear-gradient(160deg,#071426,#030712)] shadow-[0_0_55px_-24px_rgba(37,99,235,.75)]")}>
-        <div className="pointer-events-none absolute inset-0 opacity-25 [background-image:linear-gradient(rgba(56,189,248,.09)_1px,transparent_1px),linear-gradient(90deg,rgba(56,189,248,.09)_1px,transparent_1px)] [background-size:32px_32px]"/>
+      <section className={cn("mops-robot-panel relative isolate overflow-hidden rounded-[28px] border px-4 py-5 sm:px-6 sm:py-7",s.is_running&&"mops-robot-panel-live")}>
+        <div aria-hidden="true" className="mops-robot-grid pointer-events-none absolute inset-0"/>
         <div className="relative mx-auto flex max-w-xl flex-col items-center text-center">
           
-          <div className="relative mt-5 grid h-36 w-36 place-items-center rounded-full border border-blue-300/50 bg-[radial-gradient(circle,rgba(37,99,235,.3),rgba(7,20,38,.96)_68%)] shadow-[0_0_35px_-8px_rgba(37,99,235,.8)] sm:h-40 sm:w-40">
-            <div className="absolute inset-2 rounded-full border border-cyan-300/25"/>
-            <div className="absolute inset-5 rounded-full border border-dashed border-blue-200/30"/>
-            <div className="grid h-20 w-20 place-items-center rounded-full border border-cyan-200/35 bg-slate-950/80 text-cyan-200 shadow-[0_0_28px_-8px_rgba(34,211,238,.75)] sm:h-24 sm:w-24">
-              <Cpu className="h-11 w-11 sm:h-12 sm:w-12"/>
+          <div className={cn("mops-orb-wrap relative mt-3 grid h-40 w-40 place-items-center sm:h-48 sm:w-48",s.is_running&&"mops-orb-live")}>
+            <div aria-hidden="true" className="mops-candle-scene">
+              {Array.from({length:9},(_,i)=><span key={i} className={cn("mops-candle",i%3===0?"mops-candle-up":"mops-candle-down")} style={{"--candle-index":i} as React.CSSProperties}/>)}
             </div>
-            <span className={cn("absolute right-2 top-4 h-3 w-3 rounded-full ring-4 ring-[#071426]",s.is_running?"animate-pulse bg-emerald-400":"bg-slate-500")}/>
+            <div className={cn("mops-orb",s.is_running?"mops-orb-live":"mops-orb-idle")}>
+              <span className="mops-orb-ring mops-orb-ring-one"/>
+              <span className="mops-orb-ring mops-orb-ring-two"/>
+              <span className="mops-orb-spark mops-orb-spark-one"/>
+              <span className="mops-orb-spark mops-orb-spark-two"/>
+              <span className="mops-orb-core"><Cpu className="h-8 w-8 sm:h-9 sm:w-9"/></span>
+            </div>
+            <span className={cn("absolute right-2 top-5 h-3 w-3 rounded-full ring-4 ring-background",s.is_running?"animate-pulse bg-emerald-400":"bg-slate-500")}/>
           </div>
-          <h2 className="mt-5 text-2xl font-black tracking-[.08em] text-white sm:text-3xl">MOPSENTRY EA</h2>
+          <h2 className="mt-4 text-2xl font-black tracking-[.08em] text-white sm:text-3xl">MOPSENTRY EA</h2>
+          <p className="mt-1 text-[10px] font-medium tracking-wide text-slate-400">Your automated trading companion</p>
+          <Button onClick={()=>{setWizardStep(0);setWizardOpen(true);}} variant="outline" className="mt-4 h-11 w-full max-w-xs border-primary/40 bg-primary/10 text-xs font-black text-primary hover:bg-primary/15">
+            <SlidersHorizontal className="mr-2 h-4 w-4"/> SET UP MY ROBOT
+          </Button>
           
           
           <div className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-[10px] text-slate-300">
