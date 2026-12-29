@@ -169,7 +169,7 @@ export function Control() {
       <header className="relative overflow-hidden rounded-2xl border border-sky-400/20 bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,.18),transparent_52%),linear-gradient(160deg,#071426,#030712)] px-4 py-4 shadow-[0_18px_55px_-28px_rgba(37,99,235,.55)] sm:px-5">
         <div className="absolute inset-0 opacity-30 [background-image:linear-gradient(rgba(56,189,248,.08)_1px,transparent_1px),linear-gradient(90deg,rgba(56,189,248,.08)_1px,transparent_1px)] [background-size:28px_28px]" />
         <div className="relative flex items-center justify-between gap-3">
-          <div className="min-w-0"><h1 className="text-xl font-black tracking-tight text-white sm:text-2xl">MOPSENTRY</h1></div>
+          <div className="min-w-0"><p className="text-[10px] font-semibold text-slate-400">Your robot is ready when MT5 is connected.</p></div>
           <div className="inline-flex shrink-0 items-center gap-2 rounded-full border border-sky-300/25 bg-sky-300/[.08] px-3 py-2 text-[9px] font-black uppercase tracking-wider text-sky-100"><span className={cn("h-2 w-2 rounded-full",s.is_running?"animate-pulse bg-emerald-400":"bg-slate-500")}/>{s.is_running?"ONLINE":"STANDBY"}</div>
         </div>
         <div className="relative mt-4 grid grid-cols-3 gap-2">
@@ -198,13 +198,13 @@ export function Control() {
             <span className={cn("h-2 w-2 shrink-0 rounded-full",connectionReady?"animate-pulse bg-emerald-400":"bg-amber-300")}/>
             <span>{connectionReady?"MT5 connected · Monitoring robot status and market conditions...":"Waiting for a fresh MT5 / EA connection..."}</span>
           </div>
-          <div className="mt-4 grid w-full grid-cols-2 gap-3 rounded-2xl border border-blue-300/30 bg-slate-950/55 p-3 sm:p-4">
-            <Button onClick={toggleRun} disabled={save.isPending||(!s.is_running&&(ownerLoading||(!isOwner&&(vpsLoading||vpsStatusError||vpsReady!==true))||settingsDirty||accessLoading||hasAppAccess!==true||!connectionReady))} title={s.is_running?"Stop MOPSENTRY":!isOwner&&vpsReady===false?"Choose a MOPSENTRY VPS subscription first.":hasAppAccess!==true?"App Access is required to start.":!connectionReady?"A fresh MT5/EA connection is required to start.":"Start MOPSENTRY"} className={cn("h-16 rounded-xl text-[10px] font-black tracking-[.12em] text-white",s.is_running?"bg-gradient-to-r from-rose-500 to-red-600 shadow-[0_0_25px_-8px_rgba(244,63,94,.7)]":"bg-gradient-to-r from-cyan-400 to-blue-600 shadow-[0_0_28px_-8px_rgba(37,99,235,.85)]")}>
+          <div className="mt-4 flex w-full flex-col gap-2 rounded-2xl border border-blue-300/25 bg-slate-950/55 p-3 sm:p-4">
+            <Button onClick={toggleRun} disabled={save.isPending||(!s.is_running&&(ownerLoading||(!isOwner&&(vpsLoading||vpsStatusError||vpsReady!==true))||settingsDirty||accessLoading||hasAppAccess!==true||!connectionReady))} title={s.is_running?"Stop MOPSENTRY":!isOwner&&vpsReady===false?"Choose a MOPSENTRY VPS subscription first.":hasAppAccess!==true?"App Access is required to start.":!connectionReady?"A fresh MT5/EA connection is required to start.":"Start MOPSENTRY"} className={cn("h-[68px] rounded-xl text-[11px] font-black tracking-[.12em] text-white",s.is_running?"bg-gradient-to-r from-rose-500 to-red-600 shadow-[0_0_25px_-8px_rgba(244,63,94,.7)]":"bg-gradient-to-r from-cyan-400 to-blue-600 shadow-[0_0_28px_-8px_rgba(37,99,235,.85)]")}>
               <span className="flex flex-col items-center gap-1"><Power className="h-5 w-5"/>{s.is_running?"STOP ROBOT":"START ROBOT"}</span>
             </Button>
-            <button type="button" onClick={()=>{setWizardStep(0);setWizardOpen(true);}} className="flex h-16 flex-col items-center justify-center gap-1 rounded-xl border border-blue-300/35 bg-blue-400/[.07] text-[10px] font-black tracking-[.12em] text-blue-100 transition hover:bg-blue-400/[.14]"><SlidersHorizontal className="h-5 w-5"/>SYMBOLS & SETUP</button>
+            <button type="button" onClick={()=>{setWizardStep(0);setWizardOpen(true);}} className="mx-auto inline-flex items-center gap-2 rounded-lg px-3 py-2 text-[10px] font-semibold text-slate-400 transition hover:bg-white/[.04] hover:text-cyan-200"><SlidersHorizontal className="h-3.5 w-3.5"/>Customize setup</button>
           </div>
-          <p className="mt-3 text-[9px] text-slate-500">{settingsDirty?"Setup changes need to be saved before activation.":s.is_running?"MOPSENTRY is running.":"Configure your symbols and settings before activation."}</p>
+          <p className="mt-2 text-center text-[9px] text-slate-500">{settingsDirty?"Save your setup changes before starting.":s.is_running?"MOPSENTRY is running.":"Press Start when your MT5 account is connected."}</p>
         </div>
         {!s.is_running&&isOwner&&<Notice title="MOPSENTRY VPS access active">This account has an approved MOPSENTRY VPS entitlement. No package purchase is required.</Notice>}
         {!s.is_running&&!isOwner&&!vpsLoading&&vpsReady===false&&<Notice title="MOPSENTRY VPS required">Choose a VPS package before starting the robot.</Notice>}
