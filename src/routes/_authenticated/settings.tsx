@@ -1,7 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { robotSettingsQuery } from "@/lib/robot-settings";
 import { useEffect, useState } from "react";
-import { ArrowUpRight, LogOut, Palette, Server, UserRound, Wallet, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, Bot, LogOut, Palette, Server, SlidersHorizontal, UserRound, Wallet, ShieldCheck } from "lucide-react";
 import { ThemePicker } from "@/components/theme-picker";
 import { apiRequest, apiSignOut } from "@/lib/mopsentry-api";
 
@@ -15,6 +16,7 @@ function Settings() {
   const navigate = useNavigate();
   const [currency, setCurrency] = useState("ZAR");
   const [isOwner, setIsOwner] = useState(false);
+  const { data: robotSettings } = useQuery(robotSettingsQuery);
 
   useEffect(() => {
     try {
@@ -54,6 +56,16 @@ function Settings() {
         <h1 className="mt-2 text-2xl font-black tracking-tight">Settings</h1>
         <p className="mt-1 text-sm text-muted-foreground">Manage appearance, currency, account access and preferences.</p>
       </header>
+
+      <section className="rounded-2xl border border-cyan-300/20 bg-card p-4 sm:p-5">
+        <div className="mb-3 flex items-center gap-2"><Bot className="h-4 w-4 text-primary" /><h2 className="text-sm font-semibold">Robot configuration</h2></div>
+        <p className="mb-3 text-xs text-muted-foreground">Manage your markets, strategy, timeframes and trade protection here. The Robot screen stays simple for everyday use.</p>
+        <div className="mb-4 grid grid-cols-2 gap-2 text-xs">
+          <div className="rounded-lg border border-white/10 bg-background/50 p-3"><span className="block text-muted-foreground">Strategy</span><strong className="mt-1 block text-foreground">{robotSettings?.strategy === "scalper" ? "Aggressive Trend" : "Standard Trend"}</strong></div>
+          <div className="rounded-lg border border-white/10 bg-background/50 p-3"><span className="block text-muted-foreground">Markets</span><strong className="mt-1 block text-foreground">{robotSettings?.pairs?.length ?? 0} selected</strong></div>
+        </div>
+        <a href="/dashboard?configure=1" className="flex min-h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 px-4 text-xs font-black text-white"><SlidersHorizontal className="h-4 w-4" /> Edit EA configuration</a>
+      </section>
 
       <section className="rounded-2xl border bg-card p-4 sm:p-5">
         <div className="mb-3 flex items-center gap-2"><Palette className="h-4 w-4 text-primary" /><h2 className="text-sm font-semibold">Appearance</h2></div>
