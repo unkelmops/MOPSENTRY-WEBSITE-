@@ -29,7 +29,7 @@ function AppLayout() {
       </div>
       <div className="relative z-10 mx-auto min-h-screen w-full max-w-[1600px]">
         <header className="mops-app-header ios-safe-top sticky top-0 z-20 flex h-[66px] items-center justify-center px-4 backdrop-blur-2xl">
-          <Link to="/dashboard" aria-label="MOPSENTRY home" className="mx-auto"><img src={logo} alt="MOPSENTRY" width={1328} height={316} className="h-7 w-auto sm:h-8" /></Link>
+          <Link to="/dashboard" aria-label="MOPSENTRY home" className="mx-auto"><img src={logo} alt="MOPSENTRY" width={1328} height={316} className="h-7 w-auto bg-transparent object-contain mix-blend-screen sm:h-8" /></Link>
         </header>
         <main className="relative z-10 min-w-0 px-3 pb-28 pt-4 sm:px-6 sm:pt-6 lg:px-9">
           <div className="mx-auto w-full max-w-[1080px]"><Outlet /></div>
