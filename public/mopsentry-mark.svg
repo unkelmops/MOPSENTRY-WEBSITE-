@@ -1,16 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 420" fill="none">
   <defs>
-    <linearGradient id="silver" x1="80" y1="80" x2="420" y2="360" gradientUnits="userSpaceOnUse"><stop stop-color="#F8FCFF"/><stop offset=".42" stop-color="#8FA9C6"/><stop offset=".72" stop-color="#E8F5FF"/><stop offset="1" stop-color="#52718F"/></linearGradient>
-    <linearGradient id="blue" x1="260" y1="20" x2="470" y2="250" gradientUnits="userSpaceOnUse"><stop stop-color="#7DEBFF"/><stop offset=".45" stop-color="#078BFF"/><stop offset="1" stop-color="#063EBD"/></linearGradient>
-    <linearGradient id="edge" x1="60" y1="80" x2="430" y2="390" gradientUnits="userSpaceOnUse"><stop stop-color="#2FD7FF"/><stop offset=".5" stop-color="#006BFF"/><stop offset="1" stop-color="#032D83"/></linearGradient>
-    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="8" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+    <linearGradient id="mFill" x1="80" y1="55" x2="420" y2="390" gradientUnits="userSpaceOnUse"><stop stop-color="#F5FCFF"/><stop offset=".35" stop-color="#8EDCFF"/><stop offset=".62" stop-color="#087BFF"/><stop offset="1" stop-color="#063A9B"/></linearGradient>
+    <linearGradient id="mEdge" x1="70" y1="80" x2="440" y2="380" gradientUnits="userSpaceOnUse"><stop stop-color="#9CF4FF"/><stop offset=".5" stop-color="#007BFF"/><stop offset="1" stop-color="#032A78"/></linearGradient>
   </defs>
-  <path d="M54 385V82L256 242 456 35 414 5 263 162 54 0V385Z" fill="url(#edge)" opacity=".9" filter="url(#glow)" transform="translate(0 12)"/>
-  <path d="M75 380V64L256 207 431 25 391 0 257 139 75 0V380Z" fill="#07172D"/>
-  <path d="M95 350V42L256 168 408 11 370 0 256 116 95 0V350Z" fill="url(#silver)" stroke="#1EAFFF" stroke-width="7" stroke-linejoin="bevel"/>
-  <path d="M121 315V88L256 194 381 64 354 44 256 146 121 40V315Z" fill="#081B35"/>
-  <path d="M145 285V91L256 178 363 68 337 49 256 132 145 44V285Z" fill="url(#silver)" opacity=".98"/>
-  <path d="M256 178 363 68 337 49 256 132 145 44V91L256 178Z" fill="#DCEBFA"/>
-  <path d="M282 155 441 0 512 0 496 72 461 43 310 195Z" fill="url(#blue)" stroke="#4DDCFF" stroke-width="5" stroke-linejoin="bevel"/>
-  <path d="M441 0 512 0 496 72 478 49Z" fill="#8DF4FF" opacity=".85"/>
+  <path d="M72 372V76L256 258 440 76V372" stroke="#03142F" stroke-width="104" stroke-linejoin="bevel"/>
+  <path d="M72 372V76L256 258 440 76V372" stroke="url(#mEdge)" stroke-width="86" stroke-linejoin="bevel"/>
+  <path d="M72 372V76L256 258 440 76V372" stroke="url(#mFill)" stroke-width="62" stroke-linejoin="bevel"/>
+  <path d="M72 76L256 258 440 76" stroke="#E8FBFF" stroke-opacity=".78" stroke-width="7" stroke-linejoin="bevel"/>
 </svg>
