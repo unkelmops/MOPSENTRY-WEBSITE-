@@ -519,8 +519,8 @@ body.app-ignite { animation: app-ignite-body 1.6s ease-out; }
 
 /* Modern Robot slide-to-start control — deliberately restrained, no glow. */
 .mops-slide-start {
-  border: 1px solid color-mix(in oklab, var(--primary) 38%, var(--border));
-  background: color-mix(in oklab, var(--card) 90%, #071426 10%);
+  border: 1px solid color-mix(in oklab, var(--primary) 62%, var(--border));
+  background: color-mix(in oklab, var(--primary) 12%, var(--card));
   touch-action: none;
   cursor: grab;
   outline: none;
@@ -528,7 +528,7 @@ body.app-ignite { animation: app-ignite-body 1.6s ease-out; }
 .mops-slide-start:active { cursor: grabbing; }
 .mops-slide-start:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
 .mops-slide-track-fill {
-  background: color-mix(in oklab, var(--primary) 18%, transparent);
+  background: color-mix(in oklab, var(--primary) 28%, transparent);
   transition: width 80ms linear;
 }
 .mops-slide-label { z-index: 1; }
@@ -536,9 +536,9 @@ body.app-ignite { animation: app-ignite-body 1.6s ease-out; }
   z-index: 2;
   top: 4px;
   left: 4px;
-  color: #071426;
-  background: linear-gradient(145deg, #f8fafc, #cbd5e1);
-  border: 1px solid rgba(255,255,255,.75);
+  color: var(--primary-foreground);
+  background: var(--primary);
+  border: 1px solid color-mix(in oklab, var(--primary) 75%, white 25%);
   box-shadow: 0 2px 7px rgba(0,0,0,.28);
   transition: transform 80ms linear;
 }
