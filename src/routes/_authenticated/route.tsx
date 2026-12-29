@@ -31,6 +31,10 @@ function AppLayout() {
         <header className="mops-app-header ios-safe-top sticky top-0 z-20 flex h-[66px] items-center justify-center px-4 backdrop-blur-2xl">
           <Link to="/dashboard" aria-label="MOPSENTRY home" className="mx-auto"><img src={logo} alt="MOPSENTRY" width={1328} height={316} className="h-7 w-auto bg-transparent object-contain mix-blend-screen sm:h-8" /></Link>
         </header>
+        <div role="status" className="relative z-10 mx-3 mt-3 flex items-center justify-center gap-2 rounded-xl border border-amber-300/20 bg-amber-300/[.06] px-3 py-2.5 text-center sm:mx-6">
+          <span aria-hidden="true" className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300" />
+          <p className="text-[10px] font-semibold tracking-wide text-amber-100/90">TEMPORARY BREAK · We’re taking a short pause while we make a few improvements. We’ll be back shortly.</p>
+        </div>
         <main className="relative z-10 min-w-0 px-3 pb-28 pt-4 sm:px-6 sm:pt-6 lg:px-9">
           <div className="mx-auto w-full max-w-[1080px]"><Outlet /></div>
         </main>
