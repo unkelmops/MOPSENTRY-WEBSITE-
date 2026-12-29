@@ -211,9 +211,64 @@ export function Control() {
           
           
           <div className="mt-4 flex w-full flex-col gap-2 rounded-2xl border border-primary/25 bg-background/60 p-3 sm:p-4">
-            {s.is_running ? <Button onClick={toggleRun} disabled={save.isPending} className="mops-start-button mops-stop-button h-[68px] w-full rounded-xl text-[11px] font-black tracking-[.12em] text-white"><Power className="mr-2 h-4 w-4"/> STOP ROBOT</Button> : <div className={cn("mops-slide-start relative h-[68px] w-full overflow-hidden rounded-xl",save.isPending&&"opacity-60")}>
-              <div className="mops-slide-label pointer-events-none absolute inset-0 flex items-center justify-center text-[11px] font-black tracking-[.14em] text-white"><span>SLIDE TO START</span><ChevronRight className="ml-2 h-4 w-4"/></div>
-              <input aria-label="Slide to start MOPSENTRY robot" type="range" min="0" max="100" value={startSlide} disabled={save.isPending} onTouchStart={()=>{if(!accessLoading&&hasAppAccess!==true)vibrateDenied();}} onChange={e=>{if(accessLoading||hasAppAccess!==true){setStartSlide(0);if(!accessLoading){vibrateDenied();toast.error("MOPSENTRY access is not enabled for your account.");}return;}const v=Number(e.target.value);setStartSlide(v);if(v>=96){toggleRun();setStartSlide(0);}}} className="mops-slide-input absolute inset-0 h-full w-full cursor-grab"/>
+            {s.is_running ? <Button onClick={toggleRun} disabled={save.isPending} className="mops-start-button mops-stop-button h-[68px] w-full rounded-xl text-[11px] font-black tracking-[.12em] text-white"><Power className="mr-2 h-4 w-4"/> STOP ROBOT</Button> : <div
+              role="slider"
+              aria-label="Slide to start MOPSENTRY robot"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={startSlide}
+              tabIndex={save.isPending ? -1 : 0}
+              onPointerDown={(event) => {
+                event.preventDefault();
+                if (save.isPending) return;
+                if (accessLoading || hasAppAccess !== true) {
+                  vibrateDenied();
+                  if (!accessLoading) toast.error("MOPSENTRY access is not enabled for your account.");
+                  return;
+                }
+                event.currentTarget.setPointerCapture(event.pointerId);
+                const rect = event.currentTarget.getBoundingClientRect();
+                setStartSlide(Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100)));
+              }}
+              onPointerMove={(event) => {
+                if (!event.currentTarget.hasPointerCapture(event.pointerId) || save.isPending) return;
+                const rect = event.currentTarget.getBoundingClientRect();
+                setStartSlide(Math.max(0, Math.min(100, ((event.clientX - rect.left) / rect.width) * 100)));
+              }}
+              onPointerUp={(event) => {
+                if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
+                event.currentTarget.releasePointerCapture(event.pointerId);
+                const completed = startSlide >= 92;
+                setStartSlide(0);
+                if (completed) toggleRun();
+              }}
+              onPointerCancel={() => setStartSlide(0)}
+              onKeyDown={(event) => {
+                if (event.key === "ArrowRight" || event.key === "End") {
+                  event.preventDefault();
+                  if (accessLoading || hasAppAccess !== true) {
+                    vibrateDenied();
+                    if (!accessLoading) toast.error("MOPSENTRY access is not enabled for your account.");
+                    return;
+                  }
+                  setStartSlide(100);
+                }
+                if (event.key === "Enter" && startSlide >= 92) {
+                  event.preventDefault();
+                  setStartSlide(0);
+                  toggleRun();
+                }
+              }}
+              className={cn("mops-slide-start relative h-[68px] w-full select-none overflow-hidden rounded-2xl", save.isPending && "opacity-60")}
+            >
+              <div className="mops-slide-track-fill pointer-events-none absolute inset-y-0 left-0 rounded-2xl" style={{ width: `${startSlide}%` }} />
+              <div className="mops-slide-label pointer-events-none absolute inset-0 flex items-center justify-center text-[11px] font-bold tracking-[.14em] text-slate-200">
+                <span>{startSlide > 8 ? "KEEP SLIDING" : "SLIDE TO START"}</span>
+                <ChevronRight className="ml-2 h-4 w-4" />
+              </div>
+              <span className="mops-slide-thumb pointer-events-none absolute left-1 top-1 grid h-[58px] w-[58px] place-items-center rounded-xl" style={{ transform: `translateX(calc((100% - 66px) * ${startSlide / 100}))` }}>
+                <ChevronRight className="h-5 w-5" />
+              </span>
             </div>}
             <p className="text-center text-[9px] text-slate-500">{settingsDirty?"Save your setup changes before starting.":s.is_running?"MOPSENTRY is running.":"Slide to start when your MT5 account is connected."}</p>
           </div>
