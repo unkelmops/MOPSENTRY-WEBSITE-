@@ -232,8 +232,8 @@
 .mops-orb {
   position: relative;
   display: grid;
-  width: 66px;
-  height: 66px;
+  width: 82px;
+  height: 82px;
   place-items: center;
   border: 1px solid color-mix(in oklab, var(--primary) 60%, transparent);
   border-radius: 50%;
@@ -246,6 +246,7 @@
 }
 .mops-orb-core {
   z-index: 2;
+  transform: scale(1.14);
   color: var(--primary);
   font-size: 25px;
   font-weight: 900;
@@ -254,14 +255,14 @@
 }
 .mops-orb-ring {
   position: absolute;
-  inset: -7px;
+  inset: -9px;
   border: 1px solid color-mix(in oklab, var(--primary) 55%, transparent);
   border-radius: 50%;
   transform: rotateX(68deg) rotateZ(-25deg);
 }
 .mops-orb-ring-one { animation: mops-orbit 8s linear infinite; }
 .mops-orb-ring-two {
-  inset: -12px;
+  inset: -15px;
   opacity: .45;
   transform: rotateY(68deg) rotateZ(25deg);
   animation: mops-orbit-reverse 11s linear infinite;
