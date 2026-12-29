@@ -365,6 +365,18 @@ body.app-ignite { animation: app-ignite-body 1.6s ease-out; }
   border-color: color-mix(in oklab, #34d399 48%, transparent);
   box-shadow: 0 0 48px -24px rgba(52,211,153,.55);
 }
+.mops-robot-watermark {
+  z-index: 0;
+  opacity: .105;
+  filter: blur(1.5px) saturate(1.2);
+  mix-blend-mode: screen;
+  mask-image: radial-gradient(ellipse at center, black 25%, transparent 76%);
+  transform-origin: center;
+}
+.mops-robot-panel-live .mops-robot-watermark {
+  opacity: .14;
+  filter: blur(1px) saturate(1.35);
+}
 .mops-robot-grid {
   opacity: .24;
   background-image:
