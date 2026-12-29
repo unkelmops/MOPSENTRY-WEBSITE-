@@ -413,8 +413,8 @@ body.app-ignite { animation: app-ignite-body 1.6s ease-out; }
   from { transform: translateY(8px) rotateY(-18deg) scaleY(.82); }
   to { transform: translateY(-9px) rotateY(18deg) scaleY(1.12); }
 }
-.mops-orb-wrap { width: 104px; height: 104px; flex-basis: 104px; }
-.mops-orb { width: 92px; height: 92px; }
+.mops-orb-wrap { width: 200px; height: 200px; flex-basis: 200px; }
+.mops-orb { width: 176px; height: 176px; }
 .mops-orb-core { display:grid; place-items:center; }
 @media (max-width: 420px) {
   .mops-orb-wrap { transform: scale(.92); margin-top: .1rem; margin-bottom: -.4rem; }
@@ -465,6 +465,6 @@ body.app-ignite { animation: app-ignite-body 1.6s ease-out; }
 .mops-app-shell .mops-robot-panel-live { border-color: color-mix(in oklab, var(--primary) 55%, transparent); }
 
 @media (max-width: 380px) {
-  .mops-orb-wrap { width: 96px; height: 96px; flex-basis: 96px; }
-  .mops-orb { width: 84px; height: 84px; }
+  .mops-orb-wrap { width: 180px; height: 180px; flex-basis: 180px; }
+  .mops-orb { width: 158px; height: 158px; }
 }
