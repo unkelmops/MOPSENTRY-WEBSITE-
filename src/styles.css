@@ -517,46 +517,31 @@ body.app-ignite { animation: app-ignite-body 1.6s ease-out; }
 }
 
 
-/* Robot slide-to-start control */
+/* Modern Robot slide-to-start control — deliberately restrained, no glow. */
 .mops-slide-start {
-  border: 1px solid color-mix(in oklab, var(--primary) 65%, transparent);
-  background: linear-gradient(110deg, color-mix(in oklab, var(--primary) 72%, #071426 28%), color-mix(in oklab, var(--primary) 88%, white 12%));
-  box-shadow: 0 0 26px -5px color-mix(in oklab, var(--primary) 90%, transparent), inset 0 0 18px rgba(255,255,255,.08);
-  animation: mops-slide-glow 2.2s ease-in-out infinite;
+  border: 1px solid color-mix(in oklab, var(--primary) 38%, var(--border));
+  background: color-mix(in oklab, var(--card) 90%, #071426 10%);
+  touch-action: none;
+  cursor: grab;
+  outline: none;
 }
-.mops-slide-label { text-shadow: 0 1px 8px rgba(0,0,0,.45); }
-.mops-slide-input {
+.mops-slide-start:active { cursor: grabbing; }
+.mops-slide-start:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; }
+.mops-slide-track-fill {
+  background: color-mix(in oklab, var(--primary) 18%, transparent);
+  transition: width 80ms linear;
+}
+.mops-slide-label { z-index: 1; }
+.mops-slide-thumb {
   z-index: 2;
-  opacity: 1;
-  appearance: none;
-  -webkit-appearance: none;
-  margin: 0;
-  background: transparent;
-  touch-action: pan-y;
-}
-.mops-slide-input::-webkit-slider-runnable-track { height: 100%; background: transparent; }
-.mops-slide-input::-moz-range-track { height: 100%; background: transparent; }
-.mops-slide-input::-webkit-slider-thumb {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 58px;
-  height: 58px;
-  margin-top: 5px;
+  top: 4px;
+  left: 4px;
+  color: #071426;
+  background: linear-gradient(145deg, #f8fafc, #cbd5e1);
   border: 1px solid rgba(255,255,255,.75);
-  border-radius: 15px;
-  background: linear-gradient(145deg, #ffffff, #b9dcff);
-  box-shadow: 0 0 18px rgba(255,255,255,.55), 0 0 28px color-mix(in oklab, var(--primary) 85%, transparent);
+  box-shadow: 0 2px 7px rgba(0,0,0,.28);
+  transition: transform 80ms linear;
 }
-.mops-slide-input::-moz-range-thumb {
-  width: 58px;
-  height: 58px;
-  border: 1px solid rgba(255,255,255,.75);
-  border-radius: 15px;
-  background: linear-gradient(145deg, #ffffff, #b9dcff);
-  box-shadow: 0 0 18px rgba(255,255,255,.55), 0 0 28px color-mix(in oklab, var(--primary) 85%, transparent);
+@media (prefers-reduced-motion: reduce) {
+  .mops-slide-track-fill, .mops-slide-thumb { transition: none; }
 }
-@keyframes mops-slide-glow {
-  0%, 100% { box-shadow: 0 0 20px -7px color-mix(in oklab, var(--primary) 85%, transparent), inset 0 0 14px rgba(255,255,255,.06); }
-  50% { box-shadow: 0 0 34px -3px color-mix(in oklab, var(--primary) 95%, transparent), inset 0 0 20px rgba(255,255,255,.12); }
-}
-@media (prefers-reduced-motion: reduce) { .mops-slide-start { animation: none; } }
