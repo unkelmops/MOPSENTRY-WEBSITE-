@@ -201,9 +201,10 @@ export function Control() {
           </div>
           <h2 className="mt-4 text-2xl font-black tracking-[.08em] text-white sm:text-3xl">MOPSENTRY EA</h2>
           <p className="mt-1 text-[10px] font-medium tracking-wide text-slate-400">Your automated trading companion</p>
-          <Button onClick={()=>{setWizardStep(0);setWizardOpen(true);}} variant="outline" className="mt-4 h-11 w-full max-w-xs border-primary/40 bg-primary/10 text-xs font-black text-primary hover:bg-primary/15">
-            <SlidersHorizontal className="mr-2 h-4 w-4"/> SET UP MY ROBOT
-          </Button>
+          <div role="note" className="mops-setup-hint mt-4 w-full max-w-xs rounded-xl px-4 py-3 text-center text-[11px] font-black uppercase tracking-[.12em]">
+            <span className="mops-setup-hint-dot" aria-hidden="true"/>
+            GO TO SETTINGS TO SET UP YOUR BOT
+          </div>
           
           
           <div className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-[10px] text-slate-300">
