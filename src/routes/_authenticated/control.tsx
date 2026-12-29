@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, redirect } from "@tanstack/react-router";
 import { igniteApp } from "@/lib/ignite";
 import { useMutation, useQuery, useQueryClient, useSuspenseQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -22,7 +22,8 @@ import { recordActivity } from "@/lib/activity-log";
 export const Route = createFileRoute("/_authenticated/control")({
   head: () => ({ meta: [{ title: "Robot control — MOPSENTRY EA" }] }),
   loader: ({ context }) => context.queryClient.ensureQueryData(robotSettingsQuery),
-  component: Control,
+  beforeLoad: () => { throw redirect({ to: "/dashboard" }); },
+  component: () => null,
 });
 
 const pairLabels: Record<string, string> = {
@@ -37,9 +38,8 @@ function NewBadge() {
   return <span className="inline-flex items-center rounded-full border border-cyan-300/30 bg-cyan-300/10 px-1.5 py-0.5 text-[8px] font-black uppercase tracking-wider text-cyan-200">NEW</span>;
 }
 
-function Control() {
+export function Control() {
   const qc = useQueryClient();
-  const navigate = useNavigate();
   const { data } = useSuspenseQuery(robotSettingsQuery);
   const { data: hasAppAccess, isLoading: accessLoading } = useQuery(appAccessQuery);
   const { data: account } = useQuery(tradingAccountQuery);
@@ -71,15 +71,15 @@ function Control() {
       window.scrollTo(0, scrollY);
     };
   }, [modalOpen]);
-  const [activePanel, setActivePanel] = useState<"setup" | "activity">("setup");
+  const [activePanel, setActivePanel] = useState<"setup" | "activity">("activity");
   const { data: activityRows = [] } = useQuery({
     queryKey: ["mopsentry-activity-log"],
     queryFn: async () => {
       const result = await apiRequest<{events:{id:string;event_type:string;status:string;message:string;created_at:string}[]}>("/api/activity");
       return result.events.slice(0,12);
     },
-    enabled: activePanel === "activity",
-    refetchInterval: activePanel === "activity" ? 10000 : false,
+    enabled: true,
+    refetchInterval: 10000,
     staleTime: 5000,
   });
   const save = useMutation({
@@ -169,7 +169,7 @@ function Control() {
       <header className="relative overflow-hidden rounded-2xl border border-sky-400/20 bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,.18),transparent_52%),linear-gradient(160deg,#071426,#030712)] px-4 py-4 shadow-[0_18px_55px_-28px_rgba(37,99,235,.55)] sm:px-5">
         <div className="absolute inset-0 opacity-30 [background-image:linear-gradient(rgba(56,189,248,.08)_1px,transparent_1px),linear-gradient(90deg,rgba(56,189,248,.08)_1px,transparent_1px)] [background-size:28px_28px]" />
         <div className="relative flex items-center justify-between gap-3">
-          <div className="min-w-0"><div className="flex items-center gap-2 text-[9px] font-black uppercase tracking-[.24em] text-cyan-300"><Radio className="h-3.5 w-3.5"/> MOPSENTRY SYSTEM</div><h1 className="mt-1 text-xl font-black tracking-tight text-white sm:text-2xl">Robot command centre</h1></div>
+          <div className="min-w-0"><h1 className="text-xl font-black tracking-tight text-white sm:text-2xl">MOPSENTRY</h1></div>
           <div className="inline-flex shrink-0 items-center gap-2 rounded-full border border-sky-300/25 bg-sky-300/[.08] px-3 py-2 text-[9px] font-black uppercase tracking-wider text-sky-100"><span className={cn("h-2 w-2 rounded-full",s.is_running?"animate-pulse bg-emerald-400":"bg-slate-500")}/>{s.is_running?"ONLINE":"STANDBY"}</div>
         </div>
         <div className="relative mt-4 grid grid-cols-3 gap-2">
@@ -182,7 +182,7 @@ function Control() {
       <section className={cn("relative isolate overflow-hidden rounded-[28px] border px-4 py-5 sm:px-6 sm:py-7",s.is_running?"border-emerald-300/35 bg-[radial-gradient(ellipse_at_top,rgba(52,211,153,.18),transparent_55%),linear-gradient(160deg,#062522,#071426)] shadow-[0_0_48px_-24px_rgba(52,211,153,.6)]":"border-blue-400/35 bg-[radial-gradient(ellipse_at_top,rgba(37,99,235,.24),transparent_55%),radial-gradient(ellipse_at_bottom,rgba(8,145,178,.12),transparent_55%),linear-gradient(160deg,#071426,#030712)] shadow-[0_0_55px_-24px_rgba(37,99,235,.75)]")}>
         <div className="pointer-events-none absolute inset-0 opacity-25 [background-image:linear-gradient(rgba(56,189,248,.09)_1px,transparent_1px),linear-gradient(90deg,rgba(56,189,248,.09)_1px,transparent_1px)] [background-size:32px_32px]"/>
         <div className="relative mx-auto flex max-w-xl flex-col items-center text-center">
-          <p className="text-[9px] font-black uppercase tracking-[.25em] text-cyan-200/80">Autonomous execution interface</p>
+          
           <div className="relative mt-5 grid h-36 w-36 place-items-center rounded-full border border-blue-300/50 bg-[radial-gradient(circle,rgba(37,99,235,.3),rgba(7,20,38,.96)_68%)] shadow-[0_0_35px_-8px_rgba(37,99,235,.8)] sm:h-40 sm:w-40">
             <div className="absolute inset-2 rounded-full border border-cyan-300/25"/>
             <div className="absolute inset-5 rounded-full border border-dashed border-blue-200/30"/>
@@ -192,8 +192,8 @@ function Control() {
             <span className={cn("absolute right-2 top-4 h-3 w-3 rounded-full ring-4 ring-[#071426]",s.is_running?"animate-pulse bg-emerald-400":"bg-slate-500")}/>
           </div>
           <h2 className="mt-5 text-2xl font-black tracking-[.08em] text-white sm:text-3xl">MOPSENTRY EA</h2>
-          <p className="mt-1 text-xs font-bold tracking-[.22em] text-blue-200">TRADING COMMAND SYSTEM</p>
-          <div className="mt-4 rounded-full border border-blue-300/35 bg-blue-400/[.07] px-4 py-2 text-[10px] font-semibold text-slate-200"><span className="text-blue-300">Powered by</span> MOPSENTRY</div>
+          
+          
           <div className="mt-5 flex w-full items-center justify-center gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-3 text-[10px] text-slate-300">
             <span className={cn("h-2 w-2 shrink-0 rounded-full",connectionReady?"animate-pulse bg-emerald-400":"bg-amber-300")}/>
             <span>{connectionReady?"MT5 connected · Monitoring robot status and market conditions...":"Waiting for a fresh MT5 / EA connection..."}</span>
@@ -212,27 +212,6 @@ function Control() {
         {!s.is_running&&hasAppAccess!==true&&!accessLoading&&<Notice title="App Access required">Contact the MOPSENTRY administrator to enable access.</Notice>}
         {!s.is_running&&hasAppAccess===true&&!connectionReady&&<Notice title="MT5 / EA connection required">Connect MT5 and wait for a fresh EA check-in.</Notice>}
       </section>
-
-      <div id="robot-control-tabs" className="flex gap-2 rounded-xl border border-white/10 bg-black/20 p-1.5">
-        {([["setup","EA Setup"],["activity","Activity"]] as const).map(([key,label])=><button key={key} type="button" onClick={()=>setActivePanel(key)} aria-pressed={activePanel===key} className={cn("min-h-10 flex-1 rounded-lg px-3 text-[11px] font-bold transition-colors",activePanel===key?"bg-sky-400/15 text-sky-200 shadow-[0_0_18px_-10px_rgba(34,211,238,.8)]":"text-muted-foreground hover:bg-white/5 hover:text-foreground")}>{label}</button>)}
-      </div>
-
-      {activePanel === "setup" && <Section title="Guided EA setup" value={s.pairs.length ? `${s.pairs.length} symbols selected` : "No symbols selected"} icon={Layers3} accent="cyan">
-        <div className="rounded-2xl border border-cyan-300/20 bg-gradient-to-br from-cyan-400/[0.09] via-slate-950/30 to-violet-400/[0.07] p-5">
-          <div className="flex items-start gap-3">
-            <div className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-cyan-300/25 bg-cyan-300/10 text-cyan-200"><Sparkles className="h-5 w-5" /></div>
-            <div><p className="text-sm font-black">Set up your EA, one step at a time.</p><p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">Choose all your trading symbols first, then configure your strategy, timeframes, risk and protection.</p></div>
-          </div>
-          <button type="button" onClick={() => { setWizardStep(0); setWizardOpen(true); }} className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-cyan-400 to-blue-600 px-4 text-xs font-black tracking-[.12em] text-white shadow-[0_0_28px_-8px_rgba(34,211,238,.65)] transition hover:brightness-110">
-            <SlidersHorizontal className="h-4 w-4" /> SET UP MY EA <ChevronRight className="h-4 w-4" />
-          </button>
-          <div className="mt-4 flex flex-wrap gap-2 text-[9px] font-semibold text-muted-foreground">
-            <span className="rounded-full border border-white/10 px-2.5 py-1">{s.pairs.length} symbols</span>
-            <span className="rounded-full border border-white/10 px-2.5 py-1">{s.strategy === "scalper" ? "Aggressive Trend" : "Standard Trend"}</span>
-            <span className="rounded-full border border-white/10 px-2.5 py-1">{s.timeframe} entry</span>
-          </div>
-        </div>
-      </Section>}
 
       {activePanel === "activity" && <Section title="Activity log" value={`${activityRows.length} recent events`} icon={Activity} accent="cyan">
         <div className="space-y-2">
