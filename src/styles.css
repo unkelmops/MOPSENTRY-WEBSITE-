@@ -666,13 +666,13 @@ body.app-ignite { animation: app-ignite-body 1.6s ease-out; }
 /* Final clarity pass: show the emblem and every candle without fade, mask or motion effects. */
 .mops-robot-watermark {
   z-index: 0 !important;
-  opacity: .48 !important;
+  opacity: .12 !important;
   filter: none !important;
   mix-blend-mode: screen !important;
   mask: none !important;
   -webkit-mask: none !important;
 }
-.mops-robot-panel-live .mops-robot-watermark { opacity: .56 !important; }
+.mops-robot-panel-live .mops-robot-watermark { opacity: .16 !important; }
 .mops-candle-scene {
   z-index: 4 !important;
   opacity: 1 !important;
